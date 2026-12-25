@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { getInitials } from '../utils/initials.js';
 import SignInModal from './login/SignInModal.jsx';
 
 function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
@@ -12,6 +13,7 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
   const [isPracticeOpen, setIsPracticeOpen] = useState(false);
   const [isProfileOpen,  setIsProfileOpen]  = useState(false);
   const [showSignIn,     setShowSignIn]     = useState(false);
+  const [avatarFailed,   setAvatarFailed]   = useState(false);
   const isExpanded = isPinned || isHovered;
 
   const profileMenuRef = useRef(null);
@@ -334,8 +336,14 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
               onClick={e => { e.stopPropagation(); if (isExpanded) setIsProfileOpen(p => !p); }}
             >
               <div className="icon-container">
-                <div className="h-8 w-8 rounded-xl overflow-hidden shrink-0 border-2" style={{ borderColor: isDark ? 'rgba(99,102,241,0.4)' : 'rgba(99,102,241,0.3)' }}>
-                  <img src={avatarUrl} alt="avatar" className="w-full h-full object-cover" />
+                <div className="h-8 w-8 rounded-xl overflow-hidden shrink-0 border-2 flex items-center justify-center" style={{ borderColor: isDark ? 'rgba(99,102,241,0.4)' : 'rgba(99,102,241,0.3)' }}>
+                  {avatarUrl && !avatarFailed ? (
+                    <img src={avatarUrl} alt={user?.username || 'avatar'} className="w-full h-full object-cover" onError={() => setAvatarFailed(true)} />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-[11px] font-bold text-white bg-eased-violet">
+                      {getInitials(user)}
+                    </div>
+                  )}
                 </div>
               </div>
               <div className="sidebar-content-text flex-grow truncate text-left pl-1">

@@ -6,11 +6,14 @@
    BASE — Dark default, Light override
    ════════════════════════════════════════════════════════════════ */
 @layer base {
-  html, body, #root {
-    min-height: 100svh;
+  html {
     max-width: 100%;
     overflow-x: clip;
     -webkit-text-size-adjust: 100%;
+  }
+
+  html, body, #root {
+    min-height: 100svh;
     /* Default: dark */
     background-color: #0A0A0B;
     color: #e3e2e5;
@@ -263,6 +266,7 @@
   overflow-x: hidden;
   position: sticky;
   top: 0;
+  align-self: flex-start;
   height: 100svh;
 }
 #sidebar.expanded {
