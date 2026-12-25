@@ -17,6 +17,7 @@ class User(AbstractUser):
     rating        = models.PositiveIntegerField(default=1000)
     bio           = models.TextField(blank=True)
     avatar        = models.ImageField(upload_to='avatars/', null=True, blank=True)
+    avatar_data   = models.TextField(blank=True, default='')  # Persistent base64 data URI fallback across ephemeral deploys
     is_admin      = models.BooleanField(default=False)  # Community admin / poster
     # OAuth fields
     oauth_provider = models.CharField(max_length=20, choices=OAUTH_PROVIDERS, default='email')

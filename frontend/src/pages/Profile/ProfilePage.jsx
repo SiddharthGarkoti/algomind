@@ -219,9 +219,9 @@ function ProfilePage({ theme, toggleTheme }) {
 
           <div className="relative z-10 flex flex-col sm:flex-row gap-6 items-start">
             {/* Avatar */}
-            <div className="relative shrink-0 group">
+            <div className="shrink-0 flex flex-col items-center">
               <div
-                className="w-20 h-20 rounded-2xl overflow-hidden shadow-md cursor-pointer border"
+                className="relative group w-20 h-20 rounded-2xl overflow-hidden shadow-md cursor-pointer border"
                 style={{ borderColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)' }}
                 onClick={() => editing && fileRef.current?.click()}
               >
@@ -254,7 +254,7 @@ function ProfilePage({ theme, toggleTheme }) {
                   >
                     Change
                   </button>
-                  {resolvedAvatar && (
+                  {resolvedAvatar && !avatarBroken && (
                     <button
                       type="button"
                       className="text-xs font-semibold px-2.5 py-1 rounded-full whitespace-nowrap bg-red-500/15 text-red-400 hover:bg-red-500/25 border border-red-500/30 transition-colors"

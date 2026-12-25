@@ -38,6 +38,12 @@ class UserProfileSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'email', 'streak',
                             'rating', 'date_joined', 'last_active', 'is_admin', 'plan_tier']
 
+    def to_representation(self, instance):
+        ret = super().to_representation(instance)
+        if getattr(instance, 'avatar_data', ''):
+            ret['avatar'] = instance.avatar_data
+        return ret
+
     def validate_username(self, value):
         val = (value or '').strip()
         if len(val) < 3:
@@ -54,6 +60,12 @@ class PublicUserSerializer(serializers.ModelSerializer):
     class Meta:
         model  = User
         fields = ['id', 'username', 'streak', 'rating', 'bio', 'avatar', 'is_admin', 'plan_tier', 'hide_connected_platforms']
+
+    def to_representation(self, instance):
+        ret = super().to_representation(instance)
+        if getattr(instance, 'avatar_data', ''):
+            ret['avatar'] = instance.avatar_data
+        return ret
 
 
 class NotificationSerializer(serializers.ModelSerializer):

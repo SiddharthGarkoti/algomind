@@ -472,13 +472,31 @@ class ProfileView(generics.RetrieveUpdateAPIView):
         return user
 
     def update(self, request, *args, **kwargs):
+        user = self.get_object()
         remove_avatar = request.data.get('remove_avatar') in (True, 'true', 'True', '1', 1)
         if remove_avatar:
-            user = self.get_object()
             if user.avatar:
                 user.avatar.delete(save=False)
             user.avatar = None
-            user.save(update_fields=['avatar'])
+            user.avatar_data = ''
+            user.save(update_fields=['avatar', 'avatar_data'])
+        elif 'avatar' in request.FILES:
+            try:
+                import base64
+                import io
+                from PIL import Image, ImageOps
+                uploaded = request.FILES['avatar']
+                img = Image.open(uploaded)
+                img = ImageOps.exif_transpose(img).convert('RGB')
+                img.thumbnail((256, 256))
+                buf = io.BytesIO()
+                img.save(buf, format='JPEG', quality=82, optimize=True)
+                b64 = base64.b64encode(buf.getvalue()).decode('ascii')
+                user.avatar_data = f'data:image/jpeg;base64,{b64}'
+                user.save(update_fields=['avatar_data'])
+                uploaded.seek(0)
+            except Exception:
+                pass
         return super().update(request, *args, **kwargs)
 
 
