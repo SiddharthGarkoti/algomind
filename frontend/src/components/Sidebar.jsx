@@ -56,7 +56,7 @@ function Sidebar({ isDark, navigate: navProp, toggleTheme }) {
   const profileMenuRef = useRef(null);
   const profileBtnRef = useRef(null);
   const navRef = useRef(null);
-  const [indicator, setIndicator] = useState({ y: 0, height: 40, visible: false, animate: false });
+  const [indicator, setIndicator] = useState({ y: 0, height: 40, isSubmenu: false, visible: false, animate: false });
 
   // Monotone palette: black shades (dark), softer neutral gray shades (light)
   const bgColor = isDark ? '#111113' : '#F5F5F7';
@@ -160,6 +160,7 @@ function Sidebar({ isDark, navigate: navProp, toggleTheme }) {
       return;
     }
 
+    const isSubmenu = activeEl.classList.contains('submenu-item');
     const targetY = getOffsetTopRelativeTo(activeEl, navEl);
     const targetH = activeEl.offsetHeight || 40;
 
@@ -173,14 +174,14 @@ function Sidebar({ isDark, navigate: navProp, toggleTheme }) {
     let raf2 = null;
 
     if (prevY !== targetY) {
-      setIndicator({ y: prevY, height: targetH, visible: true, animate: false });
+      setIndicator({ y: prevY, height: targetH, isSubmenu, visible: true, animate: false });
       raf1 = requestAnimationFrame(() => {
         raf2 = requestAnimationFrame(() => {
-          setIndicator({ y: targetY, height: targetH, visible: true, animate: true });
+          setIndicator({ y: targetY, height: targetH, isSubmenu, visible: true, animate: true });
         });
       });
     } else {
-      setIndicator({ y: targetY, height: targetH, visible: true, animate: true });
+      setIndicator({ y: targetY, height: targetH, isSubmenu, visible: true, animate: true });
     }
     try { sessionStorage.setItem('algomind_sidebar_indicator_y', String(targetY)); } catch {}
 
@@ -188,9 +189,10 @@ function Sidebar({ isDark, navigate: navProp, toggleTheme }) {
     const syncPosition = () => {
       const el = getActiveEl();
       if (!el) return;
+      const sub = el.classList.contains('submenu-item');
       const y = getOffsetTopRelativeTo(el, navEl);
       const h = el.offsetHeight || 40;
-      setIndicator(prev => (prev.y === y && prev.height === h ? prev : { y, height: h, visible: true, animate: true }));
+      setIndicator(prev => (prev.y === y && prev.height === h && prev.isSubmenu === sub ? prev : { y, height: h, isSubmenu: sub, visible: true, animate: true }));
       try { sessionStorage.setItem('algomind_sidebar_indicator_y', String(y)); } catch {}
     };
 
@@ -359,7 +361,7 @@ function Sidebar({ isDark, navigate: navProp, toggleTheme }) {
         <nav ref={navRef} className="relative flex-grow flex flex-col py-3 overflow-y-auto overflow-x-hidden">
           {indicator.visible && (
             <div
-              className="sidebar-active-indicator"
+              className={`sidebar-active-indicator${indicator.isSubmenu && isExpanded ? ' in-submenu' : ''}`}
               style={{
                 height: `${indicator.height}px`,
                 transform: `translate3d(0, ${indicator.y}px, 0)`,

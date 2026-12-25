@@ -349,6 +349,10 @@
   left: 10px;
   width: calc(100% - 20px);
 }
+#sidebar.expanded .sidebar-active-indicator.in-submenu {
+  left: 48px;
+  width: calc(100% - 58px);
+}
 .sidebar-active-indicator::before {
   content: '';
   position: absolute;
