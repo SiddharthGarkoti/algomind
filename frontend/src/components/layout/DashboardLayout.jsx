@@ -7,7 +7,7 @@ function DashboardLayout({ children, theme, toggleTheme, hideHeader = false, noP
   const isDark = theme === 'dark';
   const [chatFriend, setChatFriend] = useState(null);
 
-  const bg = isDark ? '#09090B' : '#FAFAFA';
+  const bg = isDark ? '#09090B' : '#EDEDEF';
 
   /* Listen for custom event from any child page (e.g. Friends) */
   useEffect(() => {
@@ -18,7 +18,7 @@ function DashboardLayout({ children, theme, toggleTheme, hideHeader = false, noP
 
   return (
     <div className="dashboard-layout min-h-screen flex" style={{ background: bg, color: isDark ? '#e3e2e5' : '#0F172A' }}>
-      <Sidebar isDark={isDark} onOpenChat={(friend) => setChatFriend(friend)} />
+      <Sidebar isDark={isDark} toggleTheme={toggleTheme} onOpenChat={(friend) => setChatFriend(friend)} />
 
       <div className="flex-grow min-w-0 flex flex-col min-h-screen overflow-x-clip">
         <div className="main-container flex flex-col flex-grow min-w-0">

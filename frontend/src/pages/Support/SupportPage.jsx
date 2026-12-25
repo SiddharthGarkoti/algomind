@@ -10,7 +10,7 @@ const FAQS = [
   { q: 'Why is my streak not saving?',                  a: 'Streak is stored in localStorage. Clearing browser data will reset it. Backend-persisted streaks are coming with the next major update.' },
 ];
 
-function SupportPage({ isDark, toggleTheme }) {
+function SupportPage({ isDark, toggleTheme, embedded = false }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(null);
   const [form, setForm] = useState({ name: '', email: '', msg: '' });
@@ -37,51 +37,23 @@ function SupportPage({ isDark, toggleTheme }) {
     }
   };
 
-  const bg      = isDark
-    ? 'radial-gradient(circle at 0% 0%, rgba(99,102,241,0.12) 0%, transparent 45%), #0A0A0B'
-    : 'linear-gradient(180deg, #FAFAFF 0%, #F0EDFF 50%, #F8FAFC 100%)';
-  const surface = isDark ? '#1b1c1e' : '#FFFFFF';
-  const surfLow = isDark ? '#292a2c' : '#F8FAFC';
-  const border  = isDark ? 'rgba(70,69,84,0.2)' : 'rgba(0,0,0,0.08)';
-  const textPri = isDark ? '#e3e2e5' : '#0F172A';
-  const textSec = isDark ? '#908fa0' : '#475569';
+  const bg      = isDark ? '#09090B' : '#EDEDEF';
+  const surface = isDark ? '#141416' : '#F5F5F7';
+  const surfLow = isDark ? '#1E1E22' : '#E4E4E7';
+  const border  = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(9,9,11,0.10)';
+  const textPri = isDark ? '#F4F4F5' : '#09090B';
+  const textSec = isDark ? '#A1A1AA' : '#52525B';
 
-  return (
-    <div className="min-h-screen font-body" style={{ background: bg, color: textPri }}>
-      {/* Navbar */}
-      <nav className="w-full h-16 px-8 flex items-center justify-between sticky top-0 z-50"
-        style={{ background: isDark ? 'rgba(10,10,11,0.9)' : 'rgba(255,255,255,0.92)', backdropFilter: 'blur(20px)', borderBottom: `1px solid ${border}` }}>
-        <button onClick={() => navigate('/')} className="flex items-center gap-2.5 hover:opacity-80 transition-opacity cursor-pointer">
-          <img
-            src="/logo-symbol.png"
-            alt="AlgoMind"
-            className="w-7 h-7 object-contain shrink-0 drop-shadow-md"
-          />
-          <span className="font-headline font-extrabold text-xl tracking-tighter" style={{ color: textPri }}>AlgoMind</span>
-        </button>
-        <div className="flex items-center gap-3">
-          <button onClick={() => navigate(-1)}
-            className="text-xs font-semibold flex items-center gap-1 transition-opacity hover:opacity-70"
-            style={{ color: '#6366F1' }}>
-            <span className="material-symbols-outlined text-sm">arrow_back</span> Back
-          </button>
-          <button onClick={toggleTheme}
-            className="p-2 rounded-xl transition-gpu hover:opacity-70"
-            style={{ background: surfLow, border: `1px solid ${border}`, color: textPri }}>
-            <span className="material-symbols-outlined text-lg">{isDark ? 'dark_mode' : 'light_mode'}</span>
-          </button>
-        </div>
-      </nav>
-
-      <div className="max-w-3xl mx-auto px-6 py-16 space-y-16">
+  const inner = (
+      <div className={embedded ? 'space-y-8' : 'max-w-3xl mx-auto px-6 py-16 space-y-16'}>
 
         {/* Hero */}
         <div className="text-center">
-          <div className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-6"
-            style={{ background: 'linear-gradient(135deg, rgba(99,102,241,0.15), rgba(168,85,247,0.15))', border: '1px solid rgba(99,102,241,0.2)' }}>
-            <span className="material-symbols-outlined text-3xl" style={{ color: '#6366F1' }}>support_agent</span>
+          <div className="w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-4"
+            style={{ background: surfLow, border: `1px solid ${border}` }}>
+            <span className="material-symbols-outlined text-2xl" style={{ color: '#7C3AED' }}>support_agent</span>
           </div>
-          <h1 className="text-4xl font-headline font-extrabold tracking-tight mb-4" style={{ color: textPri }}>Support Center</h1>
+          <h1 className={embedded ? 'text-xl font-headline font-bold tracking-tight mb-2' : 'text-4xl font-headline font-extrabold tracking-tight mb-4'} style={{ color: textPri }}>Support Center</h1>
           <p className="text-base leading-relaxed mb-4" style={{ color: textSec }}>
             Find answers to common questions or reach out to us directly.
           </p>
@@ -162,8 +134,8 @@ function SupportPage({ isDark, toggleTheme }) {
                   style={{ background: surfLow, border: `1px solid ${border}`, color: textPri }} />
               </div>
               <button type="submit" disabled={submitting}
-                className="w-full py-4 rounded-2xl font-headline font-bold text-white transition-gpu hover:opacity-90 active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2"
-                style={{ background: 'linear-gradient(135deg, #6366F1 0%, #5E5DF0 28%, #5652EB 56%, #4F46E5 82%, #493EDB 100%)', boxShadow: '0 12px 30px -8px rgba(99,102,241,0.4)' }}>
+                className="w-full py-3.5 rounded-xl font-headline font-bold text-white transition-gpu hover:opacity-90 active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2"
+                style={{ backgroundColor: '#7C3AED' }}>
                 {submitting ? (
                   <>
                     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -178,6 +150,28 @@ function SupportPage({ isDark, toggleTheme }) {
         </div>
 
       </div>
+  );
+
+  if (embedded) return inner;
+
+  return (
+    <div className="min-h-screen font-body" style={{ background: bg, color: textPri }}>
+      <nav className="w-full h-16 px-8 flex items-center justify-between sticky top-0 z-50"
+        style={{ background: isDark ? 'rgba(9,9,11,0.9)' : 'rgba(237,237,239,0.92)', backdropFilter: 'blur(20px)', borderBottom: `1px solid ${border}` }}>
+        <button onClick={() => navigate('/')} className="flex items-center gap-2.5 hover:opacity-80 transition-opacity cursor-pointer">
+          <img src="/logo-symbol.png" alt="AlgoMind" className="w-7 h-7 object-contain shrink-0" />
+          <span className="font-headline font-extrabold text-xl tracking-tighter" style={{ color: textPri }}>AlgoMind</span>
+        </button>
+        <div className="flex items-center gap-3">
+          <button onClick={() => navigate(-1)} className="text-xs font-semibold flex items-center gap-1 hover:opacity-70" style={{ color: '#7C3AED' }}>
+            <span className="material-symbols-outlined text-sm">arrow_back</span> Back
+          </button>
+          <button onClick={toggleTheme} className="p-2 rounded-xl hover:opacity-70" style={{ background: surfLow, border: `1px solid ${border}`, color: textPri }}>
+            <span className="material-symbols-outlined text-lg">{isDark ? 'dark_mode' : 'light_mode'}</span>
+          </button>
+        </div>
+      </nav>
+      {inner}
     </div>
   );
 }

@@ -297,10 +297,10 @@ function Dashboard({ theme, toggleTheme }) {
     return tasks;
   })();
 
-  const bg = isDark ? '#09090B' : '#FAFAFA';
-  const surface = isDark ? '#111113' : '#FFFFFF';
-  const surfaceLo = isDark ? '#18181B' : '#F4F4F5';
-  const border = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(9, 9, 11, 0.08)';
+  const bg = isDark ? '#09090B' : '#EDEDEF';
+  const surface = isDark ? '#111113' : '#F5F5F7';
+  const surfaceLo = isDark ? '#18181B' : '#E7E7EB';
+  const border = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(9, 9, 11, 0.10)';
   const textPri = isDark ? '#F4F4F5' : '#09090B';
   const textSec = isDark ? '#A1A1AA' : '#52525B';
 
@@ -308,7 +308,7 @@ function Dashboard({ theme, toggleTheme }) {
 
   return (
     <div className="dashboard-layout min-h-screen flex" style={{ background: bg, color: textPri }}>
-      <Sidebar isDark={isDark} navigate={navigate} onOpenChat={handleOpenChat} />
+      <Sidebar isDark={isDark} navigate={navigate} toggleTheme={toggleTheme} onOpenChat={handleOpenChat} />
 
       <div className="flex-grow min-w-0 flex flex-col min-h-screen overflow-x-clip">
         <div className="main-container flex flex-col flex-grow min-w-0">

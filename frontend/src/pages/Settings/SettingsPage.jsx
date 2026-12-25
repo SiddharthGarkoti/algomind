@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DashboardLayout from '../../components/layout/DashboardLayout.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -80,13 +80,20 @@ function SettingCard({ title, subtitle, icon, children, surface, surfLow, border
   );
 }
 
-export default function SettingsPage({ theme, toggleTheme }) {
+export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
   const isDark = theme === 'dark';
   const navigate = useNavigate();
   const { user, updateUser, isAuthenticated, logout } = useAuth();
 
   // Active navigation tab
   const [activeTab, setActiveTab] = useState('account'); // 'account' | 'platforms' | 'editor' | 'appearance' | 'notifications' | 'danger'
+  const tabListRef = useRef(null);
+  const [tabIndicatorY, setTabIndicatorY] = useState(0);
+
+  useLayoutEffect(() => {
+    const el = tabListRef.current?.querySelector('[data-active="true"]');
+    if (el) setTabIndicatorY(el.offsetTop);
+  }, [activeTab]);
 
   // Profile fields
   const [username, setUsername] = useState(user?.username || '');
@@ -346,35 +353,45 @@ export default function SettingsPage({ theme, toggleTheme }) {
     { id: 'danger',        label: 'Data & Security',        icon: 'shield' },
   ];
 
-  return (
-    <DashboardLayout theme={theme} toggleTheme={toggleTheme}>
-      <div className="max-w-6xl mx-auto space-y-6 pb-16">
+  const inner = (
+      <div className={embedded ? 'space-y-5' : 'max-w-6xl mx-auto space-y-6 pb-16'}>
         {/* Page Header */}
         <div className="pb-2 border-b" style={{ borderColor: border }}>
-          <h1 className="text-2xl sm:text-3xl font-headline font-bold tracking-tight" style={{ color: textPri }}>
+          <h1 className="text-xl font-headline font-bold tracking-tight" style={{ color: textPri }}>
             Settings
           </h1>
-          <p className="text-xs sm:text-sm mt-0.5" style={{ color: textSec }}>
+          <p className="text-xs mt-0.5" style={{ color: textSec }}>
             Configure your preferences, account details, and developer environment
           </p>
         </div>
 
-        {/* Apple/Fluent Split-View: Nav Sidebar + Content */}
+        {/* Split-View: Nav Sidebar with Smooth Sliding Indicator + Content */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
           {/* Left Vertical Nav (Desktop) / Horizontal Pills (Mobile) */}
-          <div className="md:col-span-3 space-y-1">
-            <div className="flex md:flex-col gap-1 overflow-x-auto pb-2 md:pb-0 scrollbar-none">
+          <div className="md:col-span-3">
+            <div ref={tabListRef} className="relative flex md:flex-col gap-1 overflow-x-auto pb-2 md:pb-0 scrollbar-none">
+              <div
+                className="hidden md:block absolute left-0 right-0 top-0 h-[40px] rounded-xl pointer-events-none z-0"
+                style={{
+                  background: isDark ? '#1E1E22' : '#E4E4E7',
+                  boxShadow: isDark ? 'inset 0 0 0 1px rgba(255,255,255,0.08)' : 'inset 0 0 0 1px rgba(9,9,11,0.10)',
+                  transform: `translate3d(0, ${tabIndicatorY}px, 0)`,
+                  transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
+                  willChange: 'transform',
+                }}
+                aria-hidden="true"
+              />
               {navTabs.map(tab => {
                 const active = activeTab === tab.id;
                 return (
                   <button
                     key={tab.id}
+                    data-active={active ? 'true' : 'false'}
                     onClick={() => setActiveTab(tab.id)}
-                    className="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2.5 transition-gpu cursor-pointer whitespace-nowrap shrink-0"
+                    className="relative z-10 w-full h-[40px] text-left px-3.5 rounded-xl text-xs font-medium flex items-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                     style={{
-                      background: active ? (isDark ? '#292a2e' : '#F1F5F9') : 'transparent',
                       color: active ? textPri : textSec,
-                      fontWeight: active ? 600 : 500
+                      fontWeight: active ? 600 : 500,
                     }}
                   >
                     <span
@@ -957,6 +974,12 @@ export default function SettingsPage({ theme, toggleTheme }) {
           </div>
         </div>
       </div>
+  );
+
+  if (embedded) return inner;
+  return (
+    <DashboardLayout theme={theme} toggleTheme={toggleTheme}>
+      {inner}
     </DashboardLayout>
   );
 }

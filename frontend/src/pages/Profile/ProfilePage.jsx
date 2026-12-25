@@ -233,8 +233,8 @@ function ProfilePage({ theme, toggleTheme }) {
                     onError={() => setAvatarBroken(true)}
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-xl font-bold text-white"
-                    style={{ background: 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)' }}>
+                  <div className="w-full h-full flex items-center justify-center text-xl font-bold"
+                    style={{ background: isDark ? '#27272A' : '#E4E4E7', color: isDark ? '#E4E4E7' : '#18181B' }}>
                     {initials}
                   </div>
                 )}

@@ -1,10 +1,41 @@
-import { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getInitials } from '../utils/initials.js';
 import SignInModal from './login/SignInModal.jsx';
 
-function Sidebar({ isDark, navigate: navProp }) {
+const SettingsPage = lazy(() => import('../pages/Settings/SettingsPage.jsx'));
+const SupportPage = lazy(() => import('../pages/Support/SupportPage.jsx'));
+
+/* Minimal line-art cat face SVG for MILO */
+function CatIcon({ className = 'w-5 h-5' }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 10L4.2 4.5L9.2 7.5C10.1 7.2 11 7 12 7C13 7 13.9 7.2 14.8 7.5L19.8 4.5L19 10C19.6 11.1 20 12.4 20 13.7C20 17.7 16.4 20.5 12 20.5C7.6 20.5 4 17.7 4 13.7C4 12.4 4.4 11.1 5 10Z" />
+      <circle cx="9.2" cy="13.2" r="0.9" fill="currentColor" stroke="none" />
+      <circle cx="14.8" cy="13.2" r="0.9" fill="currentColor" stroke="none" />
+      <path d="M10.9 15.6C11.4 16.1 12.6 16.1 13.1 15.6L12 14.6L10.9 15.6Z" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+/* Minimal crossed-swords SVG for Challenges */
+function SwordsIcon({ className = 'w-5 h-5' }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M14.5 17.5L3 6V3H6L17.5 14.5" />
+      <path d="M13 19L19 13" />
+      <path d="M16 16L20 20" />
+      <path d="M19 21L21 19" />
+      <path d="M14.5 6.5L18 3H21V6L17.5 9.5" />
+      <path d="M5 14L9 18" />
+      <path d="M7 17L4 20" />
+      <path d="M3 19L5 21" />
+    </svg>
+  );
+}
+
+function Sidebar({ isDark, navigate: navProp, toggleTheme }) {
   const navigate = navProp || useNavigate();
   const location = useLocation();
   const { user, isGuest, logout } = useAuth();
@@ -13,24 +44,28 @@ function Sidebar({ isDark, navigate: navProp }) {
     try { return localStorage.getItem('algomind_sidebar_pinned') === 'true'; } catch { return false; }
   });
   const [isHovered, setIsHovered] = useState(false);
-  const [isPracticeOpen, setIsPracticeOpen] = useState(false);
+  const [isPracticeOpen, setIsPracticeOpen] = useState(() => {
+    try { return localStorage.getItem('algomind_sidebar_practice_open') === 'true'; } catch { return false; }
+  });
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [showSignIn, setShowSignIn] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const [activeModal, setActiveModal] = useState(null); // 'settings' | 'support' | null
   const isExpanded = isPinned || isHovered;
 
   const profileMenuRef = useRef(null);
   const profileBtnRef = useRef(null);
   const navRef = useRef(null);
-  const [indicator, setIndicator] = useState({ y: 0, visible: false, animate: false });
+  const [indicator, setIndicator] = useState({ y: 0, height: 40, visible: false, animate: false });
 
-  // Monotone palette: black shades (dark) / white shades (light), purple as fill-in accent
-  const bgColor = isDark ? '#111113' : '#FFFFFF';
-  const borderCol = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(9,9,11,0.08)';
+  // Monotone palette: black shades (dark), softer neutral gray shades (light)
+  const bgColor = isDark ? '#111113' : '#F5F5F7';
+  const borderCol = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(9,9,11,0.09)';
   const textPri = isDark ? '#F4F4F5' : '#09090B';
   const textMuted = isDark ? '#A1A1AA' : '#52525B';
   const textSubtle = isDark ? '#71717A' : '#71717A';
-  const menuBg = isDark ? '#141416' : '#FFFFFF';
+  const menuBg = isDark ? '#141416' : '#F5F5F7';
+  const modalBg = isDark ? '#111113' : '#F2F2F5';
 
   useEffect(() => {
     setAvatarFailed(false);
@@ -45,36 +80,48 @@ function Sidebar({ isDark, navigate: navProp }) {
     return () => window.removeEventListener('click', fn);
   }, []);
 
-  // Auto-open Practice submenu if on a Practice route
+  // Close popup modal on Escape
   useEffect(() => {
-    if (['/plan-view', '/arena', '/resources'].includes(location.pathname)) {
-      if (isExpanded) setIsPracticeOpen(true);
-    }
-  }, [location.pathname, isExpanded]);
-
-  const NAV_PRIMARY = [
-    { path: '/dashboard',  icon: 'home',      label: 'Home' },
-    { path: '/analytics',  icon: 'bar_chart', label: 'Analytics' },
-  ];
+    if (!activeModal) return;
+    const onKey = (e) => { if (e.key === 'Escape') setActiveModal(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [activeModal]);
 
   const PRACTICE_ITEMS = [
-    { path: '/plan-view', icon: 'edit_note',  label: 'Plan' },
-    { path: '/arena',     icon: 'terminal',   label: 'Arena' },
-    { path: '/resources', icon: 'menu_book',  label: 'Resources' },
+    { path: '/plan-view', icon: 'edit_note', label: 'Plan' },
+    { path: '/arena',     icon: 'terminal',  label: 'Arena' },
+    { path: '/resources', icon: 'menu_book', label: 'Resources' },
   ];
 
-  const NAV_CHALLENGES = [
-    { path: '/challenges', icon: 'flag', label: 'Challenges' },
+  const isPracticeRoute = ['/plan-view', '/arena', '/resources'].includes(location.pathname);
+
+  // Keep Practice menu open while on a Practice route without forcing collapse
+  useEffect(() => {
+    if (isPracticeRoute) {
+      setIsPracticeOpen(true);
+      try { localStorage.setItem('algomind_sidebar_practice_open', 'true'); } catch {}
+    }
+  }, [isPracticeRoute]);
+
+  const togglePractice = (e) => {
+    e.stopPropagation();
+    if (!isExpanded) return;
+    setIsPracticeOpen(p => {
+      const next = !p;
+      try { localStorage.setItem('algomind_sidebar_practice_open', String(next)); } catch {}
+      return next;
+    });
+  };
+
+  const NAV_PRIMARY_TOP = [
+    { path: '/dashboard', icon: 'home',      label: 'Home' },
+    { path: '/analytics', icon: 'bar_chart', label: 'Analytics' },
   ];
 
   const NAV_SECONDARY = [
     { path: '/friends',   icon: 'group',  label: 'Friends' },
     { path: '/community', icon: 'public', label: 'Community' },
-  ];
-
-  const NAV_BOTTOM = [
-    { path: '/settings', icon: 'settings', label: 'Settings' },
-    { path: '/support',  icon: 'help',     label: 'Support' },
   ];
 
   const avatarUrl = user?.avatar || null;
@@ -86,16 +133,26 @@ function Sidebar({ isDark, navigate: navProp }) {
     await logout();
   };
 
-  // Smooth sliding active tab indicator across route changes
+  // Smooth sliding active tab indicator (including Practice submenu items!)
   useLayoutEffect(() => {
     const navEl = navRef.current;
     if (!navEl) return;
-    const activeEl = navEl.querySelector('.nav-item.active-item');
+
+    const activeEl =
+      navEl.querySelector('.submenu-item.active-item') && isPracticeOpen && isExpanded
+        ? navEl.querySelector('.submenu-item.active-item')
+        : navEl.querySelector('.nav-item.active-item') || (isPracticeRoute ? navEl.querySelector('[data-practice-trigger="true"]') : null);
+
     if (!activeEl) {
       setIndicator(prev => ({ ...prev, visible: false }));
       return;
     }
-    const targetY = activeEl.offsetTop;
+
+    const navRect = navEl.getBoundingClientRect();
+    const elRect = activeEl.getBoundingClientRect();
+    const targetY = elRect.top - navRect.top + navEl.scrollTop;
+    const targetH = activeEl.offsetHeight || 40;
+
     let prevY = targetY;
     try {
       const saved = sessionStorage.getItem('algomind_sidebar_indicator_y');
@@ -103,10 +160,10 @@ function Sidebar({ isDark, navigate: navProp }) {
     } catch {}
 
     if (prevY !== targetY) {
-      setIndicator({ y: prevY, visible: true, animate: false });
+      setIndicator({ y: prevY, height: targetH, visible: true, animate: false });
       const raf1 = requestAnimationFrame(() => {
         const raf2 = requestAnimationFrame(() => {
-          setIndicator({ y: targetY, visible: true, animate: true });
+          setIndicator({ y: targetY, height: targetH, visible: true, animate: true });
         });
         navEl._raf2 = raf2;
       });
@@ -116,10 +173,10 @@ function Sidebar({ isDark, navigate: navProp }) {
         if (navEl._raf2) cancelAnimationFrame(navEl._raf2);
       };
     } else {
-      setIndicator({ y: targetY, visible: true, animate: true });
+      setIndicator({ y: targetY, height: targetH, visible: true, animate: true });
       try { sessionStorage.setItem('algomind_sidebar_indicator_y', String(targetY)); } catch {}
     }
-  }, [location.pathname, isPracticeOpen]);
+  }, [location.pathname, isPracticeOpen, isExpanded, isPracticeRoute]);
 
   const togglePin = (e) => {
     e.stopPropagation();
@@ -130,7 +187,7 @@ function Sidebar({ isDark, navigate: navProp }) {
     });
   };
 
-  const NavItem = ({ path, icon, label, muted = false }) => (
+  const NavItem = ({ path, icon, label, customIcon = null, muted = false }) => (
     <NavLink
       to={path}
       end={path === '/dashboard'}
@@ -141,7 +198,7 @@ function Sidebar({ isDark, navigate: navProp }) {
       })}
     >
       <div className="icon-container">
-        <span className="material-symbols-outlined !text-[20px]">{icon}</span>
+        {customIcon ? customIcon : <span className="material-symbols-outlined !text-[20px]">{icon}</span>}
       </div>
       <div className="text-sm font-medium sidebar-content-text">{label}</div>
     </NavLink>
@@ -158,9 +215,12 @@ function Sidebar({ isDark, navigate: navProp }) {
           borderRight: `1px solid ${borderCol}`,
         }}
         onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => { setIsHovered(false); if (!isPinned) setIsPracticeOpen(false); setIsProfileOpen(false); }}
+        onMouseLeave={() => {
+          setIsHovered(false);
+          setIsProfileOpen(false);
+        }}
       >
-        {/* Top Section: User Avatar + Username + <> Collapse Toggle */}
+        {/* Top Section: Neutral Avatar + Username + Up/Down Toggle */}
         <div
           className="relative flex items-center h-16 shrink-0"
           style={{ borderBottom: `1px solid ${borderCol}` }}
@@ -168,7 +228,7 @@ function Sidebar({ isDark, navigate: navProp }) {
           <button
             ref={profileBtnRef}
             type="button"
-            className="flex items-center flex-1 min-w-0 h-full text-left cursor-pointer focus-visible:outline-2"
+            className="flex items-center flex-1 min-w-0 h-full text-left cursor-pointer"
             onClick={(e) => {
               e.stopPropagation();
               if (!isExpanded) {
@@ -186,7 +246,10 @@ function Sidebar({ isDark, navigate: navProp }) {
             <div className="w-[72px] h-16 flex items-center justify-center shrink-0">
               <div
                 className="h-8 w-8 rounded-lg overflow-hidden shrink-0 flex items-center justify-center"
-                style={{ border: `1px solid ${borderCol}` }}
+                style={{
+                  background: isDark ? '#27272A' : '#E4E4E7',
+                  border: `1px solid ${borderCol}`,
+                }}
               >
                 {avatarUrl && !avatarFailed ? (
                   <img
@@ -196,12 +259,12 @@ function Sidebar({ isDark, navigate: navProp }) {
                     onError={() => setAvatarFailed(true)}
                   />
                 ) : (
-                  <div
-                    className="w-full h-full flex items-center justify-center text-xs font-semibold text-white"
-                    style={{ backgroundColor: '#7C3AED' }}
+                  <span
+                    className="text-xs font-semibold"
+                    style={{ color: isDark ? '#E4E4E7' : '#18181B' }}
                   >
                     {getInitials(user?.username || displayName)}
-                  </div>
+                  </span>
                 )}
               </div>
             </div>
@@ -213,22 +276,22 @@ function Sidebar({ isDark, navigate: navProp }) {
             </span>
           </button>
 
-          {/* Two <> collapse/expand arrows */}
+          {/* Up & Down Chevrons Toggle */}
           <button
             type="button"
             onClick={togglePin}
-            className="sidebar-content-text mr-3 w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors hover:bg-white/10"
+            className="sidebar-content-text mr-3 w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors hover:bg-black/5 dark:hover:bg-white/10"
             style={{ color: textMuted }}
             title={isPinned ? 'Collapse sidebar' : 'Keep sidebar open'}
             aria-label={isPinned ? 'Collapse sidebar' : 'Keep sidebar open'}
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path d="M6.25 4.5L3 8l3.25 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M9.75 4.5L13 8l-3.25 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M4.75 6.25L8 3l3.25 3.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M4.75 9.75L8 13l3.25-3.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
 
-          {/* Account Dropdown */}
+          {/* Account Dropdown: ONLY Profile & Log Out */}
           {isProfileOpen && user && (
             <div
               ref={profileMenuRef}
@@ -236,26 +299,17 @@ function Sidebar({ isDark, navigate: navProp }) {
               style={{
                 background: menuBg,
                 border: `1px solid ${borderCol}`,
-                boxShadow: isDark ? '0 14px 32px -8px rgba(0,0,0,0.65)' : '0 14px 32px -8px rgba(9,9,11,0.12)',
+                boxShadow: isDark ? '0 14px 32px -8px rgba(0,0,0,0.65)' : '0 14px 32px -8px rgba(9,9,11,0.14)',
               }}
             >
               <button
                 type="button"
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-white/5 cursor-pointer"
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
                 style={{ color: textPri }}
                 onClick={() => { setIsProfileOpen(false); navigate('/profile'); }}
               >
                 <span className="material-symbols-outlined !text-[18px] opacity-75">person</span>
                 Profile
-              </button>
-              <button
-                type="button"
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-white/5 cursor-pointer"
-                style={{ color: textPri }}
-                onClick={() => { setIsProfileOpen(false); navigate('/settings'); }}
-              >
-                <span className="material-symbols-outlined !text-[18px] opacity-75">settings</span>
-                Settings
               </button>
               <div className="my-1" style={{ borderTop: `1px solid ${borderCol}` }} />
               <button
@@ -277,28 +331,30 @@ function Sidebar({ isDark, navigate: navProp }) {
             <div
               className="sidebar-active-indicator"
               style={{
+                height: `${indicator.height}px`,
                 transform: `translate3d(0, ${indicator.y}px, 0)`,
                 transition: indicator.animate
-                  ? 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease'
-                  : 'none',
+                  ? 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1), width 200ms cubic-bezier(0.2, 0, 0, 1), left 200ms cubic-bezier(0.2, 0, 0, 1), opacity 160ms ease'
+                  : 'width 200ms cubic-bezier(0.2, 0, 0, 1), left 200ms cubic-bezier(0.2, 0, 0, 1), opacity 160ms ease',
               }}
               aria-hidden="true"
             />
           )}
 
-          {/* Section 1: Home, Analytics, Practice, Challenges */}
+          {/* Section 1 (Primary): Home, Analytics, Practice, Challenges, MILO */}
           <div className="space-y-0.5">
-            {NAV_PRIMARY.map(item => <NavItem key={item.path} {...item} />)}
+            {NAV_PRIMARY_TOP.map(item => <NavItem key={item.path} {...item} />)}
 
             {/* Practice submenu */}
             <div className={`${isPracticeOpen ? 'submenu-active' : ''}`}>
               <div
                 role="button"
                 tabIndex={0}
+                data-practice-trigger="true"
                 className="nav-item cursor-pointer"
-                style={{ color: textMuted }}
-                onClick={e => { e.stopPropagation(); if (isExpanded) setIsPracticeOpen(p => !p); }}
-                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (isExpanded) setIsPracticeOpen(p => !p); } }}
+                style={{ color: isPracticeRoute ? textPri : textMuted }}
+                onClick={togglePractice}
+                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePractice(e); } }}
               >
                 <div className="icon-container"><span className="material-symbols-outlined !text-[20px]">code</span></div>
                 <div className="text-sm font-medium flex-grow text-left sidebar-content-text">Practice</div>
@@ -312,10 +368,9 @@ function Sidebar({ isDark, navigate: navProp }) {
                     <NavLink
                       key={path}
                       to={path}
-                      className="flex items-center h-9 pl-[62px] pr-3 text-sm transition-colors gap-2.5 rounded-lg mx-2.5"
+                      className={({ isActive }) => `submenu-item relative z-[1] flex items-center h-9 pl-[62px] pr-3 text-sm transition-colors gap-2.5 rounded-lg mx-2.5${isActive ? ' active-item' : ''}`}
                       style={({ isActive }) => ({
                         color: isActive ? textPri : textMuted,
-                        backgroundColor: isActive ? (isDark ? '#1A1A1D' : '#F4F4F5') : 'transparent',
                         fontWeight: isActive ? '600' : '400',
                       })}
                     >
@@ -327,29 +382,16 @@ function Sidebar({ isDark, navigate: navProp }) {
               </div>
             </div>
 
-            {NAV_CHALLENGES.map(item => <NavItem key={item.path} {...item} />)}
+            <NavItem path="/challenges" label="Challenges" customIcon={<SwordsIcon />} />
+            <NavItem path="/chatbot" label="MILO" customIcon={<CatIcon />} />
           </div>
 
           {/* Divider */}
           <div className="my-3 mx-3" style={{ borderTop: `1px solid ${borderCol}` }} />
 
-          {/* Section 2: Secondary (lighter/muted shade) */}
+          {/* Section 2 (Muted): Friends & Community */}
           <div className="space-y-0.5">
             {NAV_SECONDARY.map(item => <NavItem key={item.path} {...item} muted />)}
-
-            <NavLink
-              to="/chatbot"
-              className={({ isActive }) => `nav-item${isActive ? ' active-item' : ''}`}
-              style={({ isActive }) => ({
-                color: isActive ? textPri : textSubtle,
-                opacity: isActive ? 1 : 0.68,
-              })}
-            >
-              <div className="icon-container flex items-center justify-center">
-                <img src="/milo.png" alt="MILO" className="w-5 h-5 rounded-md object-cover" />
-              </div>
-              <div className="text-sm font-medium sidebar-content-text">MILO</div>
-            </NavLink>
           </div>
 
           {/* Push bottom section down */}
@@ -358,9 +400,26 @@ function Sidebar({ isDark, navigate: navProp }) {
           {/* Divider */}
           <div className="my-3 mx-3" style={{ borderTop: `1px solid ${borderCol}` }} />
 
-          {/* Section 3: Bottom — Settings & Support */}
+          {/* Section 3 (Bottom): Settings & Support open popup modals */}
           <div className="space-y-0.5">
-            {NAV_BOTTOM.map(item => <NavItem key={item.path} {...item} />)}
+            <button
+              type="button"
+              onClick={() => setActiveModal('settings')}
+              className="nav-item w-[calc(100%-20px)] text-left cursor-pointer"
+              style={{ color: activeModal === 'settings' ? textPri : textMuted }}
+            >
+              <div className="icon-container"><span className="material-symbols-outlined !text-[20px]">settings</span></div>
+              <div className="text-sm font-medium sidebar-content-text">Settings</div>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveModal('support')}
+              className="nav-item w-[calc(100%-20px)] text-left cursor-pointer"
+              style={{ color: activeModal === 'support' ? textPri : textMuted }}
+            >
+              <div className="icon-container"><span className="material-symbols-outlined !text-[20px]">help</span></div>
+              <div className="text-sm font-medium sidebar-content-text">Support</div>
+            </button>
             {isGuest && !user && (
               <button
                 type="button"
@@ -375,6 +434,57 @@ function Sidebar({ isDark, navigate: navProp }) {
           </div>
         </nav>
       </aside>
+
+      {/* Settings / Support Popup Modal */}
+      {activeModal && (
+        <div
+          className="fixed inset-0 z-[250] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+          onClick={() => setActiveModal(null)}
+        >
+          <div
+            className="modal-pop relative w-full max-w-5xl max-h-[86svh] rounded-2xl overflow-hidden flex flex-col"
+            style={{
+              background: modalBg,
+              border: `1px solid ${borderCol}`,
+              boxShadow: isDark ? '0 24px 64px -16px rgba(0,0,0,0.75)' : '0 24px 64px -16px rgba(9,9,11,0.22)',
+            }}
+            onClick={e => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setActiveModal(null)}
+              aria-label="Close popup"
+              className="absolute top-4 right-4 z-20 w-8 h-8 rounded-lg flex items-center justify-center transition-colors hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+              style={{ color: textMuted }}
+            >
+              <span className="material-symbols-outlined !text-[18px]">close</span>
+            </button>
+            <div className="flex-1 overflow-y-auto p-6 custom-scrollbar">
+              <Suspense
+                fallback={
+                  <div className="flex items-center justify-center py-20">
+                    <div className="w-6 h-6 border-2 border-purple-500 border-t-transparent rounded-full animate-spin" />
+                  </div>
+                }
+              >
+                {activeModal === 'settings' ? (
+                  <SettingsPage
+                    theme={isDark ? 'dark' : 'light'}
+                    toggleTheme={toggleTheme}
+                    embedded
+                  />
+                ) : (
+                  <SupportPage
+                    isDark={isDark}
+                    toggleTheme={toggleTheme}
+                    embedded
+                  />
+                )}
+              </Suspense>
+            </div>
+          </div>
+        </div>
+      )}
 
       <SignInModal
         isOpen={showSignIn}
