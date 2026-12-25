@@ -471,6 +471,16 @@ class ProfileView(generics.RetrieveUpdateAPIView):
         user.recalculate_rating()
         return user
 
+    def update(self, request, *args, **kwargs):
+        remove_avatar = request.data.get('remove_avatar') in (True, 'true', 'True', '1', 1)
+        if remove_avatar:
+            user = self.get_object()
+            if user.avatar:
+                user.avatar.delete(save=False)
+            user.avatar = None
+            user.save(update_fields=['avatar'])
+        return super().update(request, *args, **kwargs)
+
 
 class PublicProfileView(APIView):
     """

@@ -18,6 +18,8 @@ function ProfilePage({ theme, toggleTheme }) {
   const [bio,           setBio]           = useState('');
   const [avatarSrc,     setAvatarSrc]     = useState(null);
   const [avatarFile,    setAvatarFile]    = useState(null);
+  const [removeAvatar,  setRemoveAvatar]  = useState(false);
+  const [avatarBroken,  setAvatarBroken]  = useState(false);
   const [saving,        setSaving]        = useState(false);
   const [saveError,     setSaveError]     = useState('');
 
@@ -34,7 +36,8 @@ function ProfilePage({ theme, toggleTheme }) {
     if (user) {
       setUsername(user.username ?? '');
       setBio(user.bio ?? '');
-      setAvatarSrc(prev => avatarFile ? prev : (user.avatar ?? null));
+      setAvatarSrc(prev => (avatarFile || removeAvatar) ? prev : (user.avatar ?? null));
+      setAvatarBroken(false);
     }
   }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -58,9 +61,19 @@ function ProfilePage({ theme, toggleTheme }) {
     const file = e.target.files[0];
     if (!file) return;
     setAvatarFile(file);
+    setRemoveAvatar(false);
+    setAvatarBroken(false);
     const reader = new FileReader();
     reader.onload = (ev) => setAvatarSrc(ev.target.result);
     reader.readAsDataURL(file);
+  };
+
+  const handleRemoveAvatar = () => {
+    setAvatarFile(null);
+    setAvatarSrc(null);
+    setRemoveAvatar(true);
+    setAvatarBroken(false);
+    if (fileRef.current) fileRef.current.value = '';
   };
 
   const handleSave = async () => {
@@ -75,11 +88,15 @@ function ProfilePage({ theme, toggleTheme }) {
         fd.append('avatar', avatarFile);
         updated = await api.patchForm('/auth/profile/', fd);
       } else {
-        updated = await api.patch('/auth/profile/', { username, bio });
+        const payload = { username, bio };
+        if (removeAvatar) payload.remove_avatar = true;
+        updated = await api.patch('/auth/profile/', payload);
       }
       updateUser(updated);
-      if (updated?.avatar) setAvatarSrc(updated.avatar);
+      setAvatarSrc(updated?.avatar ?? null);
       setAvatarFile(null);
+      setRemoveAvatar(false);
+      setAvatarBroken(false);
       setEditing(false);
     } catch (err) {
       const msg = err?.username?.[0] ?? err?.bio?.[0] ?? err?.detail ?? 'Save failed.';
@@ -94,13 +111,15 @@ function ProfilePage({ theme, toggleTheme }) {
     setBio(user?.bio ?? '');
     setAvatarSrc(user?.avatar ?? null);
     setAvatarFile(null);
+    setRemoveAvatar(false);
+    setAvatarBroken(false);
     setSaveError('');
     setEditing(false);
   };
 
   const displayName    = user?.username ?? '...';
   const initials       = getInitials(displayName);
-  const resolvedAvatar = avatarSrc ?? user?.avatar ?? null;
+  const resolvedAvatar = removeAvatar ? null : (avatarSrc ?? user?.avatar ?? null);
 
   // Real data metrics
   const totalSolved   = platforms.reduce((s, p) => s + (p.stats?.problems_solved ?? 0), 0);
@@ -206,8 +225,13 @@ function ProfilePage({ theme, toggleTheme }) {
                 style={{ borderColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)' }}
                 onClick={() => editing && fileRef.current?.click()}
               >
-                {resolvedAvatar ? (
-                  <img src={resolvedAvatar} alt="profile" className="w-full h-full object-cover" />
+                {resolvedAvatar && !avatarBroken ? (
+                  <img
+                    src={resolvedAvatar}
+                    alt="profile"
+                    className="w-full h-full object-cover"
+                    onError={() => setAvatarBroken(true)}
+                  />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-xl font-bold text-white"
                     style={{ background: 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)' }}>
@@ -222,13 +246,24 @@ function ProfilePage({ theme, toggleTheme }) {
               </div>
               <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
               {editing && (
-                <button
-                  className="absolute -bottom-2 left-1/2 -translate-x-1/2 text-xs font-semibold px-2 py-0.5 rounded-full whitespace-nowrap shadow"
-                  style={{ background: '#6366F1', color: '#fff' }}
-                  onClick={() => fileRef.current?.click()}
-                >
-                  Change
-                </button>
+                <div className="flex items-center justify-center gap-1.5 mt-2">
+                  <button
+                    type="button"
+                    className="text-xs font-semibold px-2.5 py-1 rounded-full whitespace-nowrap shadow-tinted-primary bg-eased-primary text-white"
+                    onClick={() => fileRef.current?.click()}
+                  >
+                    Change
+                  </button>
+                  {resolvedAvatar && (
+                    <button
+                      type="button"
+                      className="text-xs font-semibold px-2.5 py-1 rounded-full whitespace-nowrap bg-red-500/15 text-red-400 hover:bg-red-500/25 border border-red-500/30 transition-colors"
+                      onClick={handleRemoveAvatar}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
               )}
             </div>
 

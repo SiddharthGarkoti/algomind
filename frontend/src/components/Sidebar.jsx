@@ -8,7 +8,9 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
   const navigate       = navProp || useNavigate();
   const { user, isGuest, logout } = useAuth();
 
-  const [isPinned,       setIsPinned]       = useState(false);
+  const [isPinned,       setIsPinned]       = useState(() => {
+    try { return localStorage.getItem('algomind_sidebar_pinned') === 'true'; } catch { return false; }
+  });
   const [isHovered,      setIsHovered]      = useState(false);
   const [isPracticeOpen, setIsPracticeOpen] = useState(false);
   const [isProfileOpen,  setIsProfileOpen]  = useState(false);
@@ -23,6 +25,10 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
   const borderCol = isDark ? 'rgba(70,69,84,0.15)' : 'rgba(0,0,0,0.07)';
   const textMuted = isDark ? '#908fa0' : '#64748B';
   const textPri   = isDark ? '#F8FAFC' : '#0F172A';
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [user?.avatar]);
 
   useEffect(() => {
     const fn = (e) => {
@@ -99,7 +105,14 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
           <button
             className="w-10 h-10 flex items-center justify-center rounded-full transition-colors hover:bg-white/10 active:scale-95"
             style={{ color: isPinned ? (isDark ? '#E3E2E5' : '#0F172A') : textMuted, backgroundColor: isPinned ? (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)') : 'transparent' }}
-            onClick={e => { e.stopPropagation(); setIsPinned(p => !p); }}
+            onClick={e => {
+              e.stopPropagation();
+              setIsPinned(p => {
+                const next = !p;
+                try { localStorage.setItem('algomind_sidebar_pinned', String(next)); } catch {}
+                return next;
+              });
+            }}
             title={isPinned ? 'Collapse sidebar' : 'Keep sidebar open'}
             aria-label={isPinned ? 'Collapse sidebar' : 'Keep sidebar open'}
           >
