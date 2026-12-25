@@ -42,25 +42,42 @@ export function clearTokens() {
   localStorage.removeItem('refresh_token');
 }
 
-// ── token refresh ────────────────────────────────────────────────
+// ── token refresh (deduplicated so parallel 401s share ONE refresh) ──
+let refreshPromise = null;
+
 async function refreshAccessToken() {
+  if (refreshPromise) return refreshPromise;
+
   const refresh = getRefreshToken();
-  if (!refresh) throw new Error('No refresh token');
+  if (!refresh) throw Object.assign(new Error('No refresh token'), { authInvalid: true });
 
-  const res = await fetch(`${BASE}/auth/token/refresh/`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ refresh }),
-  });
+  refreshPromise = (async () => {
+    try {
+      const res = await fetch(`${BASE}/auth/token/refresh/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh }),
+      });
 
-  if (!res.ok) {
-    clearTokens();
-    throw new Error('Token refresh failed');
-  }
+      if (res.status === 401 || res.status === 403) {
+        clearTokens();
+        throw Object.assign(new Error('Token refresh failed'), { authInvalid: true });
+      }
 
-  const data = await res.json();
-  setTokens(data.access, data.refresh);
-  return data.access;
+      if (!res.ok) {
+        // Transient server error (e.g. Render waking up) — do NOT log the user out
+        throw Object.assign(new Error(`Refresh temporarily unavailable (${res.status})`), { authInvalid: false });
+      }
+
+      const data = await res.json();
+      setTokens(data.access, data.refresh);
+      return data.access;
+    } finally {
+      refreshPromise = null;
+    }
+  })();
+
+  return refreshPromise;
 }
 
 // ── core request ─────────────────────────────────────────────────
@@ -89,10 +106,13 @@ async function request(path, options = {}, retry = true) {
         ...options,
         headers: { ...options.headers, Authorization: `Bearer ${newToken}` },
       }, false);
-    } catch {
-      clearTokens();
-      window.dispatchEvent(new CustomEvent('algomind:auth-expired'));
-      throw new Error('Session expired. Please log in again.');
+    } catch (err) {
+      if (err?.authInvalid) {
+        clearTokens();
+        window.dispatchEvent(new CustomEvent('algomind:auth-expired'));
+        throw new Error('Session expired. Please log in again.');
+      }
+      throw err;
     }
   }
 
