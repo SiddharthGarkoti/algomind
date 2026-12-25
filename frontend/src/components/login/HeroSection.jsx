@@ -11,40 +11,31 @@ function HeroSection() {
       <div className="absolute inset-0 node-pattern -z-10"></div>
       <div className="absolute -left-20 top-1/4 w-[400px] h-[400px] luminous-glow -z-10"></div>
 
-      <div className="max-w-xl">
-        {/* Headline */}
-        <h1 className="font-headline text-5xl md:text-7xl font-extrabold tracking-tighter leading-[1.1] mb-6 text-gray-900 dark:text-gray-100">
+      <div className="max-w-2xl">
+        {/* Headline — 125px desktop scale */}
+        <h1 className="font-headline font-extrabold tracking-tighter mb-6 text-zinc-950 dark:text-white">
           AlgoMind
         </h1>
 
-        {/* Sub-headline */}
-        <p className="font-headline text-xl md:text-2xl text-gray-600 dark:text-gray-400/90 leading-relaxed mb-8">
+        {/* Sub-headline — 24px */}
+        <h2 className="font-headline font-medium text-zinc-600 dark:text-zinc-400 mb-8">
           Stop guessing what to practice.{' '}
           <span className="text-purple-600 dark:text-purple-400">
             Start improving systematically.
           </span>
-        </p>
+        </h2>
 
-        {/* Description block */}
-        <div className="flex items-center gap-4 py-6 border-t border-gray-200 dark:border-outline-variant/10">
-          <div className="h-10 w-1 bg-purple-600 dark:bg-purple-500 rounded-full"></div>
-          <div className="space-y-1">
-            <p className="text-gray-600 dark:text-gray-400 text-sm font-medium leading-relaxed">
+        {/* Description block — 18px h3 / 12px h4 */}
+        <div className="flex items-center gap-4 py-6 border-t border-zinc-200 dark:border-zinc-800">
+          <div className="h-10 w-1 bg-purple-600 dark:bg-purple-500 rounded-full shrink-0"></div>
+          <div className="space-y-1.5">
+            <h3 className="text-zinc-700 dark:text-zinc-300 font-normal">
               Built for serious DSA preparation. We analyze your solved problems to identify gaps
-              and generate a structured daily plan
-            </p>
-            <p className="text-base mt-1.5 font-semibold tracking-wide text-purple-600 dark:text-purple-400 font-label">
+              and generate a structured daily plan.
+            </h3>
+            <h4 className="font-semibold tracking-wide text-purple-600 dark:text-purple-400 font-label">
               Supports LeetCode + Codeforces
-            </p>
-          </div>
-        </div>
-
-        {/* Abstract visual accent lines */}
-        <div className="mt-12 opacity-40">
-          <div className="flex gap-4">
-            <div className="h-[2px] w-12 bg-purple-600 dark:bg-purple-500"></div>
-            <div className="h-[2px] w-24 bg-gray-300 dark:bg-outline-variant"></div>
-            <div className="h-[2px] w-8 bg-purple-400 dark:bg-purple-400/50"></div>
+            </h4>
           </div>
         </div>
       </div>

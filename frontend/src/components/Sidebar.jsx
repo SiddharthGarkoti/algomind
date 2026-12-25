@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { getInitials } from '../utils/initials.js';
 import SignInModal from './login/SignInModal.jsx';
 
-function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
+function Sidebar({ isDark, navigate: navProp }) {
   const navigate = navProp || useNavigate();
   const location = useLocation();
   const { user, isGuest, logout } = useAuth();
@@ -24,10 +24,13 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
   const navRef = useRef(null);
   const [indicator, setIndicator] = useState({ y: 0, visible: false, animate: false });
 
-  const bgColor = isDark ? '#121315' : '#FFFFFF';
-  const borderCol = isDark ? 'rgba(70,69,84,0.15)' : 'rgba(0,0,0,0.07)';
-  const textMuted = isDark ? '#908fa0' : '#64748B';
-  const textPri = isDark ? '#F8FAFC' : '#0F172A';
+  // Monotone palette: black shades (dark) / white shades (light), purple as fill-in accent
+  const bgColor = isDark ? '#111113' : '#FFFFFF';
+  const borderCol = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(9,9,11,0.08)';
+  const textPri = isDark ? '#F4F4F5' : '#09090B';
+  const textMuted = isDark ? '#A1A1AA' : '#52525B';
+  const textSubtle = isDark ? '#71717A' : '#71717A';
+  const menuBg = isDark ? '#141416' : '#FFFFFF';
 
   useEffect(() => {
     setAvatarFailed(false);
@@ -42,27 +45,40 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
     return () => window.removeEventListener('click', fn);
   }, []);
 
-  const NAV_TOP = [
-    { path: '/dashboard', icon: 'grid_view', label: 'Dashboard' },
-    { path: '/analytics', icon: 'analytics', label: 'Analytics' },
-  ];
+  // Auto-open Practice submenu if on a Practice route
+  useEffect(() => {
+    if (['/plan-view', '/arena', '/resources'].includes(location.pathname)) {
+      if (isExpanded) setIsPracticeOpen(true);
+    }
+  }, [location.pathname, isExpanded]);
 
-  const NAV_BOTTOM = [
-    { path: '/challenges', icon: 'military_tech', label: 'Challenges' },
-    { path: '/friends', icon: 'group', label: 'Friends' },
-    { path: '/community', icon: 'public', label: 'Community', faded: true },
+  const NAV_PRIMARY = [
+    { path: '/dashboard',  icon: 'home',      label: 'Home' },
+    { path: '/analytics',  icon: 'bar_chart', label: 'Analytics' },
   ];
 
   const PRACTICE_ITEMS = [
-    { path: '/plan-view', icon: 'edit_note', label: 'Plan' },
-    { path: '/arena', icon: 'workspace_premium', label: 'Arena' },
-    { path: '/resources', icon: 'menu_book', label: 'Resources' },
+    { path: '/plan-view', icon: 'edit_note',  label: 'Plan' },
+    { path: '/arena',     icon: 'terminal',   label: 'Arena' },
+    { path: '/resources', icon: 'menu_book',  label: 'Resources' },
   ];
 
-  // Build avatar URL only for authenticated users
-  const avatarUrl = user
-    ? (user.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(user.username ?? 'user')}`)
-    : null;
+  const NAV_CHALLENGES = [
+    { path: '/challenges', icon: 'flag', label: 'Challenges' },
+  ];
+
+  const NAV_SECONDARY = [
+    { path: '/friends',   icon: 'group',  label: 'Friends' },
+    { path: '/community', icon: 'public', label: 'Community' },
+  ];
+
+  const NAV_BOTTOM = [
+    { path: '/settings', icon: 'settings', label: 'Settings' },
+    { path: '/support',  icon: 'help',     label: 'Support' },
+  ];
+
+  const avatarUrl = user?.avatar || null;
+  const displayName = user?.username || (isGuest ? 'Guest' : 'Account');
 
   const handleLogout = async (e) => {
     e?.stopPropagation?.();
@@ -70,6 +86,7 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
     await logout();
   };
 
+  // Smooth sliding active tab indicator across route changes
   useLayoutEffect(() => {
     const navEl = navRef.current;
     if (!navEl) return;
@@ -104,12 +121,23 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
     }
   }, [location.pathname, isPracticeOpen]);
 
-  const NavItem = ({ path, icon, label, faded = false }) => (
-    <NavLink to={path} end={path === '/dashboard'}
+  const togglePin = (e) => {
+    e.stopPropagation();
+    setIsPinned(p => {
+      const next = !p;
+      try { localStorage.setItem('algomind_sidebar_pinned', String(next)); } catch {}
+      return next;
+    });
+  };
+
+  const NavItem = ({ path, icon, label, muted = false }) => (
+    <NavLink
+      to={path}
+      end={path === '/dashboard'}
       className={({ isActive }) => `nav-item${isActive ? ' active-item' : ''}`}
       style={({ isActive }) => ({
-        color: isActive ? (isDark ? '#FFFFFF' : '#4F46E5') : textMuted,
-        opacity: faded ? 0.45 : 1,
+        color: isActive ? textPri : (muted ? textSubtle : textMuted),
+        opacity: muted && !isActive ? 0.68 : 1,
       })}
     >
       <div className="icon-container">
@@ -130,42 +158,121 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
           borderRight: `1px solid ${borderCol}`,
         }}
         onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => { setIsHovered(false); if (!isPinned) { setIsPracticeOpen(false); } }}
+        onMouseLeave={() => { setIsHovered(false); if (!isPinned) setIsPracticeOpen(false); setIsProfileOpen(false); }}
       >
-        {/* Brand & Gemini-style Sidebar Toggle */}
-        <div className="flex items-center h-16 shrink-0 overflow-hidden" style={{ borderBottom: `1px solid ${borderCol}` }}>
-          <div className="w-[72px] h-16 flex items-center justify-center shrink-0">
-            <button
-              className="w-10 h-10 flex items-center justify-center rounded-full transition-colors hover:bg-white/10 active:scale-95"
-              style={{ color: isPinned ? (isDark ? '#E3E2E5' : '#0F172A') : textMuted, backgroundColor: isPinned ? (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)') : 'transparent' }}
-              onClick={e => {
-                e.stopPropagation();
-                setIsPinned(p => {
-                  const next = !p;
-                  try { localStorage.setItem('algomind_sidebar_pinned', String(next)); } catch { }
-                  return next;
-                });
-              }}
-              title={isPinned ? 'Collapse sidebar' : 'Keep sidebar open'}
-              aria-label={isPinned ? 'Collapse sidebar' : 'Keep sidebar open'}
+        {/* Top Section: User Avatar + Username + <> Collapse Toggle */}
+        <div
+          className="relative flex items-center h-16 shrink-0"
+          style={{ borderBottom: `1px solid ${borderCol}` }}
+        >
+          <button
+            ref={profileBtnRef}
+            type="button"
+            className="flex items-center flex-1 min-w-0 h-full text-left cursor-pointer focus-visible:outline-2"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (!isExpanded) {
+                togglePin(e);
+                return;
+              }
+              if (isGuest && !user) {
+                setShowSignIn(true);
+              } else {
+                setIsProfileOpen(p => !p);
+              }
+            }}
+            title={displayName}
+          >
+            <div className="w-[72px] h-16 flex items-center justify-center shrink-0">
+              <div
+                className="h-8 w-8 rounded-lg overflow-hidden shrink-0 flex items-center justify-center"
+                style={{ border: `1px solid ${borderCol}` }}
+              >
+                {avatarUrl && !avatarFailed ? (
+                  <img
+                    src={avatarUrl}
+                    alt={displayName}
+                    className="w-full h-full object-cover"
+                    onError={() => setAvatarFailed(true)}
+                  />
+                ) : (
+                  <div
+                    className="w-full h-full flex items-center justify-center text-xs font-semibold text-white"
+                    style={{ backgroundColor: '#7C3AED' }}
+                  >
+                    {getInitials(user?.username || displayName)}
+                  </div>
+                )}
+              </div>
+            </div>
+            <span
+              className="sidebar-content-text text-sm font-semibold truncate flex-1 pr-1"
+              style={{ color: textPri }}
             >
-              <span className="material-symbols-outlined !text-[22px]">{isPinned ? 'menu_open' : 'menu'}</span>
-            </button>
-          </div>
-          <div className="flex items-center gap-2.5 sidebar-content-text">
-            <img
-              src="/logo-symbol.png"
-              alt="AlgoMind"
-              className="h-8 w-8 object-contain shrink-0 drop-shadow-md"
-            />
-            <span className="text-base font-bold tracking-tight" style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>
-              AlgoMind
+              {displayName}
             </span>
-          </div>
+          </button>
+
+          {/* Two <> collapse/expand arrows */}
+          <button
+            type="button"
+            onClick={togglePin}
+            className="sidebar-content-text mr-3 w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors hover:bg-white/10"
+            style={{ color: textMuted }}
+            title={isPinned ? 'Collapse sidebar' : 'Keep sidebar open'}
+            aria-label={isPinned ? 'Collapse sidebar' : 'Keep sidebar open'}
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M6.25 4.5L3 8l3.25 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M9.75 4.5L13 8l-3.25 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+
+          {/* Account Dropdown */}
+          {isProfileOpen && user && (
+            <div
+              ref={profileMenuRef}
+              className="absolute top-[60px] left-2.5 right-2.5 rounded-xl p-1.5 z-[100] notif-dropdown"
+              style={{
+                background: menuBg,
+                border: `1px solid ${borderCol}`,
+                boxShadow: isDark ? '0 14px 32px -8px rgba(0,0,0,0.65)' : '0 14px 32px -8px rgba(9,9,11,0.12)',
+              }}
+            >
+              <button
+                type="button"
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-white/5 cursor-pointer"
+                style={{ color: textPri }}
+                onClick={() => { setIsProfileOpen(false); navigate('/profile'); }}
+              >
+                <span className="material-symbols-outlined !text-[18px] opacity-75">person</span>
+                Profile
+              </button>
+              <button
+                type="button"
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-white/5 cursor-pointer"
+                style={{ color: textPri }}
+                onClick={() => { setIsProfileOpen(false); navigate('/settings'); }}
+              >
+                <span className="material-symbols-outlined !text-[18px] opacity-75">settings</span>
+                Settings
+              </button>
+              <div className="my-1" style={{ borderTop: `1px solid ${borderCol}` }} />
+              <button
+                type="button"
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-red-500/10 cursor-pointer"
+                style={{ color: '#EF4444' }}
+                onClick={handleLogout}
+              >
+                <span className="material-symbols-outlined !text-[18px]">logout</span>
+                Log Out
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Navigation */}
-        <nav ref={navRef} className="relative flex-grow py-3 overflow-y-auto overflow-x-hidden">
+        <nav ref={navRef} className="relative flex-grow flex flex-col py-3 overflow-y-auto overflow-x-hidden">
           {indicator.visible && (
             <div
               className="sidebar-active-indicator"
@@ -178,30 +285,37 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
               aria-hidden="true"
             />
           )}
-          <div className="space-y-1">
-            {NAV_TOP.map(item => <NavItem key={item.path} {...item} />)}
+
+          {/* Section 1: Home, Analytics, Practice, Challenges */}
+          <div className="space-y-0.5">
+            {NAV_PRIMARY.map(item => <NavItem key={item.path} {...item} />)}
 
             {/* Practice submenu */}
             <div className={`${isPracticeOpen ? 'submenu-active' : ''}`}>
               <div
+                role="button"
+                tabIndex={0}
                 className="nav-item cursor-pointer"
                 style={{ color: textMuted }}
                 onClick={e => { e.stopPropagation(); if (isExpanded) setIsPracticeOpen(p => !p); }}
+                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (isExpanded) setIsPracticeOpen(p => !p); } }}
               >
                 <div className="icon-container"><span className="material-symbols-outlined !text-[20px]">code</span></div>
                 <div className="text-sm font-medium flex-grow text-left sidebar-content-text">Practice</div>
                 <div className="sidebar-content-text pr-3">
-                  <span className={`material-symbols-outlined text-sm transition-transform duration-200${isPracticeOpen ? ' rotate-180' : ''}`}>expand_more</span>
+                  <span className={`material-symbols-outlined !text-[18px] transition-transform duration-200${isPracticeOpen ? ' rotate-180' : ''}`}>expand_more</span>
                 </div>
               </div>
               <div className="submenu-container">
-                <div className="py-1 space-y-1">
+                <div className="py-1 space-y-0.5">
                   {PRACTICE_ITEMS.map(({ path, icon, label }) => (
-                    <NavLink key={path} to={path}
-                      className="flex items-center h-9 pl-[64px] pr-4 text-sm transition-colors gap-2.5 rounded-lg mx-2"
+                    <NavLink
+                      key={path}
+                      to={path}
+                      className="flex items-center h-9 pl-[62px] pr-3 text-sm transition-colors gap-2.5 rounded-lg mx-2.5"
                       style={({ isActive }) => ({
-                        color: isActive ? (isDark ? '#FFFFFF' : '#4F46E5') : textMuted,
-                        backgroundColor: isActive ? 'rgba(99,102,241,0.1)' : 'transparent',
+                        color: isActive ? textPri : textMuted,
+                        backgroundColor: isActive ? (isDark ? '#1A1A1D' : '#F4F4F5') : 'transparent',
                         fontWeight: isActive ? '600' : '400',
                       })}
                     >
@@ -213,229 +327,53 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
               </div>
             </div>
 
-            {NAV_BOTTOM.map(item => <NavItem key={item.path} {...item} />)}
+            {NAV_CHALLENGES.map(item => <NavItem key={item.path} {...item} />)}
+          </div>
 
-            {/* MILO (AI Mentor) */}
-            <NavLink to="/chatbot"
+          {/* Divider */}
+          <div className="my-3 mx-3" style={{ borderTop: `1px solid ${borderCol}` }} />
+
+          {/* Section 2: Secondary (lighter/muted shade) */}
+          <div className="space-y-0.5">
+            {NAV_SECONDARY.map(item => <NavItem key={item.path} {...item} muted />)}
+
+            <NavLink
+              to="/chatbot"
               className={({ isActive }) => `nav-item${isActive ? ' active-item' : ''}`}
               style={({ isActive }) => ({
-                color: isActive ? (isDark ? '#FFFFFF' : '#4F46E5') : textMuted,
+                color: isActive ? textPri : textSubtle,
+                opacity: isActive ? 1 : 0.68,
               })}
             >
               <div className="icon-container flex items-center justify-center">
                 <img src="/milo.png" alt="MILO" className="w-5 h-5 rounded-md object-cover" />
               </div>
-              <div className="text-[13px] font-semibold sidebar-content-text">MILO</div>
+              <div className="text-sm font-medium sidebar-content-text">MILO</div>
             </NavLink>
           </div>
-        </nav>
 
-        {/* Bottom section — differs for guest vs authenticated */}
-        {isGuest && !user ? (
-          /* Guest: sign-in nav-item row + guest identity row */
-          <div style={{ borderTop: `1px solid ${borderCol}` }} className="shrink-0 py-2">
-            {/* Sign In — styled exactly like a nav item so it collapses properly */}
-            <button
-              onClick={() => setShowSignIn(true)}
-              className="nav-item text-left transition-gpu hover:opacity-90 w-[calc(100%-16px)]"
-              style={{ color: '#6366F1', background: 'rgba(99,102,241,0.06)' }}
-            >
-              <div className="icon-container">
-                <span className="material-symbols-outlined text-lg" style={{ color: '#6366F1' }}>login</span>
-              </div>
-              <div className="sidebar-content-text">
-                <p className="text-xs font-bold leading-none" style={{ color: '#6366F1' }}>Sign In</p>
-                <p className="text-xs mt-0.5 leading-none" style={{ color: textMuted }}>Save your progress</p>
-              </div>
-            </button>
-            {/* Guest identity row */}
-            <button
-              className="nav-item text-left opacity-50 cursor-default w-[calc(100%-16px)]"
-              style={{ color: textMuted }}
-              tabIndex={-1}
-            >
-              <div className="icon-container">
-                <div className="h-8 w-8 rounded-full flex items-center justify-center shrink-0"
-                  style={{ background: 'rgba(255,255,255,0.06)', border: `1px solid ${borderCol}` }}>
-                  <span className="material-symbols-outlined text-lg" style={{ color: textMuted, fontVariationSettings: "'FILL' 1" }}>person</span>
-                </div>
-              </div>
-              <div className="sidebar-content-text flex-grow truncate text-left">
-                <p className="text-xs font-bold truncate" style={{ color: textMuted }}>Guest</p>
-                <p className="text-xs" style={{ color: textMuted }}>Not signed in</p>
-              </div>
-            </button>
-          </div>
+          {/* Push bottom section down */}
+          <div className="flex-grow" />
 
-        ) : (
-          /* Authenticated: full profile dropdown */
-          <div style={{ borderTop: `1px solid ${borderCol}` }} className="relative shrink-0">
-            {/* Profile Dropdown */}
-            <div
-              ref={profileMenuRef}
-              className={`absolute bottom-full left-2 w-56 mb-2 rounded-2xl shadow-xl overflow-hidden p-1.5 z-[70]${isProfileOpen ? ' block' : ' hidden'}`}
-              style={{
-                background: isDark ? '#18191c' : '#FFFFFF',
-                border: `1px solid ${borderCol}`,
-                boxShadow: isDark ? '0 12px 32px rgba(0,0,0,0.5)' : '0 12px 32px rgba(0,0,0,0.08)',
-              }}
-            >
-              {/* Plan Tier Status Card */}
-              {user?.plan_tier === 'pro' ? (
-                <div
-                  className="rounded-xl p-2.5 mb-1 cursor-pointer hover:opacity-90 transition-gpu border"
-                  style={{
-                    background: isDark ? 'rgba(124, 58, 237, 0.08)' : 'rgba(124, 58, 237, 0.05)',
-                    borderColor: isDark ? 'rgba(124, 58, 237, 0.25)' : 'rgba(124, 58, 237, 0.2)',
-                  }}
-                  onClick={() => { setIsProfileOpen(false); navigate('/plans'); }}
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="material-symbols-outlined text-base shrink-0" style={{ color: '#A78BFA' }}>
-                        workspace_premium
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold leading-tight truncate" style={{ color: textPri }}>
-                          Pro Active
-                        </p>
-                        <p className="text-xs leading-tight mt-0.5 truncate" style={{ color: textMuted }}>
-                          All features unlocked
-                        </p>
-                      </div>
-                    </div>
-                    <span className="text-xs font-semibold flex items-center shrink-0 ml-1" style={{ color: '#A78BFA' }}>
-                      Manage <span className="material-symbols-outlined text-xs ml-0.5">chevron_right</span>
-                    </span>
-                  </div>
-                </div>
-              ) : user?.plan_tier === 'plus' ? (
-                <div
-                  className="rounded-xl p-2.5 mb-1 cursor-pointer hover:opacity-90 transition-gpu border"
-                  style={{
-                    background: isDark ? 'rgba(99, 102, 241, 0.08)' : 'rgba(99, 102, 241, 0.05)',
-                    borderColor: isDark ? 'rgba(99, 102, 241, 0.25)' : 'rgba(99, 102, 241, 0.2)',
-                  }}
-                  onClick={() => { setIsProfileOpen(false); navigate('/plans'); }}
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="material-symbols-outlined text-base shrink-0" style={{ color: '#6366F1' }}>
-                        bolt
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold leading-tight truncate" style={{ color: textPri }}>
-                          Plus Active
-                        </p>
-                        <p className="text-xs leading-tight mt-0.5 truncate" style={{ color: textMuted }}>
-                          Upgrade to Pro
-                        </p>
-                      </div>
-                    </div>
-                    <span className="text-xs font-semibold flex items-center shrink-0 ml-1" style={{ color: '#6366F1' }}>
-                      Upgrade <span className="material-symbols-outlined text-xs ml-0.5">chevron_right</span>
-                    </span>
-                  </div>
-                </div>
-              ) : (
-                <div
-                  className="rounded-xl p-2.5 mb-1 cursor-pointer hover:opacity-90 transition-gpu border"
-                  style={{
-                    background: isDark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(0, 0, 0, 0.02)',
-                    borderColor: borderCol,
-                  }}
-                  onClick={() => { setIsProfileOpen(false); navigate('/plans'); }}
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="material-symbols-outlined text-base shrink-0" style={{ color: '#F59E0B' }}>
-                        bolt
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold leading-tight truncate" style={{ color: textPri }}>
-                          Upgrade Plan
-                        </p>
-                        <p className="text-xs leading-tight mt-0.5 truncate" style={{ color: textMuted }}>
-                          Unlock all features
-                        </p>
-                      </div>
-                    </div>
-                    <span className="text-xs font-semibold flex items-center shrink-0 ml-1" style={{ color: '#6366F1' }}>
-                      View <span className="material-symbols-outlined text-xs ml-0.5">chevron_right</span>
-                    </span>
-                  </div>
-                </div>
-              )}
+          {/* Divider */}
+          <div className="my-3 mx-3" style={{ borderTop: `1px solid ${borderCol}` }} />
 
-              <div className="pt-1 border-t" style={{ borderColor: borderCol }}>
-                <button
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors hover:bg-white/5 cursor-pointer"
-                  style={{ color: textPri }}
-                  onClick={() => { setIsProfileOpen(false); navigate('/profile'); }}>
-                  <span className="material-symbols-outlined text-base opacity-75">person</span> Profile
-                </button>
-
-                <button
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors hover:bg-white/5 cursor-pointer"
-                  style={{ color: textPri }}
-                  onClick={() => { setIsProfileOpen(false); navigate('/settings'); }}>
-                  <span className="material-symbols-outlined text-base opacity-75">settings</span> Settings
-                </button>
-              </div>
-
-              <div className="pt-1 border-t mt-1" style={{ borderColor: borderCol }}>
-                <button
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors hover:bg-red-500/10 cursor-pointer"
-                  style={{ color: '#EF4444' }}
-                  onClick={handleLogout}>
-                  <span className="material-symbols-outlined text-base">logout</span> Log Out
-                </button>
-              </div>
-            </div>
-
-            {/* Profile Button */}
-            <div className="py-2">
+          {/* Section 3: Bottom — Settings & Support */}
+          <div className="space-y-0.5">
+            {NAV_BOTTOM.map(item => <NavItem key={item.path} {...item} />)}
+            {isGuest && !user && (
               <button
-                ref={profileBtnRef}
-                className="nav-item text-left overflow-hidden transition-gpu w-[calc(100%-16px)]"
-                onClick={e => { e.stopPropagation(); if (isExpanded) setIsProfileOpen(p => !p); }}
+                type="button"
+                onClick={() => setShowSignIn(true)}
+                className="nav-item text-left transition-gpu w-[calc(100%-20px)]"
+                style={{ color: '#7C3AED' }}
               >
-                <div className="icon-container">
-                  <div className="h-8 w-8 rounded-xl overflow-hidden shrink-0 border-2 flex items-center justify-center" style={{ borderColor: isDark ? 'rgba(99,102,241,0.4)' : 'rgba(99,102,241,0.3)' }}>
-                    {avatarUrl && !avatarFailed ? (
-                      <img src={avatarUrl} alt={user?.username || 'avatar'} className="w-full h-full object-cover" onError={() => setAvatarFailed(true)} />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-xs font-bold text-white bg-eased-violet">
-                        {getInitials(user?.username)}
-                      </div>
-                    )}
-                  </div>
-                </div>
-                <div className="sidebar-content-text flex-grow truncate text-left pl-1">
-                  <p className="text-xs font-bold truncate" style={{ color: isDark ? '#e3e2e5' : '#0F172A' }}>
-                    {user?.username ?? '...'}
-                  </p>
-                  <div className="flex items-center gap-1.5 mt-0.5">
-                    <span className="text-xs font-bold px-1.5 py-0.5 rounded uppercase leading-none"
-                      style={user?.plan_tier === 'pro'
-                        ? { background: 'rgba(167, 139, 250, 0.15)', color: '#A78BFA' }
-                        : { background: 'rgba(99,102,241,0.15)', color: '#6366F1' }}>
-                      {user?.plan_tier === 'pro' ? 'PRO' : user?.plan_tier === 'plus' ? 'PLUS' : 'BASIC'}
-                    </span>
-                    {user?.plan_tier !== 'pro' && (
-                      <button
-                        className="text-xs font-bold flex items-center gap-1 hover:opacity-70 leading-none"
-                        style={{ color: '#F59E0B' }}
-                        onClick={e => { e.stopPropagation(); navigate('/plans'); }}>
-                        <span className="material-symbols-outlined text-[12px]">bolt</span> Upgrade
-                      </button>
-                    )}
-                  </div>
-                </div>
+                <div className="icon-container"><span className="material-symbols-outlined !text-[20px]">login</span></div>
+                <div className="text-sm font-semibold sidebar-content-text">Sign In</div>
               </button>
-            </div>
+            )}
           </div>
-        )}
+        </nav>
       </aside>
 
       <SignInModal

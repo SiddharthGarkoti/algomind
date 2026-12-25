@@ -239,22 +239,12 @@ function PublicProfilePage({ theme, toggleTheme }) {
                     {profile.bio || 'No bio written yet.'}
                   </p>
 
-                  {/* Rating & Streak Badges (No Level) */}
                   <div className="flex flex-wrap items-center gap-2.5 pt-1">
                     <div
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold"
                       style={{ background: surfLow, border: `1px solid ${border}`, color: '#818CF8' }}
                     >
-                      <span className="material-symbols-outlined text-sm">stars</span>
                       <span>{profile.rating ?? 1000} Elo</span>
-                    </div>
-
-                    <div
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold"
-                      style={{ background: surfLow, border: `1px solid ${border}`, color: '#F59E0B' }}
-                    >
-                      <span className="material-symbols-outlined text-sm">local_fire_department</span>
-                      <span>{profile.streak ?? 0}d App Streak</span>
                     </div>
 
                     {profile.date_joined && (
@@ -427,67 +417,6 @@ function PublicProfilePage({ theme, toggleTheme }) {
                 >
                   <p className="text-xs" style={{ color: textSec }}>
                     No external competitive programming accounts connected yet.
-                  </p>
-                </div>
-              )}
-            </div>
-
-            {/* Achievement Badges Showcase */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between px-1">
-                <div className="flex items-center gap-2">
-                  <h2 className="text-sm font-bold tracking-tight" style={{ color: textPri }}>
-                    Badges &amp; Achievements
-                  </h2>
-                  <span
-                    className="text-xs font-bold px-2 py-0.5 rounded-full"
-                    style={{ background: 'rgba(99,102,241,0.12)', color: '#818CF8' }}
-                  >
-                    {earnedBadges.length} Unlocked
-                  </span>
-                </div>
-                <span className="text-xs" style={{ color: textSec }}>
-                  {achievements.length} Total Catalog
-                </span>
-              </div>
-
-              {earnedBadges.length > 0 ? (
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                  {earnedBadges.slice(0, 12).map((badge) => (
-                    <div
-                      key={badge.id}
-                      className="rounded-2xl p-3.5 flex items-start gap-3 transition-gpu hover:scale-[1.01]"
-                      style={{ background: surface, border: `1px solid ${border}` }}
-                    >
-                      <div
-                        className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-sm"
-                        style={{ background: badge.grad || 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)', color: '#FFFFFF' }}
-                      >
-                        <span className="material-symbols-outlined text-lg">
-                          {badge.icon || 'military_tech'}
-                        </span>
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-bold truncate" style={{ color: textPri }}>
-                          {badge.title}
-                        </p>
-                        <p className="text-xs truncate mt-0.5" style={{ color: textSec }}>
-                          {badge.subtitle || badge.desc}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div
-                  className="rounded-2xl p-6 text-center space-y-1"
-                  style={{ background: surface, border: `1px solid ${border}` }}
-                >
-                  <p className="text-xs font-medium" style={{ color: textPri }}>
-                    No achievement badges unlocked yet
-                  </p>
-                  <p className="text-xs" style={{ color: textSec }}>
-                    Badges unlock automatically when problems are solved and streaks are maintained.
                   </p>
                 </div>
               )}

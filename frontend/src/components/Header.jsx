@@ -272,11 +272,11 @@ function Header({ theme, toggleTheme, onOpenChat }) {
   };
 
   // ── style tokens ─────────────────────────────────────────────────
-  const surface = isDark ? 'rgba(31,32,34,0.7)' : 'rgba(255,255,255,0.9)';
-  const border  = isDark ? 'rgba(70,69,84,0.2)'  : 'rgba(0,0,0,0.07)';
-  const textPri = isDark ? '#e3e2e5' : '#0F172A';
-  const textSec = isDark ? '#908fa0' : '#64748B';
-  const dropBg  = isDark ? '#1F2022' : '#FFFFFF';
+  const surface = isDark ? '#111113' : '#FFFFFF';
+  const border  = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(9,9,11,0.08)';
+  const textPri = isDark ? '#F4F4F5' : '#09090B';
+  const textSec = isDark ? '#A1A1AA' : '#52525B';
+  const dropBg  = isDark ? '#141416' : '#FFFFFF';
 
   return (
     <>
@@ -356,8 +356,6 @@ function Header({ theme, toggleTheme, onOpenChat }) {
                         {getInitials(f.username)}
                       </div>
                   }
-                  <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full border border-white"
-                    style={{ background: '#22C55E', borderColor: isDark ? '#121315' : '#fff' }} />
                 </div>
               ))
               : ['#2f3aa3','#62259b'].map((bg, i) => (
@@ -370,7 +368,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
           </div>
           <div>
             <p className="text-xs uppercase font-label leading-none mb-0.5" style={{ color: textSec }}>
-              {onlineFriends.length > 0 ? `${onlineFriends.length} Online` : 'Leaderboard'}
+              {onlineFriends.length > 0 ? `${onlineFriends.length} Online` : 'Social'}
             </p>
             <p className="text-xs font-bold" style={{ color: textPri }}>Friends</p>
           </div>
@@ -534,35 +532,8 @@ function Header({ theme, toggleTheme, onOpenChat }) {
                   })
                 )}
               </div>
-
-              {/* Streak at risk warning */}
-              {streakAtRisk && (
-                <div className="px-4 py-3 flex items-center gap-2" style={{ borderTop: `1px solid ${border}`, background: isDark ? 'rgba(239,68,68,0.08)' : 'rgba(239,68,68,0.04)' }}>
-                  <span className="material-symbols-outlined text-base" style={{ color: '#EF4444' }}>warning</span>
-                  <p className="text-xs font-semibold" style={{ color: '#EF4444' }}>
-                    Urgent: Your streak resets tonight. Solve 1 problem today to keep it.
-                  </p>
-                </div>
-              )}
             </div>
           )}
-        </div>
-
-        {/* Streak — authentic AlgoMind in-app activity streak */}
-        <div className="rounded-xl px-4 py-2.5 flex items-center gap-3 relative"
-          style={{ background: surface, border: `1px solid ${border}` }}>
-          {showPlusOne && <span className="streak-plus-one">+1</span>}
-          <div>
-            <p className="text-xs uppercase font-label tracking-wider leading-none mb-0.5" style={{ color: textSec }}>App Streak</p>
-            <p className="text-xs font-bold" style={{ color: streakAtRisk ? '#EF4444' : '#A855F7' }}>
-              {streak > 0 ? `${streak} ${streak === 1 ? 'Day' : 'Days'}` : '0 Days'}
-              {streakAtRisk ? ' — Expiring today' : ''}
-            </p>
-          </div>
-          <div className="w-7 h-7 rounded-lg flex items-center justify-center float-anim"
-            style={{ background: `rgba(${streakAtRisk ? '239,68,68' : '168,85,247'},0.12)`, color: streakAtRisk ? '#EF4444' : '#A855F7' }}>
-            <span className="material-symbols-outlined text-lg">local_fire_department</span>
-          </div>
         </div>
 
         {/* Theme Toggle */}

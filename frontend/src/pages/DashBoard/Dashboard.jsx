@@ -297,14 +297,12 @@ function Dashboard({ theme, toggleTheme }) {
     return tasks;
   })();
 
-  const bg = isDark
-    ? 'radial-gradient(ellipse at 15% 15%, rgba(99,102,241,0.06) 0%, transparent 45%), #0A0A0C'
-    : 'linear-gradient(180deg,#F8FAFC 0%,#EEF2FF 100%)';
-  const surface = isDark ? 'rgba(255, 255, 255, 0.035)' : 'rgba(255, 255, 255, 0.85)';
-  const surfaceLo = isDark ? 'rgba(255, 255, 255, 0.02)' : 'rgba(241, 245, 249, 0.6)';
-  const border = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.07)';
-  const textPri = isDark ? '#F8FAFC' : '#0F172A';
-  const textSec = isDark ? '#94A3B8' : '#64748B';
+  const bg = isDark ? '#09090B' : '#FAFAFA';
+  const surface = isDark ? '#111113' : '#FFFFFF';
+  const surfaceLo = isDark ? '#18181B' : '#F4F4F5';
+  const border = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(9, 9, 11, 0.08)';
+  const textPri = isDark ? '#F4F4F5' : '#09090B';
+  const textSec = isDark ? '#A1A1AA' : '#52525B';
 
 
 
@@ -323,24 +321,22 @@ function Dashboard({ theme, toggleTheme }) {
 
               {/* Dynamic Time-of-Day Greeting & Quote */}
               <div className="pt-1 pb-1">
-                <h1 className="text-2xl sm:text-3xl font-bold font-headline tracking-tight" style={{ color: textPri }}>
+                <h1 className="font-bold font-headline tracking-tight" style={{ color: textPri }}>
                   {greeting.title}
                 </h1>
-                <blockquote className="quote-hang text-sm sm:text-base font-normal mt-1.5 leading-relaxed" style={{ color: textSec }}>
+                <blockquote className="quote-hang text-sm font-normal mt-1.5 leading-relaxed" style={{ color: textSec }}>
                   {greeting.quote}
                 </blockquote>
               </div>
 
               {/* Priority Action Point — Highlighted Hero Card */}
-              <section className="relative overflow-hidden rounded-2xl p-6 sm:p-7 backdrop-blur-xl shrink-0 fade-group"
+              <section className="relative overflow-hidden rounded-2xl p-6 sm:p-7 shrink-0 fade-group"
                 style={{
-                  background: isDark
-                    ? 'linear-gradient(135deg, rgba(99, 102, 241, 0.13) 0%, rgba(124, 92, 246, 0.08) 45%, rgba(168, 85, 247, 0.04) 100%), #151619'
-                    : 'linear-gradient(135deg, rgba(99, 102, 241, 0.09) 0%, rgba(124, 92, 246, 0.05) 45%, rgba(168, 85, 247, 0.02) 100%), #FFFFFF',
-                  border: `1px solid ${isDark ? 'rgba(129, 140, 248, 0.26)' : 'rgba(99, 102, 241, 0.20)'}`,
+                  background: isDark ? '#111113' : '#FFFFFF',
+                  border: `1px solid ${border}`,
                   boxShadow: isDark
-                    ? '0 14px 36px -10px rgba(79, 70, 229, 0.28), 0 4px 12px -4px rgba(99, 102, 241, 0.14)'
-                    : '0 14px 32px -10px rgba(79, 70, 229, 0.18), 0 4px 12px -4px rgba(99, 102, 241, 0.10)'
+                    ? '0 12px 28px -12px rgba(0, 0, 0, 0.6)'
+                    : '0 8px 24px -10px rgba(9, 9, 11, 0.08)'
                 }}>
                 <div className="relative z-10">
                   {loading ? (

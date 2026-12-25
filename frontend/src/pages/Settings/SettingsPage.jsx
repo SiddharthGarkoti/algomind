@@ -418,7 +418,6 @@ export default function SettingsPage({ theme, toggleTheme }) {
                       <p className="text-xs" style={{ color: textSec }}>{user?.email || 'No email attached'}</p>
                       <div className="flex items-center gap-4 text-xs pt-1" style={{ color: textSec }}>
                         <span>Elo Rating: <strong style={{ color: textPri }}>{user?.rating || 1000}</strong></span>
-                        <span>App Streak: <strong style={{ color: textPri }}>{user?.streak || 0}d</strong></span>
                       </div>
                     </div>
                   </div>

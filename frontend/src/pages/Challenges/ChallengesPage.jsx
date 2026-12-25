@@ -113,7 +113,7 @@ function ContestTab({ isDark }) {
         <div className="flex items-center gap-4 mb-6">
           <div className="w-12 h-12 rounded-2xl flex items-center justify-center"
             style={{ background: 'rgba(168,85,247,0.15)' }}>
-            <span className="material-symbols-outlined text-2xl" style={{ color: '#A855F7' }}>military_tech</span>
+            <span className="material-symbols-outlined text-2xl" style={{ color: '#7C3AED' }}>flag</span>
           </div>
           <div>
             <h3 className="text-lg font-bold" style={{ color: t.textPri }}>Monthly Grand Prix</h3>
