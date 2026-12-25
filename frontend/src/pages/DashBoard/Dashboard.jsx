@@ -316,7 +316,7 @@ function Dashboard({ theme, toggleTheme }) {
         <div className="main-container flex flex-col flex-grow">
           <Header theme={theme} toggleTheme={toggleTheme} onOpenChat={handleOpenChat} />
 
-          <main className="w-full px-6 py-5 flex gap-6 flex-grow">
+          <main className="w-full px-6 py-5 flex gap-6 flex-grow page-enter">
 
             {/* Left Column */}
             <div className="flex-grow flex flex-col gap-6 min-w-0">

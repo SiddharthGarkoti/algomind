@@ -79,10 +79,17 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
 
   return (
     <>
+    <div className={`sidebar-spacer${isPinned ? ' pinned' : ''}`} aria-hidden="true" />
     <aside
       id="sidebar"
       className={`flex flex-col shrink-0${isExpanded ? ' expanded' : ''}`}
-      style={{ background: bgColor, borderRight: `1px solid ${borderCol}` }}
+      style={{
+        background: bgColor,
+        borderRight: `1px solid ${borderCol}`,
+        boxShadow: isExpanded && !isPinned
+          ? (isDark ? '12px 0 32px -8px rgba(0,0,0,0.55)' : '12px 0 32px -8px rgba(15,23,42,0.12)')
+          : 'none',
+      }}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => { setIsHovered(false); if (!isPinned) { setIsPracticeOpen(false); } }}
     >

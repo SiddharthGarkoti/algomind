@@ -30,11 +30,11 @@ const PaymentPage         = lazy(() => import('../pages/Payment/PaymentPage.jsx'
 const OAuthCallbackPage   = lazy(() => import('../pages/OAuthCallback/OAuthCallbackPage.jsx'));
 const ConnectPlatformsPage = lazy(() => import('../pages/ConnectPlatforms/ConnectPlatformsPage.jsx'));
 
-// Minimal inline spinner — no external dep, renders instantly
+// Minimal inline spinner — matches theme background to avoid harsh blink
 function PageSpinner() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-[#000000]">
-      <div className="w-8 h-8 border-2 border-purple-500 border-t-transparent rounded-full animate-spin" />
+    <div className="min-h-screen flex items-center justify-center bg-[#F5F3FF] dark:bg-[#0A0A0B]">
+      <div className="w-7 h-7 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
     </div>
   );
 }
@@ -68,6 +68,22 @@ function AppRoutes() {
     root.classList.toggle('light', !isDark);
     localStorage.setItem('theme', isDark ? 'dark' : 'light');
   }, [isDark]);
+
+  // Quietly prefetch main navigation chunks after initial paint so page switches are instant without Suspense blink
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      import('../pages/DashBoard/Dashboard.jsx');
+      import('../pages/Analytics/AnalyticsPage.jsx');
+      import('../pages/PlanView/PlanViewPage.jsx');
+      import('../pages/Arena/ArenaPage.jsx');
+      import('../pages/Challenges/ChallengesPage.jsx');
+      import('../pages/Friends/FriendsPage.jsx');
+      import('../pages/Profile/ProfilePage.jsx');
+      import('../pages/Settings/SettingsPage.jsx');
+      import('../pages/Chatbot/ChatbotPage.jsx');
+    }, 800);
+    return () => clearTimeout(timer);
+  }, []);
 
   const toggleTheme = () => {
     const root = document.documentElement;

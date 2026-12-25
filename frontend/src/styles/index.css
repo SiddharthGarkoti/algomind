@@ -178,12 +178,12 @@
   30%           { transform: translate3d(0, -6px, 0); }
 }
 @keyframes pageEnter {
-  from { opacity: 0; transform: translate3d(0, 8px, 0); }
-  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+  from { opacity: 0.01; transform: translate3d(0, 6px, 0); }
+  to   { opacity: 1;    transform: translate3d(0, 0, 0); }
 }
 
 .spinner              { animation: spin 1s linear infinite; will-change: transform; }
-.page-enter           { animation: pageEnter 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards; isolation: isolate; }
+.page-enter           { animation: pageEnter 200ms cubic-bezier(0.2, 0, 0, 1) both; isolation: isolate; }
 .notification-fade-in { animation: notificationFade 0.4s ease forwards; isolation: isolate; }
 .streak-plus-one {
   animation: streakPop 1.2s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
@@ -260,23 +260,32 @@
    SIDEBAR (60fps Motion & Fewer Alignment Lines)
    ════════════════════════════════════════════════════════════════ */
 #sidebar {
-  width: 72px;
-  transition: width 220ms cubic-bezier(0.2, 0, 0, 1), background-color 200ms ease;
-  z-index: 50;
+  width: 252px;
+  clip-path: inset(0 180px 0 0);
+  transition: clip-path 200ms cubic-bezier(0.2, 0, 0, 1), background-color 200ms ease, box-shadow 200ms ease;
+  z-index: 60;
   overflow-x: hidden;
-  position: sticky;
+  position: fixed;
   top: 0;
-  align-self: flex-start;
+  left: 0;
   height: 100svh;
-  contain: layout style;
+  will-change: clip-path;
 }
 #sidebar.expanded {
+  clip-path: inset(0 0 0 0);
+}
+.sidebar-spacer {
+  width: 72px;
+  flex-shrink: 0;
+  transition: width 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.sidebar-spacer.pinned {
   width: 252px;
 }
 .sidebar-content-text {
   opacity: 0;
-  transform: translate3d(-8px, 0, 0);
-  transition: opacity 180ms cubic-bezier(0.2, 0, 0, 1), transform 180ms cubic-bezier(0.2, 0, 0, 1);
+  transform: translate3d(-6px, 0, 0);
+  transition: opacity 160ms cubic-bezier(0.2, 0, 0, 1), transform 180ms cubic-bezier(0.2, 0, 0, 1);
   white-space: nowrap;
   pointer-events: none;
 }
