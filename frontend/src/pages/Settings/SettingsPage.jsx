@@ -411,7 +411,7 @@ export default function SettingsPage({ theme, toggleTheme }) {
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
                         <span className="text-base font-semibold" style={{ color: textPri }}>{user?.username || 'AlgoMind User'}</span>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md" style={{ background: planBadgeBg, color: planBadgeColor }}>
+                        <span className="text-xs font-bold px-2 py-0.5 rounded-md" style={{ background: planBadgeBg, color: planBadgeColor }}>
                           {planLabel}
                         </span>
                       </div>
@@ -488,7 +488,7 @@ export default function SettingsPage({ theme, toggleTheme }) {
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-bold" style={{ color: textPri }}>Current Tier: {planLabel}</span>
-                        <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full" style={{ background: planBadgeBg, color: planBadgeColor }}>
+                        <span className="text-xs uppercase font-bold px-2 py-0.5 rounded-full" style={{ background: planBadgeBg, color: planBadgeColor }}>
                           Active
                         </span>
                       </div>
@@ -533,12 +533,12 @@ export default function SettingsPage({ theme, toggleTheme }) {
                       </div>
                       <div className="flex items-center gap-2">
                         {platforms.leetcode.connected ? (
-                          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md flex items-center gap-1" style={{ background: 'rgba(34,197,94,0.12)', color: '#22C55E' }}>
+                          <span className="text-xs font-semibold px-2 py-0.5 rounded-md flex items-center gap-1" style={{ background: 'rgba(34,197,94,0.12)', color: '#22C55E' }}>
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                             Connected
                           </span>
                         ) : (
-                          <span className="text-[11px] font-medium px-2 py-0.5 rounded-md" style={{ background: isDark ? '#2D2E32' : '#E2E8F0', color: textSec }}>
+                          <span className="text-xs font-medium px-2 py-0.5 rounded-md" style={{ background: isDark ? '#2D2E32' : '#E2E8F0', color: textSec }}>
                             Not Connected
                           </span>
                         )}
@@ -595,12 +595,12 @@ export default function SettingsPage({ theme, toggleTheme }) {
                       </div>
                       <div className="flex items-center gap-2">
                         {platforms.codeforces.connected ? (
-                          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md flex items-center gap-1" style={{ background: 'rgba(34,197,94,0.12)', color: '#22C55E' }}>
+                          <span className="text-xs font-semibold px-2 py-0.5 rounded-md flex items-center gap-1" style={{ background: 'rgba(34,197,94,0.12)', color: '#22C55E' }}>
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                             Connected
                           </span>
                         ) : (
-                          <span className="text-[11px] font-medium px-2 py-0.5 rounded-md" style={{ background: isDark ? '#2D2E32' : '#E2E8F0', color: textSec }}>
+                          <span className="text-xs font-medium px-2 py-0.5 rounded-md" style={{ background: isDark ? '#2D2E32' : '#E2E8F0', color: textSec }}>
                             Not Connected
                           </span>
                         )}

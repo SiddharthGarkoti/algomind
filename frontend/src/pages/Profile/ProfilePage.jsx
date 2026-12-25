@@ -223,7 +223,7 @@ function ProfilePage({ theme, toggleTheme }) {
               <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
               {editing && (
                 <button
-                  className="absolute -bottom-2 left-1/2 -translate-x-1/2 text-[10px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap shadow"
+                  className="absolute -bottom-2 left-1/2 -translate-x-1/2 text-xs font-semibold px-2 py-0.5 rounded-full whitespace-nowrap shadow"
                   style={{ background: '#6366F1', color: '#fff' }}
                   onClick={() => fileRef.current?.click()}
                 >
@@ -277,7 +277,7 @@ function ProfilePage({ theme, toggleTheme }) {
                         {displayName}
                       </h1>
                       <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                        <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-md uppercase tracking-wider"
+                        <span className="text-xs font-bold px-2.5 py-0.5 rounded-md uppercase tracking-wider"
                           style={{
                             background: user?.plan_tier === 'pro'
                               ? 'rgba(167, 139, 250, 0.15)'
@@ -294,7 +294,7 @@ function ProfilePage({ theme, toggleTheme }) {
                         </span>
                         {user?.plan_tier !== 'pro' && (
                           <button
-                            className="text-[10px] font-semibold flex items-center gap-1 px-2.5 py-0.5 rounded-md transition-gpu hover:opacity-85 cursor-pointer"
+                            className="text-xs font-semibold flex items-center gap-1 px-2.5 py-0.5 rounded-md transition-gpu hover:opacity-85 cursor-pointer"
                             style={{ background: 'rgba(99, 102, 241, 0.12)', color: '#818CF8', border: '1px solid rgba(99, 102, 241, 0.2)' }}
                             onClick={() => navigate('/plans')}>
                             <span className="material-symbols-outlined text-[12px]">bolt</span>
@@ -342,7 +342,7 @@ function ProfilePage({ theme, toggleTheme }) {
               <div key={label} className={`flex flex-col ${idx > 0 ? 'md:pl-6 pt-3 md:pt-0' : ''}`}>
                 <p className="text-xs font-medium" style={{ color: textSec }}>{label}</p>
                 <p className="text-xl font-bold tracking-tight mt-0.5" style={{ color }}>{value}</p>
-                <p className="text-[11px] mt-0.5" style={{ color: textSec }}>{sub}</p>
+                <p className="text-xs mt-0.5" style={{ color: textSec }}>{sub}</p>
               </div>
             ))}
           </div>
@@ -384,11 +384,11 @@ function ProfilePage({ theme, toggleTheme }) {
                         </div>
                         <div>
                           <p className="text-sm font-semibold capitalize" style={{ color: textPri }}>{p.platform_name}</p>
-                          <p className="text-[11px]" style={{ color: textSec }}>@{p.handle}</p>
+                          <p className="text-xs" style={{ color: textSec }}>@{p.handle}</p>
                         </div>
                       </div>
                       <a href={profileUrl} target="_blank" rel="noopener noreferrer"
-                        className="text-[11px] font-medium flex items-center gap-1 hover:underline"
+                        className="text-xs font-medium flex items-center gap-1 hover:underline"
                         style={{ color: '#818CF8' }}>
                         <span>Profile</span>
                         <span className="material-symbols-outlined text-[13px]">open_in_new</span>
@@ -396,7 +396,7 @@ function ProfilePage({ theme, toggleTheme }) {
                     </div>
                     {s.rating > 0 && (
                       <div className="flex items-center justify-between text-xs px-1 mb-2">
-                        <span className="text-[10px] uppercase font-semibold" style={{ color: textSec }}>Contest Rating</span>
+                        <span className="text-xs uppercase font-semibold" style={{ color: textSec }}>Contest Rating</span>
                         <span className="font-bold text-amber-500 font-mono">{s.rating}</span>
                       </div>
                     )}
@@ -410,7 +410,7 @@ function ProfilePage({ theme, toggleTheme }) {
                       ].map(({ label, val, color }) => (
                         <div key={label} className="p-1.5 rounded-lg" style={{ background: surface }}>
                           <p className="text-xs font-bold" style={{ color }}>{val}</p>
-                          <p className="text-[9px] uppercase font-medium mt-0.5" style={{ color: textSec }}>{label}</p>
+                          <p className="text-xs uppercase font-medium mt-0.5" style={{ color: textSec }}>{label}</p>
                         </div>
                       ))}
                     </div>
@@ -439,7 +439,7 @@ function ProfilePage({ theme, toggleTheme }) {
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <h2 className="text-base font-semibold tracking-tight" style={{ color: textPri }}>Badges &amp; Achievements</h2>
-                  <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full"
+                  <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full"
                     style={{ background: 'rgba(99, 102, 241, 0.12)', color: '#818CF8' }}>
                     {earnedCount} of {allAchievements.length} Unlocked
                   </span>
@@ -516,7 +516,7 @@ function ProfilePage({ theme, toggleTheme }) {
                     color: activeTab === tab.id ? '#FFFFFF' : textSec,
                   }}>
                   <span>{tab.label}</span>
-                  <span className="text-[10px] px-1.5 py-0.2 rounded-full"
+                  <span className="text-xs px-1.5 py-0.2 rounded-full"
                     style={{
                       background: activeTab === tab.id ? 'rgba(255,255,255,0.2)' : (isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)'),
                       color: activeTab === tab.id ? '#FFFFFF' : textSec,
@@ -604,7 +604,7 @@ function ProfilePage({ theme, toggleTheme }) {
                             borderColor: isDark ? '#141419' : '#FFFFFF',
                           }}
                         >
-                          <span className="material-symbols-outlined text-[11px]">lock</span>
+                          <span className="material-symbols-outlined text-xs">lock</span>
                         </div>
                       )}
                     </div>
@@ -613,7 +613,7 @@ function ProfilePage({ theme, toggleTheme }) {
                     <p className="text-xs font-bold truncate w-full mt-2" style={{ color: badge.earned ? textPri : textSec }}>
                       {badge.title}
                     </p>
-                    <p className="text-[10px] truncate w-full mt-0.5" style={{ color: textSec }}>
+                    <p className="text-xs truncate w-full mt-0.5" style={{ color: textSec }}>
                       {badge.subtitle}
                     </p>
 
@@ -621,14 +621,14 @@ function ProfilePage({ theme, toggleTheme }) {
                     <div className="mt-2">
                       {badge.earned ? (
                         <span
-                          className="text-[9px] font-bold px-2 py-0.5 rounded-full inline-block"
+                          className="text-xs font-bold px-2 py-0.5 rounded-full inline-block"
                           style={{ background: 'rgba(34, 197, 94, 0.12)', color: '#22C55E' }}
                         >
                           Unlocked
                         </span>
                       ) : (
                         <span
-                          className="text-[9px] font-semibold px-2 py-0.5 rounded-full inline-block"
+                          className="text-xs font-semibold px-2 py-0.5 rounded-full inline-block"
                           style={{ background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)', color: textSec }}
                         >
                           {pct}%
@@ -708,7 +708,7 @@ function ProfilePage({ theme, toggleTheme }) {
               </div>
 
               <span
-                className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider mb-1"
+                className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider mb-1"
                 style={{ background: 'rgba(99,102,241,0.12)', color: selectedBadge.badgeColor }}
               >
                 {selectedBadge.category}

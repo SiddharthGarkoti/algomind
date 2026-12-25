@@ -996,15 +996,15 @@ function ProblemRow({ problem, isDone, isVerified, onToggle, onVerify, verifying
               {problem.number ? `#${problem.number} · ` : ''}{problem.title}
             </p>
             {isVerified && (
-              <span className="text-[9px] font-bold px-2 py-0.5 rounded-full" style={{ background: 'rgba(34,197,94,0.12)', color: '#22C55E' }}>
+              <span className="text-xs font-bold px-2 py-0.5 rounded-full" style={{ background: 'rgba(34,197,94,0.12)', color: '#22C55E' }}>
                 LC Verified
               </span>
             )}
           </div>
           <div className="flex items-center gap-2 mt-0.5">
-            <span className="text-[10px] font-bold" style={{ color: diffColor }}>{problem.difficulty}</span>
+            <span className="text-xs font-bold" style={{ color: diffColor }}>{problem.difficulty}</span>
             <span style={{ color: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.15)' }}>·</span>
-            <span className="text-[10px]" style={{ color: textSec }}>{problem.platform}</span>
+            <span className="text-xs" style={{ color: textSec }}>{problem.platform}</span>
           </div>
         </div>
 
@@ -1013,7 +1013,7 @@ function ProblemRow({ problem, isDone, isVerified, onToggle, onVerify, verifying
           {problem.hint && (
             <button
               onClick={() => setDrawer(drawer === 'hint' ? null : 'hint')}
-              className="text-[10px] font-bold px-3 py-1.5 rounded-lg transition-colors"
+              className="text-xs font-bold px-3 py-1.5 rounded-lg transition-colors"
               style={{
                 background: drawer === 'hint' ? 'rgba(99,102,241,0.15)' : (isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)'),
                 color: drawer === 'hint' ? '#6366F1' : textSec,
@@ -1025,7 +1025,7 @@ function ProblemRow({ problem, isDone, isVerified, onToggle, onVerify, verifying
           )}
           <button
             onClick={onAsk}
-            className="text-[10px] font-bold px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1"
+            className="text-xs font-bold px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1"
             style={{ background: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)', color: textSec, border: `1px solid ${border}` }}
           >
             <span className="material-symbols-outlined" style={{ fontSize: '12px', fontVariationSettings: "'FILL' 1" }}>auto_awesome</span>
@@ -1035,7 +1035,7 @@ function ProblemRow({ problem, isDone, isVerified, onToggle, onVerify, verifying
             <button
               onClick={() => onVerify(problem)}
               disabled={verifying === problem.id}
-              className="text-[10px] font-bold px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1 disabled:opacity-60"
+              className="text-xs font-bold px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1 disabled:opacity-60"
               style={{ background: 'rgba(34,197,94,0.1)', color: '#22C55E', border: '1px solid rgba(34,197,94,0.25)' }}
             >
               {verifying === problem.id
@@ -1048,7 +1048,7 @@ function ProblemRow({ problem, isDone, isVerified, onToggle, onVerify, verifying
             href={problem.link}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[10px] font-bold px-3 py-1.5 rounded-lg transition-opacity hover:opacity-75 flex items-center gap-1"
+            className="text-xs font-bold px-3 py-1.5 rounded-lg transition-opacity hover:opacity-75 flex items-center gap-1"
             style={{ background: 'rgba(99,102,241,0.1)', color: '#6366F1', border: '1px solid rgba(99,102,241,0.25)' }}
           >
             Solve
@@ -1061,14 +1061,14 @@ function ProblemRow({ problem, isDone, isVerified, onToggle, onVerify, verifying
       {drawer && (
         <div className="px-5 pb-4" style={{ borderTop: `1px solid ${border}` }}>
           <div className="rounded-xl px-4 py-3 mt-3" style={{ background: isDark ? 'rgba(99,102,241,0.07)' : 'rgba(99,102,241,0.05)', border: '1px solid rgba(99,102,241,0.15)' }}>
-            <p className="text-[10px] font-bold uppercase tracking-widest mb-2" style={{ color: '#6366F1' }}>
+            <p className="text-xs font-bold uppercase tracking-widest mb-2" style={{ color: '#6366F1' }}>
               {drawer === 'hint' ? 'Hint' : 'Explanation'}
             </p>
             <p className="text-[12px] leading-relaxed" style={{ color: textSec }}>
               {drawer === 'hint' ? problem.hint : problem.explanation}
             </p>
             {drawer === 'hint' && problem.explanation && (
-              <button onClick={() => setDrawer('explain')} className="mt-2.5 text-[10px] font-bold hover:opacity-75 transition-opacity" style={{ color: '#6366F1' }}>
+              <button onClick={() => setDrawer('explain')} className="mt-2.5 text-xs font-bold hover:opacity-75 transition-opacity" style={{ color: '#6366F1' }}>
                 Show full explanation →
               </button>
             )}
@@ -1491,7 +1491,7 @@ function PlanViewPage({ theme, toggleTheme }) {
           >
             {/* Completed count badge */}
             {completedSet.size > 0 && (
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-bold shrink-0"
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold shrink-0"
                 style={{ background: 'rgba(34,197,94,0.1)', color: '#22C55E', border: '1px solid rgba(34,197,94,0.2)' }}>
                 <span className="material-symbols-outlined" style={{ fontSize: '12px', fontVariationSettings: "'FILL' 1" }}>check_circle</span>
                 {completedSet.size} done
@@ -1544,13 +1544,13 @@ function PlanViewPage({ theme, toggleTheme }) {
                   {isPast ? (
                     <span className="material-symbols-outlined text-xs" style={{ fontVariationSettings: "'FILL' 1", color: '#22C55E' }}>check_circle</span>
                   ) : isLocked ? (
-                    <span className="material-symbols-outlined text-[11px] opacity-70">lock</span>
+                    <span className="material-symbols-outlined text-xs opacity-70">lock</span>
                   ) : (
-                    <span className="opacity-50 text-[10px]">#{idx + 1}</span>
+                    <span className="opacity-50 text-xs">#{idx + 1}</span>
                   )}
                   <span>{t.name}</span>
                   {isMaster2 && (
-                    <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full uppercase"
+                    <span className="text-xs font-bold px-1.5 py-0.2 rounded-full uppercase"
                       style={{ background: isActive ? 'rgba(255,255,255,0.25)' : 'rgba(168,85,247,0.2)', color: isActive ? '#fff' : '#C084FC' }}>
                       Master II
                     </span>
@@ -1585,13 +1585,13 @@ function PlanViewPage({ theme, toggleTheme }) {
                 <span className="material-symbols-outlined text-sm" style={{ color: isMasterII ? '#C084FC' : '#818CF8' }}>
                   {isMasterII ? 'workspace_premium' : 'school'}
                 </span>
-                <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: isMasterII ? '#C084FC' : '#818CF8' }}>
+                <span className="text-xs font-bold uppercase tracking-wider" style={{ color: isMasterII ? '#C084FC' : '#818CF8' }}>
                   {isMasterII ? 'Master II Advanced Track' : 'Guided Teaching Session'}
                 </span>
               </div>
               <button
                 onClick={() => setTeachingMode(false)}
-                className="text-[10px] font-semibold px-2 py-0.5 rounded-md hover:opacity-75 transition-opacity cursor-pointer"
+                className="text-xs font-semibold px-2 py-0.5 rounded-md hover:opacity-75 transition-opacity cursor-pointer"
                 style={{ background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)', color: textSec }}>
                 Dismiss
               </button>
@@ -1601,7 +1601,7 @@ function PlanViewPage({ theme, toggleTheme }) {
                 {isMasterII ? `Master II · Advanced Curriculum: ${topic.name}` : `Mastering ${topic.name}`}
               </h3>
               {isMasterII && (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                <span className="text-xs font-bold px-2 py-0.5 rounded-full"
                   style={{ background: 'rgba(168,85,247,0.2)', color: '#D8B4FE', border: '1px solid rgba(168,85,247,0.3)' }}>
                   Higher Difficulty (Hards Included)
                 </span>
@@ -1640,15 +1640,15 @@ function PlanViewPage({ theme, toggleTheme }) {
             </div>
             <div className="flex-grow">
               <div className="flex items-center gap-2 mb-1 flex-wrap">
-                <p className="text-[10px] font-bold uppercase tracking-widest" style={{ color: isMasterII ? '#C084FC' : '#6366F1' }}>
+                <p className="text-xs font-bold uppercase tracking-widest" style={{ color: isMasterII ? '#C084FC' : '#6366F1' }}>
                   {isMasterII ? 'Master II Advanced Core' : 'Core Concept'}
                 </p>
-                <span className="text-[9px] px-2 py-0.5 rounded-full font-bold"
+                <span className="text-xs px-2 py-0.5 rounded-full font-bold"
                   style={{ background: topic.level === 'Foundation' ? 'rgba(99,102,241,0.1)' : topic.level === 'Expert' ? 'rgba(239,68,68,0.1)' : 'rgba(168,85,247,0.1)', color: topic.level === 'Foundation' ? '#6366F1' : topic.level === 'Expert' ? '#EF4444' : '#A855F7' }}>
                   {topic.level}
                 </span>
                 {isMasterII && (
-                  <span className="text-[9px] px-2 py-0.5 rounded-full font-bold"
+                  <span className="text-xs px-2 py-0.5 rounded-full font-bold"
                     style={{ background: 'rgba(168,85,247,0.18)', color: '#D8B4FE', border: '1px solid rgba(168,85,247,0.3)' }}>
                     Hard & Advanced Patterns
                   </span>
@@ -1671,7 +1671,7 @@ function PlanViewPage({ theme, toggleTheme }) {
                 <div key={i} className="flex items-center gap-2 px-3 py-2.5 rounded-xl"
                   style={{ background: isDark ? 'rgba(99,102,241,0.07)' : 'rgba(99,102,241,0.05)', border: '1px solid rgba(99,102,241,0.14)' }}>
                   <span className="material-symbols-outlined shrink-0" style={{ fontSize: '14px', color: '#6366F1', fontVariationSettings: "'FILL' 1" }}>lightbulb</span>
-                  <span className="text-[11px] font-medium" style={{ color: textPri }}>{idea}</span>
+                  <span className="text-xs font-medium" style={{ color: textPri }}>{idea}</span>
                 </div>
               ))}
             </div>
@@ -1690,10 +1690,10 @@ function PlanViewPage({ theme, toggleTheme }) {
         <section className="mb-10">
           <div className="flex items-center justify-between mb-5">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest mb-1" style={{ color: textSec }}>Compulsory</p>
+              <p className="text-xs font-bold uppercase tracking-widest mb-1" style={{ color: textSec }}>Compulsory</p>
               <h3 className="text-lg font-headline font-extrabold" style={{ color: textPri }}>Practice Problems</h3>
             </div>
-            <span className="text-[11px] font-bold px-3 py-1.5 rounded-full transition-colors"
+            <span className="text-xs font-bold px-3 py-1.5 rounded-full transition-colors"
               style={{ background: allCompDone ? 'rgba(34,197,94,0.1)' : (isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)'), color: allCompDone ? '#22C55E' : textSec, border: `1px solid ${allCompDone ? 'rgba(34,197,94,0.25)' : border}` }}>
               {compDone}/{topic.compulsory.length} done
             </span>
@@ -1712,7 +1712,7 @@ function PlanViewPage({ theme, toggleTheme }) {
             ))}
           </div>
 
-          <p className="mt-3 text-[11px]" style={{ color: textSec }}>
+          <p className="mt-3 text-xs" style={{ color: textSec }}>
             Click "I solved it" to verify via LeetCode API · Ask AI for guidance
           </p>
         </section>
@@ -1722,7 +1722,7 @@ function PlanViewPage({ theme, toggleTheme }) {
           <section className="mb-12">
             <div className="flex items-center gap-3 mb-5">
               <div className="flex-grow h-px" style={{ background: border }} />
-              <p className="text-[10px] font-bold uppercase tracking-widest shrink-0" style={{ color: textSec }}>Optional — Push Further</p>
+              <p className="text-xs font-bold uppercase tracking-widest shrink-0" style={{ color: textSec }}>Optional — Push Further</p>
               <div className="flex-grow h-px" style={{ background: border }} />
             </div>
             <div className="space-y-3">
@@ -1748,7 +1748,7 @@ function PlanViewPage({ theme, toggleTheme }) {
         >
           <div>
             {!allCompDone && (
-              <p className="text-[10px] font-bold mb-1" style={{ color: '#F59E0B' }}>Complete all required problems to continue</p>
+              <p className="text-xs font-bold mb-1" style={{ color: '#F59E0B' }}>Complete all required problems to continue</p>
             )}
             <p className="text-sm font-bold" style={{ color: textPri }}>
               {isLastInQueue
@@ -1757,7 +1757,7 @@ function PlanViewPage({ theme, toggleTheme }) {
                   ? `Up next: ${nextTopic.name}`
                   : 'All queued topics done!'}
             </p>
-            <p className="text-[11px] mt-0.5" style={{ color: textSec }}>
+            <p className="text-xs mt-0.5" style={{ color: textSec }}>
               {nextTopic ? nextTopic.level : 'Topics update based on your weak areas'}
             </p>
           </div>
@@ -1826,7 +1826,7 @@ function PlanViewPage({ theme, toggleTheme }) {
                   </span>
                   <button
                     onClick={handleAutoReform}
-                    className="text-[10px] font-semibold text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
+                    className="text-xs font-semibold text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
                     title="Sort foundational prerequisites first"
                   >
                     <span className="material-symbols-outlined text-xs">auto_fix_high</span>
@@ -1855,7 +1855,7 @@ function PlanViewPage({ theme, toggleTheme }) {
                               {t.name}
                             </p>
                             <div className="flex items-center gap-1.5 mt-0.5">
-                              <span className="text-[9px] px-1.5 py-0.2 rounded font-medium"
+                              <span className="text-xs px-1.5 py-0.2 rounded font-medium"
                                 style={{
                                   background: t.category === 'OOPS & Architecture' ? 'rgba(236,72,153,0.15)'
                                     : t.category === 'Low-Level Design' ? 'rgba(245,158,11,0.15)'
@@ -1867,7 +1867,7 @@ function PlanViewPage({ theme, toggleTheme }) {
                               >
                                 {t.category || 'DSA'}
                               </span>
-                              <span className="text-[9px] px-1.5 py-0.2 rounded font-medium"
+                              <span className="text-xs px-1.5 py-0.2 rounded font-medium"
                                 style={{
                                   background: t.level === 'Expert' ? 'rgba(239,68,68,0.15)'
                                     : t.level === 'Advanced' ? 'rgba(168,85,247,0.15)'
@@ -1880,8 +1880,8 @@ function PlanViewPage({ theme, toggleTheme }) {
                                 {t.level}
                               </span>
                               {isPast && (
-                                <span className="text-[9px] font-semibold text-emerald-500 flex items-center gap-0.5">
-                                  <span className="material-symbols-outlined text-[10px]">check_circle</span>
+                                <span className="text-xs font-semibold text-emerald-500 flex items-center gap-0.5">
+                                  <span className="material-symbols-outlined text-xs">check_circle</span>
                                   Done
                                 </span>
                               )}
@@ -1957,7 +1957,7 @@ function PlanViewPage({ theme, toggleTheme }) {
                         <button
                           key={cat}
                           onClick={() => setCatalogCategory(cat)}
-                          className="px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-gpu cursor-pointer shrink-0"
+                          className="px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-gpu cursor-pointer shrink-0"
                           style={{
                             background: isSel ? '#6366F1' : (isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)'),
                             color: isSel ? '#FFFFFF' : textSec,
@@ -1971,14 +1971,14 @@ function PlanViewPage({ theme, toggleTheme }) {
                   </div>
 
                   {/* Level Filter Chips */}
-                  <div className="flex items-center justify-between text-[11px]" style={{ color: textSec }}>
+                  <div className="flex items-center justify-between text-xs" style={{ color: textSec }}>
                     <span>Showing {filteredCatalog.length} of {COMBINED_ALL_TOPICS.length} topics</span>
                     <div className="flex items-center gap-1">
                       {['All', 'Foundation', 'Intermediate', 'Advanced', 'Expert'].map(lvl => (
                         <button
                           key={lvl}
                           onClick={() => setCatalogLevel(lvl)}
-                          className={`px-1.5 py-0.5 rounded text-[10px] cursor-pointer ${catalogLevel === lvl ? 'font-bold text-indigo-400 underline' : 'opacity-70 hover:opacity-100'}`}
+                          className={`px-1.5 py-0.5 rounded text-xs cursor-pointer ${catalogLevel === lvl ? 'font-bold text-indigo-400 underline' : 'opacity-70 hover:opacity-100'}`}
                         >
                           {lvl}
                         </button>
@@ -2005,7 +2005,7 @@ function PlanViewPage({ theme, toggleTheme }) {
                             <h4 className="text-xs font-bold truncate" style={{ color: textPri }}>
                               {t.name}
                             </h4>
-                            <span className="text-[9px] px-1.5 py-0.2 rounded font-medium"
+                            <span className="text-xs px-1.5 py-0.2 rounded font-medium"
                               style={{
                                 background: t.level === 'Expert' ? 'rgba(239,68,68,0.15)'
                                   : t.level === 'Advanced' ? 'rgba(168,85,247,0.15)'
@@ -2017,17 +2017,17 @@ function PlanViewPage({ theme, toggleTheme }) {
                             >
                               {t.level}
                             </span>
-                            <span className="text-[9px] px-1.5 py-0.2 rounded font-medium" style={{ color: textSec }}>
+                            <span className="text-xs px-1.5 py-0.2 rounded font-medium" style={{ color: textSec }}>
                               {t.category}
                             </span>
                           </div>
-                          <p className="text-[11px] opacity-75 mt-0.5 line-clamp-1" style={{ color: textSec }}>
+                          <p className="text-xs opacity-75 mt-0.5 line-clamp-1" style={{ color: textSec }}>
                             {t.theory?.body || t.theory?.title}
                           </p>
                           {t.theory?.keyIdeas && (
                             <div className="flex items-center gap-1.5 mt-1 overflow-hidden">
                               {t.theory.keyIdeas.slice(0, 2).map((idea, i) => (
-                                <span key={i} className="text-[9px] px-1.5 py-0.2 rounded bg-white/5 text-slate-400 truncate max-w-[140px]">
+                                <span key={i} className="text-xs px-1.5 py-0.2 rounded bg-white/5 text-slate-400 truncate max-w-[140px]">
                                   {idea}
                                 </span>
                               ))}
@@ -2038,14 +2038,14 @@ function PlanViewPage({ theme, toggleTheme }) {
                         {/* Add / Added Button */}
                         <div className="shrink-0">
                           {inPlan ? (
-                            <div className="flex items-center gap-1 text-[11px] font-semibold text-emerald-500 px-2.5 py-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10">
+                            <div className="flex items-center gap-1 text-xs font-semibold text-emerald-500 px-2.5 py-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10">
                               <span className="material-symbols-outlined text-xs">check</span>
                               In Plan
                             </div>
                           ) : (
                             <button
                               onClick={() => addSpecificTopic(t.id)}
-                              className="flex items-center gap-1 text-[11px] font-bold px-3 py-1.5 rounded-lg transition-gpu hover:opacity-90 active:scale-95 cursor-pointer text-white"
+                              className="flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-lg transition-gpu hover:opacity-90 active:scale-95 cursor-pointer text-white"
                               style={{ background: '#6366F1' }}
                             >
                               <span className="material-symbols-outlined text-xs">add</span>
@@ -2071,7 +2071,7 @@ function PlanViewPage({ theme, toggleTheme }) {
                   )}
 
                   {filteredCatalog.length > 50 && (
-                    <p className="text-center text-[11px] py-2 opacity-60" style={{ color: textSec }}>
+                    <p className="text-center text-xs py-2 opacity-60" style={{ color: textSec }}>
                       Showing top 50 results. Use the search bar to find specific topics among {filteredCatalog.length} matches.
                     </p>
                   )}

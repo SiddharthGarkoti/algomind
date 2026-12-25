@@ -40,13 +40,13 @@ function GuestConvertBanner() {
         <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 1" }}>person_add</span>
         <div className="flex-1 min-w-0">
           <p className="text-xs font-bold leading-none">Guest Mode</p>
-          <p className="text-[10px] opacity-80 mt-0.5 truncate">
+          <p className="text-xs opacity-80 mt-0.5 truncate">
             {hasHandles ? 'Save your progress & unlock full features' : 'Create an account to save your data'}
           </p>
         </div>
         <button
           onClick={() => setOpen(true)}
-          className="px-3 py-1.5 rounded-xl text-[10px] font-bold bg-white/20 hover:bg-white/30 transition-colors shrink-0"
+          className="px-3 py-1.5 rounded-xl text-xs font-bold bg-white/20 hover:bg-white/30 transition-colors shrink-0"
         >
           Save Account
         </button>

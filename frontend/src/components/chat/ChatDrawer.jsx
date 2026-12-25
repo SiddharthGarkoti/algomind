@@ -156,7 +156,7 @@ function ChatDrawer({ friend, onClose, isDark }) {
         }
         <div className="flex-grow">
           <p className="text-sm font-bold" style={{ color: textPri }}>{friendName}</p>
-          <p className="text-[10px]" style={{ color: textSec }}>
+          <p className="text-xs" style={{ color: textSec }}>
             {sending ? 'Sending…' : 'Direct message'}
           </p>
         </div>
@@ -184,7 +184,7 @@ function ChatDrawer({ friend, onClose, isDark }) {
             return (
               <div key={msg.id ?? i} className={`flex ${isMe ? 'justify-end' : 'justify-start'} gap-2`}>
                 {!isMe && (
-                  <div className="w-6 h-6 rounded-full flex items-center justify-center text-[9px] font-bold text-white shrink-0 mt-1"
+                  <div className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0 mt-1"
                     style={{ background: friendColor }}>
                     {friendInitial}
                   </div>
@@ -194,7 +194,7 @@ function ChatDrawer({ friend, onClose, isDark }) {
                     style={!isMe ? { background: surfLow, border: `1px solid ${border}`, color: textPri } : {}}>
                     {msg.text}
                   </div>
-                  <p className="text-[9px] mt-0.5 px-1" style={{ color: textSec }}>{msg.time}</p>
+                  <p className="text-xs mt-0.5 px-1" style={{ color: textSec }}>{msg.time}</p>
                 </div>
               </div>
             );
@@ -246,22 +246,22 @@ function ChatDrawer({ friend, onClose, isDark }) {
           <button
             title="Send Image — AlgoMind Plus"
             onClick={() => alert('Image sharing is available with AlgoMind Plus. Upgrade in Settings → Plans.')}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-semibold transition-gpu hover:opacity-80"
+            className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-gpu hover:opacity-80"
             style={{ background: isDark ? 'rgba(245,158,11,0.1)' : 'rgba(245,158,11,0.08)', color: '#F59E0B', border: '1px solid rgba(245,158,11,0.25)' }}>
             <span className="material-symbols-outlined text-sm">image</span>
             Image
-            <span className="material-symbols-outlined text-[10px]">lock</span>
+            <span className="material-symbols-outlined text-xs">lock</span>
           </button>
           <button
             title="Send Audio — AlgoMind Plus"
             onClick={() => alert('Audio sharing is available with AlgoMind Plus. Upgrade in Settings → Plans.')}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-semibold transition-gpu hover:opacity-80"
+            className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-gpu hover:opacity-80"
             style={{ background: isDark ? 'rgba(245,158,11,0.1)' : 'rgba(245,158,11,0.08)', color: '#F59E0B', border: '1px solid rgba(245,158,11,0.25)' }}>
             <span className="material-symbols-outlined text-sm">mic</span>
             Audio
-            <span className="material-symbols-outlined text-[10px]">lock</span>
+            <span className="material-symbols-outlined text-xs">lock</span>
           </button>
-          <span className="text-[9px] ml-auto" style={{ color: textSec }}>AlgoMind Plus</span>
+          <span className="text-xs ml-auto" style={{ color: textSec }}>AlgoMind Plus</span>
         </div>
       </div>
     </div>

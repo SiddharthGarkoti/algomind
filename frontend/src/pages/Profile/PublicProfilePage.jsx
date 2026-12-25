@@ -149,7 +149,7 @@ function PublicProfilePage({ theme, toggleTheme }) {
             <span className="material-symbols-outlined text-sm">arrow_back</span>
             Back
           </button>
-          <span className="text-[11px] font-medium tracking-wide uppercase" style={{ color: textSec }}>
+          <span className="text-xs font-medium tracking-wide uppercase" style={{ color: textSec }}>
             AlgoMind Profile Inspection
           </span>
         </div>
@@ -221,13 +221,13 @@ function PublicProfilePage({ theme, toggleTheme }) {
                       {profile.username}
                     </h1>
                     {profile.is_admin && (
-                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full"
+                      <span className="text-xs font-bold px-2.5 py-0.5 rounded-full"
                         style={{ background: 'rgba(99,102,241,0.12)', color: '#818CF8' }}>
                         Admin
                       </span>
                     )}
                     {profile.plan_tier === 'pro' && (
-                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full"
+                      <span className="text-xs font-bold px-2.5 py-0.5 rounded-full"
                         style={{ background: 'rgba(245,158,11,0.12)', color: '#F59E0B' }}>
                         PRO
                       </span>
@@ -312,7 +312,7 @@ function PublicProfilePage({ theme, toggleTheme }) {
                     </button>
                   )}
                   {friendActionMsg && (
-                    <p className="text-[10px] text-center mt-1 font-medium" style={{ color: '#818CF8' }}>
+                    <p className="text-xs text-center mt-1 font-medium" style={{ color: '#818CF8' }}>
                       {friendActionMsg}
                     </p>
                   )}
@@ -326,7 +326,7 @@ function PublicProfilePage({ theme, toggleTheme }) {
                 <h2 className="text-sm font-bold tracking-tight" style={{ color: textPri }}>
                   Connected Platforms
                 </h2>
-                <span className="text-[11px]" style={{ color: textSec }}>
+                <span className="text-xs" style={{ color: textSec }}>
                   {profile.platforms_hidden ? 'Private' : `${profile.platforms?.length || 0} Connected`}
                 </span>
               </div>
@@ -341,7 +341,7 @@ function PublicProfilePage({ theme, toggleTheme }) {
                   </div>
                   <div>
                     <p className="text-xs font-semibold" style={{ color: textPri }}>Platform Statistics Private</p>
-                    <p className="text-[11px]" style={{ color: textSec }}>
+                    <p className="text-xs" style={{ color: textSec }}>
                       This user has configured their LeetCode and Codeforces profiles to remain private.
                     </p>
                   </div>
@@ -376,20 +376,20 @@ function PublicProfilePage({ theme, toggleTheme }) {
                               <p className="text-xs font-bold capitalize" style={{ color: textPri }}>
                                 {plat.platform_name}
                               </p>
-                              <p className="text-[11px] font-mono" style={{ color: textSec }}>
+                              <p className="text-xs font-mono" style={{ color: textSec }}>
                                 @{plat.handle}
                               </p>
                             </div>
                           </div>
                           <div className="flex items-center gap-1.5">
                             {plat.rating > 0 && (
-                              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-lg"
+                              <span className="text-xs font-semibold px-2 py-0.5 rounded-lg"
                                 style={{ background: surfLow, color: iconColor, border: `1px solid ${border}` }}>
                                 Contest Rating {plat.rating}
                               </span>
                             )}
                             {plat.last_updated && (
-                              <span className="text-[10px] font-medium px-2 py-0.5 rounded-lg"
+                              <span className="text-xs font-medium px-2 py-0.5 rounded-lg"
                                 style={{ background: surfLow, color: textSec, border: `1px solid ${border}` }}>
                                 {formatSyncDate(plat.last_updated)}
                               </span>
@@ -401,19 +401,19 @@ function PublicProfilePage({ theme, toggleTheme }) {
                         <div className="grid grid-cols-4 gap-1.5 sm:gap-2 pt-2 border-t" style={{ borderColor: border }}>
                           <div className="text-center p-2 rounded-xl min-w-0" style={{ background: surfLow }}>
                             <p className="text-xs font-bold truncate" style={{ color: textPri }}>{totalSolved}</p>
-                            <p className="text-[9px] uppercase tracking-wider mt-0.5 font-medium" style={{ color: textSec }}>Solved</p>
+                            <p className="text-xs uppercase tracking-wider mt-0.5 font-medium" style={{ color: textSec }}>Solved</p>
                           </div>
                           <div className="text-center p-2 rounded-xl min-w-0" style={{ background: surfLow }}>
                             <p className="text-xs font-bold truncate" style={{ color: '#22C55E' }}>{easySolved}</p>
-                            <p className="text-[9px] uppercase tracking-wider mt-0.5 font-medium" style={{ color: textSec }}>Easy</p>
+                            <p className="text-xs uppercase tracking-wider mt-0.5 font-medium" style={{ color: textSec }}>Easy</p>
                           </div>
                           <div className="text-center p-2 rounded-xl min-w-0" style={{ background: surfLow }}>
                             <p className="text-xs font-bold truncate" style={{ color: '#F59E0B' }}>{medSolved}</p>
-                            <p className="text-[9px] uppercase tracking-wider mt-0.5 font-medium" style={{ color: textSec }}>Medium</p>
+                            <p className="text-xs uppercase tracking-wider mt-0.5 font-medium" style={{ color: textSec }}>Medium</p>
                           </div>
                           <div className="text-center p-2 rounded-xl min-w-0" style={{ background: surfLow }}>
                             <p className="text-xs font-bold truncate" style={{ color: '#EF4444' }}>{hardSolved}</p>
-                            <p className="text-[9px] uppercase tracking-wider mt-0.5 font-medium" style={{ color: textSec }}>Hard</p>
+                            <p className="text-xs uppercase tracking-wider mt-0.5 font-medium" style={{ color: textSec }}>Hard</p>
                           </div>
                         </div>
                       </div>
@@ -440,13 +440,13 @@ function PublicProfilePage({ theme, toggleTheme }) {
                     Badges &amp; Achievements
                   </h2>
                   <span
-                    className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                    className="text-xs font-bold px-2 py-0.5 rounded-full"
                     style={{ background: 'rgba(99,102,241,0.12)', color: '#818CF8' }}
                   >
                     {earnedBadges.length} Unlocked
                   </span>
                 </div>
-                <span className="text-[11px]" style={{ color: textSec }}>
+                <span className="text-xs" style={{ color: textSec }}>
                   {achievements.length} Total Catalog
                 </span>
               </div>
@@ -471,7 +471,7 @@ function PublicProfilePage({ theme, toggleTheme }) {
                         <p className="text-xs font-bold truncate" style={{ color: textPri }}>
                           {badge.title}
                         </p>
-                        <p className="text-[10px] truncate mt-0.5" style={{ color: textSec }}>
+                        <p className="text-xs truncate mt-0.5" style={{ color: textSec }}>
                           {badge.subtitle || badge.desc}
                         </p>
                       </div>
@@ -486,7 +486,7 @@ function PublicProfilePage({ theme, toggleTheme }) {
                   <p className="text-xs font-medium" style={{ color: textPri }}>
                     No achievement badges unlocked yet
                   </p>
-                  <p className="text-[11px]" style={{ color: textSec }}>
+                  <p className="text-xs" style={{ color: textSec }}>
                     Badges unlock automatically when problems are solved and streaks are maintained.
                   </p>
                 </div>

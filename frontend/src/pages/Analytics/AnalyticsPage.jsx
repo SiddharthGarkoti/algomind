@@ -251,7 +251,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
               <span className="material-symbols-outlined text-xl shrink-0" style={{ color: '#6366F1' }}>person_off</span>
               <div>
                 <p className="text-xs font-bold" style={{ color: textPri }}>You're in guest mode</p>
-                <p className="text-[11px] mt-0.5" style={{ color: textSec }}>
+                <p className="text-xs mt-0.5" style={{ color: textSec }}>
                   Sign in to save your progress, track history, and unlock full analytics.
                 </p>
               </div>
@@ -272,7 +272,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
             <span className="material-symbols-outlined text-xl shrink-0" style={{ color: '#6366F1' }}>link_off</span>
             <div>
               <p className="text-xs font-bold" style={{ color: textPri }}>No platforms connected yet</p>
-              <p className="text-[11px] mt-0.5" style={{ color: textSec }}>
+              <p className="text-xs mt-0.5" style={{ color: textSec }}>
                 Connect your LeetCode or Codeforces account in Settings to sync verified submissions and topics.
               </p>
             </div>
@@ -286,7 +286,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
               <div className="rounded-xl p-3.5 flex flex-col justify-between"
                 style={{ background: surface, border: `1px solid ${border}` }}>
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: textSec }}>Problems Solved</span>
+                  <span className="text-xs font-bold uppercase tracking-wider" style={{ color: textSec }}>Problems Solved</span>
                   <span className="material-symbols-outlined text-sm" style={{ color: '#818CF8' }}>check_circle</span>
                 </div>
                 <div className="flex items-baseline gap-1.5 my-1">
@@ -295,7 +295,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
                   </span>
                   <span className="text-xs" style={{ color: textSec }}>solved</span>
                 </div>
-                <div className="flex items-center gap-1.5 text-[10px] font-medium" style={{ color: textSec }}>
+                <div className="flex items-center gap-1.5 text-xs font-medium" style={{ color: textSec }}>
                   <span style={{ color: '#6366F1' }}>{currentStats.easy}E</span> ·
                   <span style={{ color: '#A855F7' }}>{currentStats.medium}M</span> ·
                   <span style={{ color: '#C084FC' }}>{currentStats.hard}H</span>
@@ -305,7 +305,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
               <div className="rounded-xl p-3.5 flex flex-col justify-between"
                 style={{ background: surface, border: `1px solid ${border}` }}>
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: textSec }}>
+                  <span className="text-xs font-bold uppercase tracking-wider" style={{ color: textSec }}>
                     {solvedTab === 'codeforces' ? 'Codeforces Streak' : 'LeetCode Streak'}
                   </span>
                   <span className="material-symbols-outlined text-sm" style={{ color: '#F59E0B' }}>local_fire_department</span>
@@ -318,7 +318,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
                     {solvedTab === 'codeforces' ? 'Codeforces platform' : 'LeetCode platform'}
                   </span>
                 </div>
-                <p className="text-[10px] font-medium" style={{ color: textSec }}>
+                <p className="text-xs font-medium" style={{ color: textSec }}>
                   Best: <strong style={{ color: textPri }}>{currentStats.maxStreak} days</strong>
                 </p>
               </div>
@@ -326,7 +326,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
               <div className="rounded-xl p-3.5 flex flex-col justify-between"
                 style={{ background: surface, border: `1px solid ${border}` }}>
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: textSec }}>Contest Standing</span>
+                  <span className="text-xs font-bold uppercase tracking-wider" style={{ color: textSec }}>Contest Standing</span>
                   <span className="material-symbols-outlined text-sm" style={{ color: '#A855F7' }}>military_tech</span>
                 </div>
                 <div className="flex items-baseline gap-1.5 my-1">
@@ -334,7 +334,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
                     {currentStats.rating > 0 ? currentStats.rating : 'Unrated'}
                   </span>
                 </div>
-                <p className="text-[10px] font-medium" style={{ color: textSec }}>
+                <p className="text-xs font-medium" style={{ color: textSec }}>
                   Verified platform rating
                 </p>
               </div>
@@ -342,7 +342,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
               <div className="rounded-xl p-3.5 flex flex-col justify-between"
                 style={{ background: surface, border: `1px solid ${border}` }}>
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: textSec }}>Ecosystem Sync</span>
+                  <span className="text-xs font-bold uppercase tracking-wider" style={{ color: textSec }}>Ecosystem Sync</span>
                   <span className="material-symbols-outlined text-sm" style={{ color: '#22C55E' }}>sync_saved_locally</span>
                 </div>
                 <div className="flex items-baseline gap-1.5 my-1">
@@ -351,7 +351,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
                   </span>
                   <span className="text-xs" style={{ color: textSec }}>connected</span>
                 </div>
-                <div className="truncate text-[10px] font-medium" style={{ color: textSec }}>
+                <div className="truncate text-xs font-medium" style={{ color: textSec }}>
                   {(platforms ?? []).map(p => p.platform_name).join(' · ') || 'No platforms'}
                 </div>
               </div>
@@ -366,7 +366,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
                   <div className="flex gap-1 p-0.5 rounded-lg" style={{ background: surfLow, border: `1px solid ${border}` }}>
                     {availablePlatforms.map(({ key, label }) => (
                       <button key={key} onClick={() => setSolvedTab(key)}
-                        className="px-2.5 py-1 rounded-md text-[11px] font-semibold transition-gpu cursor-pointer"
+                        className="px-2.5 py-1 rounded-md text-xs font-semibold transition-gpu cursor-pointer"
                         style={solvedTab === key ? { background: '#6366F1', color: '#fff' } : { color: textSec }}>
                         {label}
                       </button>
@@ -402,10 +402,10 @@ function AnalyticsPage({ theme, toggleTheme }) {
                     ))}
                     {currentStats.url && (
                       <a href={currentStats.url} target="_blank" rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-lg transition-gpu hover:opacity-75 mt-0.5"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg transition-gpu hover:opacity-75 mt-0.5"
                         style={{ background: 'rgba(99,102,241,0.1)', color: '#818CF8' }}>
                         <span>View platform profile</span>
-                        <span className="material-symbols-outlined text-[10px]">open_in_new</span>
+                        <span className="material-symbols-outlined text-xs">open_in_new</span>
                       </a>
                     )}
                   </div>
@@ -416,7 +416,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
               <div className="rounded-2xl p-5 flex flex-col justify-between" style={{ background: surface, border: `1px solid ${border}` }}>
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="text-sm font-headline font-bold" style={{ color: textPri }}>Connected Platforms</h2>
-                  <span className="text-[11px]" style={{ color: textSec }}>Auto-synced</span>
+                  <span className="text-xs" style={{ color: textSec }}>Auto-synced</span>
                 </div>
 
                 <div className="space-y-2.5 my-auto">
@@ -433,12 +433,12 @@ function AnalyticsPage({ theme, toggleTheme }) {
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
                               <p className="text-xs font-bold capitalize" style={{ color: textPri }}>{p.platform_name}</p>
-                              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
+                              <span className="text-xs font-semibold px-2 py-0.5 rounded-full"
                                 style={{ background: 'rgba(168, 85, 247, 0.12)', color: '#C084FC', border: '1px solid rgba(168, 85, 247, 0.2)' }}>
                                 Connected
                               </span>
                             </div>
-                            <p className="text-[11px] truncate mt-0.5" style={{ color: textSec }}>
+                            <p className="text-xs truncate mt-0.5" style={{ color: textSec }}>
                               @{p.handle} · {s.problems_solved ?? 0} solved · {s.streak ?? 0}d streak
                             </p>
                           </div>
@@ -502,12 +502,12 @@ function AnalyticsPage({ theme, toggleTheme }) {
                           <h3 className="text-xs font-headline font-bold" style={{ color: textPri }}>
                             Mastered & Proficient
                           </h3>
-                          <p className="text-[10px]" style={{ color: textSec }}>
+                          <p className="text-xs" style={{ color: textSec }}>
                             Demonstrated algorithmic depth
                           </p>
                         </div>
                       </div>
-                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full"
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded-full"
                         style={{
                           background: isDark ? 'rgba(168,85,247,0.12)' : 'rgba(168,85,247,0.08)',
                           color: isDark ? '#D8B4FE' : '#7E22CE',
@@ -532,12 +532,12 @@ function AnalyticsPage({ theme, toggleTheme }) {
                               <h4 className="text-xs font-bold truncate group-hover:text-purple-400 transition-colors" style={{ color: textPri }}>
                                 {t.name}
                               </h4>
-                              <span className="text-[9px] font-medium px-1.5 py-0.2 rounded"
+                              <span className="text-xs font-medium px-1.5 py-0.2 rounded"
                                 style={{ background: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)', color: textSec }}>
                                 {t.category}
                               </span>
                             </div>
-                            <div className="flex items-center gap-2 text-[11px]" style={{ color: textSec }}>
+                            <div className="flex items-center gap-2 text-xs" style={{ color: textSec }}>
                               <span className="font-semibold" style={{ color: isDark ? '#E2E8F0' : '#1E293B' }}>
                                 {t.problems_solved} solved
                               </span>
@@ -547,7 +547,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
                           </div>
 
                           <div className="flex items-center gap-2 shrink-0">
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                            <span className="text-xs font-bold px-2 py-0.5 rounded-full"
                               style={{
                                 background: t.tier.bg,
                                 color: t.tier.color,
@@ -600,12 +600,12 @@ function AnalyticsPage({ theme, toggleTheme }) {
                           <h3 className="text-xs font-headline font-bold" style={{ color: textPri }}>
                             Novice & Intermediate
                           </h3>
-                          <p className="text-[10px]" style={{ color: textSec }}>
+                          <p className="text-xs" style={{ color: textSec }}>
                             High-growth focus areas to practice
                           </p>
                         </div>
                       </div>
-                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full"
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded-full"
                         style={{
                           background: isDark ? 'rgba(99,102,241,0.12)' : 'rgba(99,102,241,0.08)',
                           color: isDark ? '#A5B4FC' : '#4338CA',
@@ -630,12 +630,12 @@ function AnalyticsPage({ theme, toggleTheme }) {
                               <h4 className="text-xs font-bold truncate group-hover:text-indigo-400 transition-colors" style={{ color: textPri }}>
                                 {t.name}
                               </h4>
-                              <span className="text-[9px] font-medium px-1.5 py-0.2 rounded"
+                              <span className="text-xs font-medium px-1.5 py-0.2 rounded"
                                 style={{ background: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)', color: textSec }}>
                                 {t.category}
                               </span>
                             </div>
-                            <div className="flex items-center gap-2 text-[11px]" style={{ color: textSec }}>
+                            <div className="flex items-center gap-2 text-xs" style={{ color: textSec }}>
                               <span className="font-semibold" style={{ color: isDark ? '#E2E8F0' : '#1E293B' }}>
                                 {t.problems_solved} solved
                               </span>
@@ -645,7 +645,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
                           </div>
 
                           <div className="flex items-center gap-2 shrink-0">
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                            <span className="text-xs font-bold px-2 py-0.5 rounded-full"
                               style={{
                                 background: t.tier.bg,
                                 color: t.tier.color,
@@ -686,7 +686,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
             <div className="rounded-2xl p-5" style={{ background: surface, border: `1px solid ${border}` }}>
               <div className="flex items-center justify-between mb-3.5">
                 <h2 className="text-xs font-headline font-bold uppercase tracking-wider" style={{ color: textPri }}>Recent Accepted Submissions</h2>
-                <span className="text-[11px]" style={{ color: textSec }}>Verified on platform</span>
+                <span className="text-xs" style={{ color: textSec }}>Verified on platform</span>
               </div>
               {recentSubs.length === 0 ? (
                 <p className="text-xs py-4 text-center" style={{ color: textSec }}>
@@ -710,7 +710,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
                         style={{ background: surfLow, borderColor: border, textDecoration: 'none' }}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-6 h-6 rounded-md flex items-center justify-center text-[10px] font-bold text-white shrink-0"
+                          <div className="w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold text-white shrink-0"
                             style={{ background: platformColor }}>
                             {platformLabel}
                           </div>
@@ -718,12 +718,12 @@ function AnalyticsPage({ theme, toggleTheme }) {
                             <p className="text-xs font-semibold truncate" style={{ color: textPri }}>
                               {sub.title}
                             </p>
-                            <p className="text-[10px]" style={{ color: textSec }}>
+                            <p className="text-xs" style={{ color: textSec }}>
                               {sub.language} · {dateStr}
                             </p>
                           </div>
                         </div>
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded shrink-0 ml-2"
+                        <span className="text-xs font-semibold px-2 py-0.5 rounded shrink-0 ml-2"
                           style={{ background: 'rgba(99, 102, 241, 0.12)', color: '#818CF8' }}>
                           Accepted
                         </span>

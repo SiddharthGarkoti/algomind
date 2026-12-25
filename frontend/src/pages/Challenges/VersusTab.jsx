@@ -402,10 +402,10 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                       Quick Launch (Saved Config)
                     </span>
                   </div>
-                  <p className="text-[11px] font-mono" style={{ color: textSec }}>
+                  <p className="text-xs font-mono" style={{ color: textSec }}>
                     {savedConfig.versus_mode === 'competitive' ? 'Competitive' : 'Casual'} · {savedConfig.versus_selection === 'balanced' ? 'Balanced Rating' : savedConfig.versus_topic} · {savedConfig.duration_minutes}m
                   </p>
-                  <span className="text-[10px] text-violet-400 mt-1.5 inline-block font-semibold">
+                  <span className="text-xs text-violet-400 mt-1.5 inline-block font-semibold">
                     Start match immediately with 1-click →
                   </span>
                 </button>
@@ -438,7 +438,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                 <div className="flex items-center justify-between">
                   <div>
                     <div className="text-xs font-bold">Create 1v1 Room</div>
-                    <div className="text-[11px] opacity-80 font-normal">
+                    <div className="text-xs opacity-80 font-normal">
                       Configure match rules &amp; generate invite code
                     </div>
                   </div>
@@ -483,7 +483,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                   <div className="flex items-center justify-between">
                     <div>
                       <div className="text-xs font-bold">Join 1v1 Room</div>
-                      <div className="text-[11px] font-normal" style={{ color: textSec }}>
+                      <div className="text-xs font-normal" style={{ color: textSec }}>
                         Connect to your opponent's waiting room
                       </div>
                     </div>
@@ -589,7 +589,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                   <p className="text-sm font-bold" style={{ color: textPri }}>
                     {hostMember?.username || party.host_username}
                   </p>
-                  <span className="text-[10px] text-emerald-400 font-semibold">Host · Ready</span>
+                  <span className="text-xs text-emerald-400 font-semibold">Host · Ready</span>
                 </div>
               </div>
 
@@ -615,7 +615,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                       <p className="text-sm font-bold" style={{ color: textPri }}>
                         {opponentMember.username}
                       </p>
-                      <span className="text-[10px] text-emerald-400 font-semibold">Challenger · Connected</span>
+                      <span className="text-xs text-emerald-400 font-semibold">Challenger · Connected</span>
                     </div>
                   </>
                 ) : (
@@ -626,7 +626,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                     <p className="text-xs font-semibold" style={{ color: textSec }}>
                       Waiting for opponent...
                     </p>
-                    <p className="text-[10px]" style={{ color: textSec }}>
+                    <p className="text-xs" style={{ color: textSec }}>
                       Share code <strong>#{party.code}</strong> with a friend
                     </p>
                   </div>
@@ -657,7 +657,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                   style={{ background: '#7C3AED', borderColor: 'rgba(124, 58, 237, 0.4)' }}
                 >
                   <div className="text-xs font-bold">Start 1v1 Face-off</div>
-                  <div className="text-[11px] opacity-80 font-normal">
+                  <div className="text-xs opacity-80 font-normal">
                     Launches the in-app IDE for both players simultaneously
                   </div>
                 </button>
@@ -703,7 +703,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                 <label className="text-xs font-bold uppercase tracking-wider" style={{ color: textSec }}>
                   Match Rules
                 </label>
-                <span className="text-[11px]" style={{ color: textSec }}>
+                <span className="text-xs" style={{ color: textSec }}>
                   Controls anti-cheat &amp; tab foul enforcement
                 </span>
               </div>
@@ -723,7 +723,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                       <span>Competitive</span>
                     </div>
                     <span
-                      className="text-[10px] font-bold px-2 py-0.5 rounded-md"
+                      className="text-xs font-bold px-2 py-0.5 rounded-md"
                       style={{
                         background: formMode === 'competitive' ? 'rgba(124, 58, 237, 0.25)' : 'rgba(255,255,255,0.06)',
                         color: formMode === 'competitive' ? '#C4B5FD' : textSec,
@@ -732,7 +732,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                       Strict Fair Play
                     </span>
                   </div>
-                  <p className="text-[11px] mt-2 leading-relaxed" style={{ color: textSec }}>
+                  <p className="text-xs mt-2 leading-relaxed" style={{ color: textSec }}>
                     Tab switching or window blur logged as anti-cheat fouls · Ranked
                   </p>
                 </button>
@@ -752,7 +752,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                       <span>Casual</span>
                     </div>
                     <span
-                      className="text-[10px] font-bold px-2 py-0.5 rounded-md"
+                      className="text-xs font-bold px-2 py-0.5 rounded-md"
                       style={{
                         background: formMode === 'casual' ? 'rgba(99, 102, 241, 0.25)' : 'rgba(255,255,255,0.06)',
                         color: formMode === 'casual' ? '#A5B4FC' : textSec,
@@ -761,7 +761,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                       Relaxed Duel
                     </span>
                   </div>
-                  <p className="text-[11px] mt-2 leading-relaxed" style={{ color: textSec }}>
+                  <p className="text-xs mt-2 leading-relaxed" style={{ color: textSec }}>
                     Window &amp; tab switching freely allowed · Unranked friendly match
                   </p>
                 </button>
@@ -774,7 +774,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                 <label className="text-xs font-bold uppercase tracking-wider" style={{ color: textSec }}>
                   Problem Selection
                 </label>
-                <span className="text-[11px]" style={{ color: textSec }}>
+                <span className="text-xs" style={{ color: textSec }}>
                   {formSelection === 'topic' ? 'Filtered by chosen DSA curriculum' : 'Auto-balanced to player ratings'}
                 </span>
               </div>
@@ -797,12 +797,12 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                     {formSelection === 'topic' ? (
                       <span className="material-symbols-outlined text-sm text-purple-400">check_circle</span>
                     ) : (
-                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-400 border border-purple-500/20">
+                      <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-400 border border-purple-500/20">
                         190+ topics
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] mt-1" style={{ color: textSec }}>
+                  <p className="text-xs mt-1" style={{ color: textSec }}>
                     Click here to choose specific Data Structures, Algorithms, or Patterns
                   </p>
                 </button>
@@ -825,7 +825,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                       <span className="material-symbols-outlined text-sm text-purple-400">check_circle</span>
                     )}
                   </div>
-                  <p className="text-[11px] mt-1" style={{ color: textSec }}>
+                  <p className="text-xs mt-1" style={{ color: textSec }}>
                     Calibrate difficulty automatically to the lower-rated player
                   </p>
                 </button>
@@ -861,7 +861,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                         DSA Topics &amp; Patterns Pool
                       </span>
                       <span
-                        className="text-[10px] font-bold px-2.5 py-0.5 rounded-full"
+                        className="text-xs font-bold px-2.5 py-0.5 rounded-full"
                         style={{
                           background: 'rgba(124, 58, 237, 0.2)',
                           color: '#C4B5FD',
@@ -877,7 +877,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                       <button
                         type="button"
                         onClick={() => selectAllFiltered(filteredTopics)}
-                        className="text-[10px] font-bold px-2.5 py-1 rounded-lg transition-gpu hover:bg-white/10 cursor-pointer"
+                        className="text-xs font-bold px-2.5 py-1 rounded-lg transition-gpu hover:bg-white/10 cursor-pointer"
                         style={{ background: surfLow, color: '#A78BFA', border: `1px solid ${border}` }}
                       >
                         Select All Visible
@@ -885,7 +885,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                       <button
                         type="button"
                         onClick={clearTopics}
-                        className="text-[10px] font-bold px-2.5 py-1 rounded-lg transition-gpu hover:bg-red-500/10 cursor-pointer text-red-400"
+                        className="text-xs font-bold px-2.5 py-1 rounded-lg transition-gpu hover:bg-red-500/10 cursor-pointer text-red-400"
                         style={{ background: surfLow, border: `1px solid ${border}` }}
                       >
                         Reset
@@ -894,14 +894,14 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                   </div>
 
                   {/* Popular Presets Bar */}
-                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-[11px] no-scrollbar">
-                    <span className="text-[10px] font-semibold text-gray-400 shrink-0 mr-1">Presets:</span>
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs no-scrollbar">
+                    <span className="text-xs font-semibold text-gray-400 shrink-0 mr-1">Presets:</span>
                     {POPULAR_PRESETS.map(preset => (
                       <button
                         key={preset.name}
                         type="button"
                         onClick={() => applyPreset(preset)}
-                        className="px-2.5 py-1 rounded-xl text-[10px] font-semibold transition-gpu shrink-0 cursor-pointer hover:border-purple-500/50"
+                        className="px-2.5 py-1 rounded-xl text-xs font-semibold transition-gpu shrink-0 cursor-pointer hover:border-purple-500/50"
                         style={{ background: surfLow, border: `1px solid ${border}`, color: textSec }}
                       >
                         {preset.name}
@@ -945,14 +945,14 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                             key={cat}
                             type="button"
                             onClick={() => setCatalogCategory(cat)}
-                            className="px-2.5 py-1 rounded-xl text-[10px] font-bold transition-gpu shrink-0 cursor-pointer"
+                            className="px-2.5 py-1 rounded-xl text-xs font-bold transition-gpu shrink-0 cursor-pointer"
                             style={isCatActive
                               ? { background: '#7C3AED', color: '#fff' }
                               : { background: surfLow, color: textSec, border: `1px solid ${border}` }
                             }
                           >
                             <span>{cat}</span>
-                            <span className="ml-1 opacity-75 font-mono text-[9px]">({catCount})</span>
+                            <span className="ml-1 opacity-75 font-mono text-xs">({catCount})</span>
                           </button>
                         );
                       })}
@@ -962,9 +962,9 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                   {/* LeetCode-style Active Selection Chips Bar */}
                   {formTopics.length > 0 && (
                     <div className="p-2.5 rounded-2xl border" style={{ background: surfLow, borderColor: border }}>
-                      <div className="flex items-center justify-between text-[10px] font-bold mb-1.5" style={{ color: textSec }}>
+                      <div className="flex items-center justify-between text-xs font-bold mb-1.5" style={{ color: textSec }}>
                         <span>ACTIVE SELECTION POOL ({formTopics.length})</span>
-                        <span className="text-[9px] font-normal" style={{ color: textSec }}>Click chip to unselect</span>
+                        <span className="text-xs font-normal" style={{ color: textSec }}>Click chip to unselect</span>
                       </div>
                       <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto custom-scrollbar">
                         {formTopics.map(topicName => (
@@ -972,7 +972,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                             key={topicName}
                             type="button"
                             onClick={() => toggleTopic(topicName)}
-                            className="px-2 py-0.5 rounded-lg text-[10px] font-semibold transition-gpu cursor-pointer flex items-center gap-1 group"
+                            className="px-2 py-0.5 rounded-lg text-xs font-semibold transition-gpu cursor-pointer flex items-center gap-1 group"
                             style={{
                               background: 'rgba(124, 58, 237, 0.25)',
                               color: '#DDD6FE',
@@ -980,7 +980,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                             }}
                           >
                             <span>{topicName}</span>
-                            <span className="material-symbols-outlined text-[11px] group-hover:text-red-400">close</span>
+                            <span className="material-symbols-outlined text-xs group-hover:text-red-400">close</span>
                           </button>
                         ))}
                       </div>
@@ -1018,11 +1018,11 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                               ) : (
                                 <span className="w-1.5 h-1.5 rounded-full bg-slate-500 shrink-0 group-hover:bg-purple-400 transition-colors" />
                               )}
-                              <span className={`text-[11px] ${isSelected ? 'font-bold text-white' : 'font-medium'}`}>
+                              <span className={`text-xs ${isSelected ? 'font-bold text-white' : 'font-medium'}`}>
                                 {item.name}
                               </span>
                               <span
-                                className="text-[9px] px-1 py-0.2 rounded font-mono ml-0.5"
+                                className="text-xs px-1 py-0.2 rounded font-mono ml-0.5"
                                 style={{
                                   background: isSelected ? 'rgba(124, 58, 237, 0.35)' : 'rgba(255,255,255,0.06)',
                                   color: isSelected ? '#C4B5FD' : textSec,
@@ -1131,7 +1131,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                 <div className="text-center py-8 rounded-2xl" style={{ background: surfLow }}>
                   <span className="material-symbols-outlined text-3xl block mb-2" style={{ color: textSec, opacity: 0.6 }}>group_off</span>
                   <p className="text-xs font-semibold" style={{ color: textPri }}>No friends connected yet</p>
-                  <p className="text-[11px] mt-1" style={{ color: textSec }}>Share room code #{party?.code} directly with your opponent.</p>
+                  <p className="text-xs mt-1" style={{ color: textSec }}>Share room code #{party?.code} directly with your opponent.</p>
                 </div>
               ) : (
                 friends.map(f => {
@@ -1156,7 +1156,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                         </div>
                         <div className="min-w-0">
                           <p className="text-xs font-bold truncate" style={{ color: textPri }}>{f.username}</p>
-                          <p className="text-[10px] truncate" style={{ color: textSec }}>
+                          <p className="text-xs truncate" style={{ color: textSec }}>
                             {f.rating ? `Rating: ${f.rating}` : 'Friend'}
                           </p>
                         </div>

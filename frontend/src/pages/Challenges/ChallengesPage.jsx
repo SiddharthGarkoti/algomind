@@ -53,7 +53,7 @@ const DIFF_COLOR = { easy: '#22C55E', medium: '#F59E0B', hard: '#EF4444' };
 function DiffBadge({ diff }) {
   const c = DIFF_COLOR[diff] ?? '#6366F1';
   return (
-    <span className="text-[9px] font-bold px-2 py-0.5 rounded-full uppercase"
+    <span className="text-xs font-bold px-2 py-0.5 rounded-full uppercase"
       style={{ background: `${c}18`, color: c }}>
       {diff}
     </span>
@@ -96,7 +96,7 @@ function ContestTab({ isDark }) {
             <h3 className="text-lg font-bold" style={{ color: t.textPri }}>Weekly Contest</h3>
             <p className="text-xs" style={{ color: t.textSec }}>Every Sunday · 1.5 hours · 4 problems</p>
           </div>
-          <div className="ml-auto px-3 py-1 rounded-full text-[10px] font-bold"
+          <div className="ml-auto px-3 py-1 rounded-full text-xs font-bold"
             style={{ background: 'rgba(99,102,241,0.12)', color: '#6366F1' }}>
             Coming Soon
           </div>
@@ -119,7 +119,7 @@ function ContestTab({ isDark }) {
             <h3 className="text-lg font-bold" style={{ color: t.textPri }}>Monthly Grand Prix</h3>
             <p className="text-xs" style={{ color: t.textSec }}>Last Sunday of month · 3 hours · 6 problems</p>
           </div>
-          <div className="ml-auto px-3 py-1 rounded-full text-[10px] font-bold"
+          <div className="ml-auto px-3 py-1 rounded-full text-xs font-bold"
             style={{ background: 'rgba(168,85,247,0.12)', color: '#A855F7' }}>
             Coming Soon
           </div>
@@ -180,7 +180,7 @@ function ShuffleFilterModal({ isDark, onClose, onShuffle }) {
             <div className="flex flex-wrap gap-1.5">
               {TOPIC_OPTIONS.map(top => (
                 <button key={top} onClick={() => toggle(setSelTopics, top)}
-                  className="px-2.5 py-1 rounded-lg text-[10px] font-bold transition-gpu"
+                  className="px-2.5 py-1 rounded-lg text-xs font-bold transition-gpu"
                   style={selTopics.includes(top)
                     ? { background: '#6366F1', color: '#fff' }
                     : { background: t.surfLow, color: t.textSec, border: `1px solid ${t.border}` }}>
@@ -291,7 +291,7 @@ function InviteFriendsModal({ isDark, partyCode, onClose, onInvite }) {
                 <button
                   disabled={!!sending || sent.has(f.id)}
                   onClick={() => invite(f.id)}
-                  className="px-3 py-1.5 rounded-xl text-[10px] font-bold disabled:opacity-50 transition-gpu"
+                  className="px-3 py-1.5 rounded-xl text-xs font-bold disabled:opacity-50 transition-gpu"
                   style={{ background: sent.has(f.id) ? 'rgba(34,197,94,0.15)' : '#6366F1', color: sent.has(f.id) ? '#22C55E' : '#fff' }}>
                   {sending === f.id ? '…' : sent.has(f.id) ? '✓ Sent' : 'Invite'}
                 </button>
@@ -392,7 +392,7 @@ function PartyLobby({ party, me, isDark, onStart, onShuffleFilter, onAddQuestion
           <div className="flex-1">
             <div className="flex items-center gap-3 mb-2">
               <span className="text-2xl font-mono font-black tracking-widest" style={{ color: '#6366F1' }}>{party.code}</span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold"
+              <span className="px-2 py-0.5 rounded-full text-xs font-bold"
                 style={{ background: 'rgba(34,197,94,0.12)', color: '#22C55E' }}>WAITING</span>
             </div>
             {renaming ? (
@@ -427,7 +427,7 @@ function PartyLobby({ party, me, isDark, onStart, onShuffleFilter, onAddQuestion
                   {isHost && (
                     <button
                       onClick={() => onUpdateSettings && onUpdateSettings({ duration_minutes: 60 })}
-                      className="px-2 py-0.5 rounded-md text-[10px] bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 ml-1 font-semibold"
+                      className="px-2 py-0.5 rounded-md text-xs bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 ml-1 font-semibold"
                     >
                       Set 60m
                     </button>
@@ -447,7 +447,7 @@ function PartyLobby({ party, me, isDark, onStart, onShuffleFilter, onAddQuestion
                       {isHost && (
                         <button
                           onClick={() => onUpdateSettings && onUpdateSettings({ max_strikes: 3 })}
-                          className="px-2 py-0.5 rounded-md text-[10px] bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 ml-1 font-semibold"
+                          className="px-2 py-0.5 rounded-md text-xs bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 ml-1 font-semibold"
                         >
                           Set 3
                         </button>
@@ -487,7 +487,7 @@ function PartyLobby({ party, me, isDark, onStart, onShuffleFilter, onAddQuestion
                   Start Party
                 </button>
                 {!canStart && (
-                  <span className="text-[10px] text-amber-500 font-semibold flex items-center gap-1">
+                  <span className="text-xs text-amber-500 font-semibold flex items-center gap-1">
                     <span className="material-symbols-outlined text-[12px]">info</span>
                     {cannotStartReason}
                   </span>
@@ -514,7 +514,7 @@ function PartyLobby({ party, me, isDark, onStart, onShuffleFilter, onAddQuestion
                 </div>
                 <span className="text-sm font-semibold flex-1" style={{ color: t.textPri }}>{m.username}</span>
                 {m.is_host && (
-                  <span className="text-[9px] px-2 py-0.5 rounded-full font-bold"
+                  <span className="text-xs px-2 py-0.5 rounded-full font-bold"
                     style={{ background: 'rgba(99,102,241,0.15)', color: '#6366F1' }}>HOST</span>
                 )}
                 {isHost && !m.is_host && (
@@ -538,14 +538,14 @@ function PartyLobby({ party, me, isDark, onStart, onShuffleFilter, onAddQuestion
             {isHost && (
               <div className="flex gap-2">
                 <button onClick={() => setShowShuffle(true)}
-                  className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-[10px] font-bold transition-gpu hover:opacity-90"
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-gpu hover:opacity-90"
                   style={{ background: 'rgba(168,85,247,0.15)', color: '#A855F7' }}>
                   <span className="material-symbols-outlined text-sm">auto_awesome</span>
                   AI Shuffle
                 </button>
                 {party.questions.length < party.max_questions && (
                   <button onClick={() => setAddOpen(v => !v)}
-                    className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-[10px] font-bold transition-gpu hover:opacity-90"
+                    className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-gpu hover:opacity-90"
                     style={{ background: 'rgba(99,102,241,0.15)', color: '#6366F1' }}>
                     <span className="material-symbols-outlined text-sm">add</span>
                     Add
@@ -563,7 +563,7 @@ function PartyLobby({ party, me, isDark, onStart, onShuffleFilter, onAddQuestion
               <div className="flex gap-1 p-1 rounded-xl mb-1" style={{ background: t.surface }}>
                 {[['url', 'By URL'], ['lc_number', 'LeetCode ID / Slug'], ['cf_lookup', 'Codeforces ID']].map(([mode, label]) => (
                   <button key={mode} type="button" onClick={() => setAddMode(mode)}
-                    className="flex-1 py-1 rounded-lg text-[10px] font-bold transition-gpu"
+                    className="flex-1 py-1 rounded-lg text-xs font-bold transition-gpu"
                     style={addMode === mode ? { background: '#6366F1', color: '#fff' } : { color: t.textSec }}>
                     {label}
                   </button>
@@ -583,14 +583,14 @@ function PartyLobby({ party, me, isDark, onStart, onShuffleFilter, onAddQuestion
                       {lcLookupBusy ? '…' : 'Fetch'}
                     </button>
                   </div>
-                  {lcLookupErr && <p className="text-[10px] text-red-400 mt-1">{lcLookupErr}</p>}
+                  {lcLookupErr && <p className="text-xs text-red-400 mt-1">{lcLookupErr}</p>}
                   {addForm.title && addForm.platform === 'leetcode' && (
                     <div className="mt-2 p-2 rounded-xl flex items-center gap-2"
                       style={{ background: 'rgba(99,102,241,0.08)', border: '1px solid rgba(99,102,241,0.2)' }}>
                       <span className="material-symbols-outlined text-sm" style={{ color: '#6366F1' }}>check_circle</span>
                       <div>
                         <p className="text-xs font-bold" style={{ color: t.textPri }}>{addForm.title}</p>
-                        <p className="text-[10px]" style={{ color: t.textSec }}>LeetCode · {addForm.difficulty} · {addForm.slug}</p>
+                        <p className="text-xs" style={{ color: t.textSec }}>LeetCode · {addForm.difficulty} · {addForm.slug}</p>
                       </div>
                     </div>
                   )}
@@ -608,14 +608,14 @@ function PartyLobby({ party, me, isDark, onStart, onShuffleFilter, onAddQuestion
                       {cfLookupBusy ? '…' : 'Fetch CF'}
                     </button>
                   </div>
-                  {cfLookupErr && <p className="text-[10px] text-red-400 mt-1">{cfLookupErr}</p>}
+                  {cfLookupErr && <p className="text-xs text-red-400 mt-1">{cfLookupErr}</p>}
                   {addForm.title && addForm.platform === 'codeforces' && (
                     <div className="mt-2 p-2 rounded-xl flex items-center gap-2"
                       style={{ background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.2)' }}>
                       <span className="material-symbols-outlined text-sm" style={{ color: '#3B82F6' }}>check_circle</span>
                       <div>
                         <p className="text-xs font-bold" style={{ color: t.textPri }}>{addForm.title}</p>
-                        <p className="text-[10px]" style={{ color: t.textSec }}>Codeforces · {addForm.difficulty} · {addForm.slug}</p>
+                        <p className="text-xs" style={{ color: t.textSec }}>Codeforces · {addForm.difficulty} · {addForm.slug}</p>
                       </div>
                     </div>
                   )}
@@ -685,13 +685,13 @@ function PartyLobby({ party, me, isDark, onStart, onShuffleFilter, onAddQuestion
               {party.questions.map((q, i) => (
                 <div key={q.id} className="flex items-center gap-3 p-3 rounded-2xl"
                   style={{ background: t.surfLow }}>
-                  <span className="w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0"
+                  <span className="w-5 h-5 rounded-full text-xs font-bold flex items-center justify-center shrink-0"
                     style={{ background: 'rgba(99,102,241,0.15)', color: '#6366F1' }}>{i + 1}</span>
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-semibold truncate" style={{ color: t.textPri }}>{q.title}</p>
                     <div className="flex items-center gap-2 mt-0.5">
                       <DiffBadge diff={q.difficulty} />
-                      <span className="text-[9px]" style={{ color: t.textSec }}>{q.platform}</span>
+                      <span className="text-xs" style={{ color: t.textSec }}>{q.platform}</span>
                     </div>
                   </div>
                   {isHost && (
@@ -815,12 +815,12 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
                 ROOM #{party.code}
               </span>
               {isRanked && (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md" style={{ background: 'rgba(230,57,70,0.12)', color: '#EF4444' }}>
+                <span className="text-xs font-bold px-2 py-0.5 rounded-md" style={{ background: 'rgba(230,57,70,0.12)', color: '#EF4444' }}>
                   Anti-Cheat Active · Max {maxStrikes} Strikes
                 </span>
               )}
               {isHost && (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
                   Host Administrator
                 </span>
               )}
@@ -940,7 +940,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
                     <button
                       key={tabKey}
                       onClick={() => setFilterTab(tabKey)}
-                      className="px-2.5 py-1 rounded-lg text-[10px] font-bold transition-gpu cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg text-xs font-bold transition-gpu cursor-pointer"
                       style={filterTab === tabKey ? { background: '#6366F1', color: '#fff' } : { color: t.textSec }}
                     >
                       {label}
@@ -983,20 +983,20 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
                           <div className="flex items-center gap-2">
                             <p className="text-sm font-bold truncate" style={{ color: t.textPri }}>{m.username}</p>
                             {isOut ? (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-red-500/10 text-red-400 border border-red-500/20">
+                              <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-red-500/10 text-red-400 border border-red-500/20">
                                 OUT
                               </span>
                             ) : isFinished ? (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                              <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                                 FINISHED
                               </span>
                             ) : (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                              <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
                                 SOLVING
                               </span>
                             )}
                           </div>
-                          <p className="text-[11px] truncate mt-0.5" style={{ color: t.textSec }}>
+                          <p className="text-xs truncate mt-0.5" style={{ color: t.textSec }}>
                             Joined {new Date(m.joined_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                           </p>
                         </div>
@@ -1006,7 +1006,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
                       <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-4 px-2">
                         {/* Currently Working On */}
                         <div className="p-3 rounded-xl" style={{ background: t.surfLow }}>
-                          <span className="text-[10px] font-semibold uppercase tracking-wider block mb-1" style={{ color: t.textSec }}>
+                          <span className="text-xs font-semibold uppercase tracking-wider block mb-1" style={{ color: t.textSec }}>
                             Active Problem
                           </span>
                           <div className="flex items-center gap-1.5">
@@ -1020,7 +1020,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
                         {/* Problems Solved Progress */}
                         <div className="p-3 rounded-xl" style={{ background: t.surfLow }}>
                           <div className="flex items-center justify-between mb-1">
-                            <span className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: t.textSec }}>
+                            <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: t.textSec }}>
                               Solve Progress
                             </span>
                             <span className="text-xs font-bold font-mono" style={{ color: t.textPri }}>
@@ -1044,11 +1044,11 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
                         <div className="flex items-center gap-4 min-w-[280px] justify-between sm:justify-end">
                           {/* Strike Percentage Bar */}
                           <div className="min-w-[130px]">
-                            <div className="flex items-center justify-between text-[11px] mb-1 font-semibold">
+                            <div className="flex items-center justify-between text-xs mb-1 font-semibold">
                               <span style={{ color: (m.strikes || 0) > 0 ? '#EF4444' : t.textSec }}>
                                 {m.strikes || 0} / {maxStrikes} Strikes
                               </span>
-                              <span className="font-mono text-[10px]" style={{ color: strikePct >= 100 ? '#EF4444' : strikePct > 0 ? '#F59E0B' : '#22C55E' }}>
+                              <span className="font-mono text-xs" style={{ color: strikePct >= 100 ? '#EF4444' : strikePct > 0 ? '#F59E0B' : '#22C55E' }}>
                                 {strikePct}%
                               </span>
                             </div>
@@ -1067,7 +1067,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
                           <button
                             type="button"
                             onClick={() => setAuditLogMember(m)}
-                            className="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold transition-gpu hover:opacity-80 flex items-center gap-1 cursor-pointer"
+                            className="px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-gpu hover:opacity-80 flex items-center gap-1 cursor-pointer"
                             style={{ background: t.surfLow, border: `1px solid ${t.border}`, color: t.textPri }}
                             title="View strike violation audit log"
                           >
@@ -1191,7 +1191,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
                             </span>
                             <DiffBadge diff={q.difficulty} />
                             <span
-                              className="text-[10px] font-medium px-2 py-0.5 rounded-md"
+                              className="text-xs font-medium px-2 py-0.5 rounded-md"
                               style={{
                                 background: q.platform === 'leetcode' ? 'rgba(245, 158, 11, 0.1)' : 'rgba(59, 130, 246, 0.1)',
                                 color: q.platform === 'leetcode' ? '#F59E0B' : '#3B82F6',
@@ -1303,7 +1303,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
                                 {m.username}{m.username === me ? ' (you)' : ''}
                               </p>
                               {isOut && (
-                                <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-red-500/10 text-red-400 border border-red-500/20">
+                                <span className="text-xs font-semibold px-2 py-0.5 rounded bg-red-500/10 text-red-400 border border-red-500/20">
                                   OUT
                                 </span>
                               )}
@@ -1329,7 +1329,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
 
                           {isRanked && (m.strikes ?? 0) > 0 && (
                             <span
-                              className="flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md"
+                              className="flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-md"
                               style={{ background: 'rgba(239,68,68,0.1)', color: '#EF4444', border: '1px solid rgba(239,68,68,0.2)' }}
                               title={`${m.strikes} fair-play violations`}
                             >
@@ -1393,7 +1393,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
                     </span>
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-semibold" style={{ color: t.textPri }}>{log.reason}</p>
-                      <p className="text-[10px] mt-0.5 font-mono" style={{ color: t.textSec }}>
+                      <p className="text-xs mt-0.5 font-mono" style={{ color: t.textSec }}>
                         {new Date(log.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                       </p>
                     </div>
@@ -1876,11 +1876,11 @@ function PartyTab({ isDark, isRankedView = false, onActiveMatchChange }) {
                   <p className="text-sm font-bold truncate" style={{ color: m.username === me ? '#6366F1' : t.textPri }}>
                     {m.username}{m.username === me ? ' (you)' : ''}
                   </p>
-                  <p className="text-[10px] mt-0.5" style={{ color: t.textSec }}>
+                  <p className="text-xs mt-0.5" style={{ color: t.textSec }}>
                     {isDisqualified ? `Disqualified (${m.disqualified_reason || 'Strike limit exceeded'})` : `${m.completed_count}/${totalQ} solved${timeTaken ? ` · ${timeTaken}` : ''}`}
                   </p>
                 </div>
-                <span className="text-[10px] font-bold shrink-0 px-2 py-0.5 rounded-full"
+                <span className="text-xs font-bold shrink-0 px-2 py-0.5 rounded-full"
                   style={completed
                     ? { background: 'rgba(34,197,94,0.12)', color: '#22C55E' }
                     : { background: 'rgba(239,68,68,0.1)', color: '#EF4444' }}>
@@ -2151,14 +2151,14 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
           style={{ borderColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)' }}>
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-[11px] font-bold tracking-widest uppercase px-2.5 py-0.5 rounded-full"
+              <span className="text-xs font-bold tracking-widest uppercase px-2.5 py-0.5 rounded-full"
                 style={{
                   background: modalIsRanked ? 'rgba(230,57,70,0.12)' : 'rgba(99,102,241,0.12)',
                   color: accentColor,
                 }}>
                 {modalIsRanked ? 'Ranked Gauntlet' : 'Collaborative Playground'}
               </span>
-              <span className="text-[11px] font-medium" style={{ color: t.textSec }}>
+              <span className="text-xs font-medium" style={{ color: t.textSec }}>
                 100+ Player Capacity
               </span>
             </div>
@@ -2227,7 +2227,7 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
                   }}
                 />
                 {opts.duration_minutes === 0 ? (
-                  <p className="text-[11px] text-amber-500 font-medium mt-1.5 flex items-center gap-1">
+                  <p className="text-xs text-amber-500 font-medium mt-1.5 flex items-center gap-1">
                     <span className="material-symbols-outlined text-[13px]">warning</span>
                     Duration is 0. Match cannot be started until duration is &gt; 0 min.
                   </p>
@@ -2238,7 +2238,7 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
                         key={m}
                         type="button"
                         onClick={() => setOpts(o => ({ ...o, duration_minutes: m }))}
-                        className="px-2.5 py-0.5 rounded-lg text-[11px] font-semibold transition-gpu cursor-pointer"
+                        className="px-2.5 py-0.5 rounded-lg text-xs font-semibold transition-gpu cursor-pointer"
                         style={{
                           background: opts.duration_minutes === m
                             ? (modalIsRanked ? 'rgba(230,57,70,0.15)' : 'rgba(99,102,241,0.15)')
@@ -2270,7 +2270,7 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
                     border: `1px solid ${isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'}`,
                   }}
                 />
-                <p className="text-[11px] mt-1.5" style={{ color: t.textSec }}>
+                <p className="text-xs mt-1.5" style={{ color: t.textSec }}>
                   Directly type any question count (1 to 50)
                 </p>
               </div>
@@ -2286,7 +2286,7 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
                   <label className="text-xs font-bold tracking-wide uppercase" style={{ color: t.textSec }}>
                     Allowed Strikes (Before Disqualification)
                   </label>
-                  <span className="text-[11px] font-bold" style={{ color: opts.max_strikes === 0 ? '#EF4444' : '#818CF8' }}>
+                  <span className="text-xs font-bold" style={{ color: opts.max_strikes === 0 ? '#EF4444' : '#818CF8' }}>
                     {opts.max_strikes} Strikes Allowed
                   </span>
                 </div>
@@ -2308,12 +2308,12 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
                   }}
                 />
                 {opts.max_strikes === 0 ? (
-                  <p className="text-[11px] text-amber-500 font-medium mt-1.5 flex items-center gap-1">
+                  <p className="text-xs text-amber-500 font-medium mt-1.5 flex items-center gap-1">
                     <span className="material-symbols-outlined text-[13px]">warning</span>
                     Strikes is 0. Note: You cannot start the match until strikes are &gt; 0.
                   </p>
                 ) : (
-                  <p className="text-[11px] mt-1.5" style={{ color: t.textSec }}>
+                  <p className="text-xs mt-1.5" style={{ color: t.textSec }}>
                     When a player accumulates this many strikes (tab switches, devtools, unauthorized clicks), they are automatically marked OUT.
                   </p>
                 )}
@@ -2433,7 +2433,7 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
         {/* Footer Actions */}
         <div className="px-8 py-5 border-t flex flex-col sm:flex-row items-center justify-between gap-3"
           style={{ borderColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)', background: isDark ? '#101013' : '#F8FAFC' }}>
-          <p className="text-[11px]" style={{ color: t.textSec }}>
+          <p className="text-xs" style={{ color: t.textSec }}>
             Code can be shared with up to 100+ competitors.
           </p>
           <div className="flex items-center gap-3 w-full sm:w-auto">

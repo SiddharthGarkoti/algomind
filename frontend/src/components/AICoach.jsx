@@ -65,7 +65,7 @@ function AICoach({ isDark }) {
         </div>
         <div>
           <h4 className="text-sm font-semibold tracking-tight" style={{ color: textPri }}>MILO</h4>
-          <p className="text-[11px] font-medium" style={{ color: '#818CF8' }}>
+          <p className="text-xs font-medium" style={{ color: '#818CF8' }}>
             {loading ? 'Evaluating…' : `${specialist} Specialist`}
           </p>
         </div>
@@ -86,13 +86,13 @@ function AICoach({ isDark }) {
           <div className="space-y-3 mb-4 relative z-10">
             {blocks.map(({ label, color, text }) => (
               <div key={label} className="space-y-1">
-                <p className="text-[10px] font-semibold uppercase tracking-wider" style={{ color }}>{label}</p>
+                <p className="text-xs font-semibold uppercase tracking-wider" style={{ color }}>{label}</p>
                 <p className="text-xs leading-relaxed" style={{ color: textPri }}>{text}</p>
               </div>
             ))}
             {direction && (
               <div className="p-3 rounded-xl mt-2" style={{ background: isDark ? 'rgba(99,102,241,0.08)' : 'rgba(99,102,241,0.05)', border: `1px solid ${isDark ? 'rgba(99,102,241,0.2)' : 'rgba(99,102,241,0.12)'}` }}>
-                <p className="text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: '#818CF8' }}>Next Focus</p>
+                <p className="text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: '#818CF8' }}>Next Focus</p>
                 <p className="text-xs leading-snug font-medium" style={{ color: textPri }}>
                   {direction}
                 </p>

@@ -138,25 +138,25 @@ function ArenaPage({ theme, toggleTheme }) {
             <div key={q.id} className="rounded-2xl p-5 flex items-center justify-between transition-gpu hover:scale-[1.005] card-3d"
               style={{ background: surface, border: `1px solid ${border}` }}>
               <div className="flex items-center gap-4">
-                <span className="text-[11px] font-bold w-8 text-center" style={{ color: textSec }}>#{q.number}</span>
+                <span className="text-xs font-bold w-8 text-center" style={{ color: textSec }}>#{q.number}</span>
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="text-sm font-headline font-bold" style={{ color: textPri }}>{q.title}</h3>
                     {solvedSlugs.has(q.slug) && (
-                      <span className="text-[9px] font-bold px-2 py-0.5 rounded-full"
+                      <span className="text-xs font-bold px-2 py-0.5 rounded-full"
                         style={{ background: 'rgba(34,197,94,0.12)', color: '#22C55E' }}>
                         ✓ Solved
                       </span>
                     )}
                   </div>
                   <div className="flex items-center gap-2 mt-1">
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded"
+                    <span className="text-xs font-bold px-2 py-0.5 rounded"
                       style={{ background: `${DIFF_COLORS[q.diff]}18`, color: DIFF_COLORS[q.diff] }}>
                       {q.diff}
                     </span>
-                    <span className="text-[10px]" style={{ color: textSec }}>{q.topic}</span>
-                    <span className="text-[10px] text-gray-500">•</span>
-                    <span className="text-[10px]" style={{ color: textSec }}>{q.companies?.slice(0, 3).join(', ')}</span>
+                    <span className="text-xs" style={{ color: textSec }}>{q.topic}</span>
+                    <span className="text-xs text-gray-500">•</span>
+                    <span className="text-xs" style={{ color: textSec }}>{q.companies?.slice(0, 3).join(', ')}</span>
                   </div>
                 </div>
               </div>

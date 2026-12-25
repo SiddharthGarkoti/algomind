@@ -334,7 +334,7 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
           {opponent && (
             <div className="flex items-center gap-2 px-3 py-1 rounded-xl text-xs"
               style={{ background: panelBg, border: `1px solid ${border}` }}>
-              <div className="w-6 h-6 rounded-lg flex items-center justify-center text-[10px] font-bold text-white shrink-0"
+              <div className="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold text-white shrink-0"
                 style={{ background: 'linear-gradient(135deg, #EC4899, #8B5CF6)' }}>
                 {opponent.avatar ? <img src={opponent.avatar} alt={opponent.username} className="w-full h-full object-cover rounded-lg" /> : opponent.username[0].toUpperCase()}
               </div>
@@ -342,15 +342,15 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
                 {opponent.username}
               </span>
               {opponent.finished_at ? (
-                <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded">
+                <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded">
                   Finished
                 </span>
               ) : opponent.gave_up ? (
-                <span className="text-[10px] font-bold text-red-400 bg-red-500/10 px-1.5 py-0.5 rounded">
+                <span className="text-xs font-bold text-red-400 bg-red-500/10 px-1.5 py-0.5 rounded">
                   Gave Up
                 </span>
               ) : (
-                <span className="flex items-center gap-1 text-[10px]" style={{ color: textSec }}>
+                <span className="flex items-center gap-1 text-xs" style={{ color: textSec }}>
                   <span className="w-1.5 h-1.5 rounded-full animate-pulse bg-emerald-400" />
                   Coding
                 </span>
@@ -432,7 +432,7 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
               <span className="text-base font-bold" style={{ color: textPri }}>
                 {question.title || 'Versus Challenge'}
               </span>
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md"
+              <span className="text-xs font-semibold px-2 py-0.5 rounded-md"
                 style={{
                   background: question.diff === 'Hard' ? 'rgba(239, 68, 68, 0.1)' : question.diff === 'Medium' ? 'rgba(245, 158, 11, 0.1)' : 'rgba(34, 197, 94, 0.1)',
                   color: question.diff === 'Hard' ? '#EF4444' : question.diff === 'Medium' ? '#F59E0B' : '#22C55E',
@@ -457,12 +457,12 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
               <div className="space-y-2">
                 <h4 className="font-semibold" style={{ color: textSec }}>Examples</h4>
                 {question.examples.map((ex, idx) => (
-                  <div key={idx} className="p-3 rounded-xl space-y-1 font-mono text-[11px]"
+                  <div key={idx} className="p-3 rounded-xl space-y-1 font-mono text-xs"
                     style={{ background: bg, border: `1px solid ${border}` }}>
                     <div><span style={{ color: textSec }}>Input: </span>{ex.input}</div>
                     <div><span style={{ color: textSec }}>Output: </span>{ex.output}</div>
                     {ex.explanation && (
-                      <div className="font-sans text-[11px]" style={{ color: textSec }}>
+                      <div className="font-sans text-xs" style={{ color: textSec }}>
                         <span className="font-medium">Note: </span>{ex.explanation}
                       </div>
                     )}
@@ -475,7 +475,7 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
             {question.constraints && question.constraints.length > 0 && (
               <div>
                 <h4 className="font-semibold mb-1" style={{ color: textSec }}>Constraints</h4>
-                <ul className="list-disc list-inside space-y-1 font-mono text-[11px]" style={{ color: textSec }}>
+                <ul className="list-disc list-inside space-y-1 font-mono text-xs" style={{ color: textSec }}>
                   {question.constraints.map((c, i) => (
                     <li key={i}>{c}</li>
                   ))}
@@ -490,7 +490,7 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
                   <span className="material-symbols-outlined text-sm">lightbulb</span>
                   Hints (Unlocks with Match Time)
                 </h4>
-                <span className="text-[10px]" style={{ color: textSec }}>
+                <span className="text-xs" style={{ color: textSec }}>
                   Each hint adds +3:00 time penalty
                 </span>
               </div>
@@ -506,12 +506,12 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
                     <div key={hIdx} className="p-3 rounded-xl border transition-gpu"
                       style={{ background: bg, borderColor: border }}>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-[11px]" style={{ color: textPri }}>
+                        <span className="font-semibold text-xs" style={{ color: textPri }}>
                           Hint {hIdx + 1}
                         </span>
 
                         {isRevealed ? (
-                          <span className="text-[10px] text-amber-400 font-semibold flex items-center gap-1">
+                          <span className="text-xs text-amber-400 font-semibold flex items-center gap-1">
                             <span className="material-symbols-outlined text-xs">check</span>
                             Revealed (+3m foul penalty)
                           </span>
@@ -519,19 +519,19 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
                           <button
                             type="button"
                             onClick={() => handleUnlockHint(hIdx)}
-                            className="px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-indigo-500 text-white hover:opacity-90 cursor-pointer"
+                            className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-500 text-white hover:opacity-90 cursor-pointer"
                           >
                             Unlock (+3:00 Penalty)
                           </button>
                         ) : (
-                          <span className="text-[10px] font-mono" style={{ color: textSec }}>
+                          <span className="text-xs font-mono" style={{ color: textSec }}>
                             Unlocks in {formatTime(secondsRemaining)}
                           </span>
                         )}
                       </div>
 
                       {isRevealed && (
-                        <p className="mt-2 text-[11px] leading-relaxed" style={{ color: textSec }}>
+                        <p className="mt-2 text-xs leading-relaxed" style={{ color: textSec }}>
                           {hintText}
                         </p>
                       )}
@@ -666,7 +666,7 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
                       </button>
                     ))}
                   </div>
-                  <div className="p-2.5 rounded-xl space-y-1 text-[11px]"
+                  <div className="p-2.5 rounded-xl space-y-1 text-xs"
                     style={{ background: bg, border: `1px solid ${border}` }}>
                     <div><span style={{ color: textSec }}>Input: </span>{testCases[activeCaseIdx]?.inputValue}</div>
                     <div><span style={{ color: textSec }}>Expected Output: </span>{testCases[activeCaseIdx]?.expectedOutput}</div>
@@ -690,18 +690,18 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
                           style={{ color: runResult.status === 'Passed' ? '#22C55E' : '#EF4444' }}>
                           {runResult.status}
                         </span>
-                        <div className="flex items-center gap-3 text-[10px]" style={{ color: textSec }}>
+                        <div className="flex items-center gap-3 text-xs" style={{ color: textSec }}>
                           <span>Runtime: {runResult.runtime}</span>
                           <span>Memory: {runResult.memory}</span>
                         </div>
                       </div>
 
                       {runResult.error ? (
-                        <div className="p-2.5 rounded-xl bg-red-500/10 text-red-400 text-[11px] whitespace-pre-wrap">
+                        <div className="p-2.5 rounded-xl bg-red-500/10 text-red-400 text-xs whitespace-pre-wrap">
                           {runResult.error}
                         </div>
                       ) : (
-                        <div className="p-2.5 rounded-xl space-y-1 text-[11px]"
+                        <div className="p-2.5 rounded-xl space-y-1 text-xs"
                           style={{ background: bg, border: `1px solid ${border}` }}>
                           <div><span style={{ color: textSec }}>Output: </span>{runResult.output}</div>
                           <div><span style={{ color: textSec }}>Expected: </span>{runResult.expected}</div>

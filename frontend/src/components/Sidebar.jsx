@@ -73,7 +73,7 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
       <div className="icon-container">
         <span className="material-symbols-outlined !text-[20px]">{icon}</span>
       </div>
-      <div className="text-[13px] font-medium sidebar-content-text">{label}</div>
+      <div className="text-sm font-medium sidebar-content-text">{label}</div>
     </NavLink>
   );
 
@@ -86,16 +86,17 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => { setIsHovered(false); if (!isPinned) { setIsPracticeOpen(false); } }}
     >
-      {/* Brand */}
+      {/* Brand & Gemini-style Sidebar Toggle */}
       <div className="flex items-center h-16 shrink-0 overflow-hidden" style={{ borderBottom: `1px solid ${borderCol}` }}>
         <div className="w-[72px] h-16 flex items-center justify-center shrink-0">
           <button
-            className="w-11 h-11 flex items-center justify-center rounded-xl transition-colors hover:bg-white/5"
-            style={{ color: textMuted }}
+            className="w-10 h-10 flex items-center justify-center rounded-full transition-colors hover:bg-white/10 active:scale-95"
+            style={{ color: isPinned ? (isDark ? '#E3E2E5' : '#0F172A') : textMuted, backgroundColor: isPinned ? (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)') : 'transparent' }}
             onClick={e => { e.stopPropagation(); setIsPinned(p => !p); }}
-            title={isPinned ? 'Unpin Sidebar' : 'Pin Sidebar'}
+            title={isPinned ? 'Collapse sidebar' : 'Keep sidebar open'}
+            aria-label={isPinned ? 'Collapse sidebar' : 'Keep sidebar open'}
           >
-            <span className="material-symbols-outlined !text-[20px]">{isPinned ? 'push_pin' : 'menu'}</span>
+            <span className="material-symbols-outlined !text-[22px]">{isPinned ? 'menu_open' : 'menu'}</span>
           </button>
         </div>
         <div className="flex items-center gap-2.5 sidebar-content-text">
@@ -123,7 +124,7 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
               onClick={e => { e.stopPropagation(); if (isExpanded) setIsPracticeOpen(p => !p); }}
             >
               <div className="icon-container"><span className="material-symbols-outlined !text-[20px]">code</span></div>
-              <div className="text-[13px] font-medium flex-grow text-left sidebar-content-text">Practice</div>
+              <div className="text-sm font-medium flex-grow text-left sidebar-content-text">Practice</div>
               <div className="sidebar-content-text pr-3">
                 <span className={`material-symbols-outlined text-sm transition-transform duration-200${isPracticeOpen ? ' rotate-180' : ''}`}>expand_more</span>
               </div>
@@ -132,7 +133,7 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
               <div className="py-1 space-y-1">
                 {PRACTICE_ITEMS.map(({ path, icon, label }) => (
                   <NavLink key={path} to={path}
-                    className="flex items-center h-9 pl-[64px] pr-4 text-[13px] transition-colors gap-2.5 rounded-lg mx-2"
+                    className="flex items-center h-9 pl-[64px] pr-4 text-sm transition-colors gap-2.5 rounded-lg mx-2"
                     style={({ isActive }) => ({
                       color: isActive ? (isDark ? '#FFFFFF' : '#4F46E5') : textMuted,
                       backgroundColor: isActive ? 'rgba(99,102,241,0.1)' : 'transparent',
@@ -180,7 +181,7 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
             </div>
             <div className="sidebar-content-text">
               <p className="text-xs font-bold leading-none" style={{ color: '#6366F1' }}>Sign In</p>
-              <p className="text-[9px] mt-0.5 leading-none" style={{ color: textMuted }}>Save your progress</p>
+              <p className="text-xs mt-0.5 leading-none" style={{ color: textMuted }}>Save your progress</p>
             </div>
           </button>
           {/* Guest identity row */}
@@ -197,7 +198,7 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
             </div>
             <div className="sidebar-content-text flex-grow truncate text-left">
               <p className="text-xs font-bold truncate" style={{ color: textMuted }}>Guest</p>
-              <p className="text-[9px]" style={{ color: textMuted }}>Not signed in</p>
+              <p className="text-xs" style={{ color: textMuted }}>Not signed in</p>
             </div>
           </button>
         </div>
@@ -234,12 +235,12 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
                       <p className="text-xs font-bold leading-tight truncate" style={{ color: textPri }}>
                         Pro Active
                       </p>
-                      <p className="text-[10px] leading-tight mt-0.5 truncate" style={{ color: textMuted }}>
+                      <p className="text-xs leading-tight mt-0.5 truncate" style={{ color: textMuted }}>
                         All features unlocked
                       </p>
                     </div>
                   </div>
-                  <span className="text-[10px] font-semibold flex items-center shrink-0 ml-1" style={{ color: '#A78BFA' }}>
+                  <span className="text-xs font-semibold flex items-center shrink-0 ml-1" style={{ color: '#A78BFA' }}>
                     Manage <span className="material-symbols-outlined text-xs ml-0.5">chevron_right</span>
                   </span>
                 </div>
@@ -262,12 +263,12 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
                       <p className="text-xs font-bold leading-tight truncate" style={{ color: textPri }}>
                         Plus Active
                       </p>
-                      <p className="text-[10px] leading-tight mt-0.5 truncate" style={{ color: textMuted }}>
+                      <p className="text-xs leading-tight mt-0.5 truncate" style={{ color: textMuted }}>
                         Upgrade to Pro
                       </p>
                     </div>
                   </div>
-                  <span className="text-[10px] font-semibold flex items-center shrink-0 ml-1" style={{ color: '#6366F1' }}>
+                  <span className="text-xs font-semibold flex items-center shrink-0 ml-1" style={{ color: '#6366F1' }}>
                     Upgrade <span className="material-symbols-outlined text-xs ml-0.5">chevron_right</span>
                   </span>
                 </div>
@@ -290,12 +291,12 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
                       <p className="text-xs font-bold leading-tight truncate" style={{ color: textPri }}>
                         Upgrade Plan
                       </p>
-                      <p className="text-[10px] leading-tight mt-0.5 truncate" style={{ color: textMuted }}>
+                      <p className="text-xs leading-tight mt-0.5 truncate" style={{ color: textMuted }}>
                         Unlock all features
                       </p>
                     </div>
                   </div>
-                  <span className="text-[10px] font-semibold flex items-center shrink-0 ml-1" style={{ color: '#6366F1' }}>
+                  <span className="text-xs font-semibold flex items-center shrink-0 ml-1" style={{ color: '#6366F1' }}>
                     View <span className="material-symbols-outlined text-xs ml-0.5">chevron_right</span>
                   </span>
                 </div>
@@ -340,7 +341,7 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
                   {avatarUrl && !avatarFailed ? (
                     <img src={avatarUrl} alt={user?.username || 'avatar'} className="w-full h-full object-cover" onError={() => setAvatarFailed(true)} />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-[11px] font-bold text-white bg-eased-violet">
+                    <div className="w-full h-full flex items-center justify-center text-xs font-bold text-white bg-eased-violet">
                       {getInitials(user)}
                     </div>
                   )}
@@ -351,7 +352,7 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
                 {user?.username ?? '...'}
               </p>
               <div className="flex items-center gap-1.5 mt-0.5">
-                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded uppercase leading-none"
+                <span className="text-xs font-bold px-1.5 py-0.5 rounded uppercase leading-none"
                   style={user?.plan_tier === 'pro' 
                     ? { background: 'rgba(167, 139, 250, 0.15)', color: '#A78BFA' } 
                     : { background: 'rgba(99,102,241,0.15)', color: '#6366F1' }}>
@@ -359,7 +360,7 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
                 </span>
                 {user?.plan_tier !== 'pro' && (
                 <button
-                  className="text-[9px] font-bold flex items-center gap-1 hover:opacity-70 leading-none"
+                  className="text-xs font-bold flex items-center gap-1 hover:opacity-70 leading-none"
                   style={{ color: '#F59E0B' }}
                   onClick={e => { e.stopPropagation(); navigate('/plans'); }}>
                   <span className="material-symbols-outlined text-[12px]">bolt</span> Upgrade

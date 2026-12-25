@@ -128,7 +128,7 @@ function FriendsPage({ theme, toggleTheme }) {
               style={tab === t.id ? { background: '#6366F1', color: '#fff' } : { color: textSec }}>
               {t.label}
               {t.id === 'requests' && requests.length > 0 && tab !== 'requests' && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[9px] flex items-center justify-center font-bold">
+                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-xs flex items-center justify-center font-bold">
                   {requests.length}
                 </span>
               )}
@@ -178,7 +178,7 @@ function FriendsPage({ theme, toggleTheme }) {
                 <>
                   <div className="grid grid-cols-[40px_1fr_90px] gap-4 px-4 pb-1">
                     {['Rank','Name','Rating'].map(h => (
-                      <span key={h} className="text-[10px] font-bold uppercase tracking-widest" style={{ color: textSec }}>{h}</span>
+                      <span key={h} className="text-xs font-bold uppercase tracking-widest" style={{ color: textSec }}>{h}</span>
                     ))}
                   </div>
                   {entries.map(entry => (
@@ -196,7 +196,7 @@ function FriendsPage({ theme, toggleTheme }) {
                         <div className="flex items-center gap-3">
                           {entry.avatar
                             ? <img src={entry.avatar} className="w-8 h-8 rounded-full object-cover shrink-0" alt="" />
-                            : <div className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-extrabold text-white shrink-0"
+                            : <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-extrabold text-white shrink-0"
                                 style={{ background: colourFor(entry.id) }}>{initials(entry.username)}</div>
                           }
                           <div>
@@ -205,10 +205,10 @@ function FriendsPage({ theme, toggleTheme }) {
                               {entry.is_admin && entry.username === 'Siddharth' && (
                                 <span className="material-symbols-outlined text-[12px]" style={{ color: '#F59E0B', fontVariationSettings: "'FILL' 1" }} title="Developer / Owner">verified</span>
                               )}
-                              {entry.is_self && <span className="text-[9px] px-1.5 py-0.5 rounded" style={{ background:'rgba(99,102,241,0.15)',color:'#6366F1' }}>You</span>}
+                              {entry.is_self && <span className="text-xs px-1.5 py-0.5 rounded" style={{ background:'rgba(99,102,241,0.15)',color:'#6366F1' }}>You</span>}
                             </p>
-                            <p className="text-[9px] flex items-center gap-0.5" style={{ color: textSec }}>
-                              <span className="material-symbols-outlined text-[11px]" style={{ color: '#F59E0B' }}>local_fire_department</span>
+                            <p className="text-xs flex items-center gap-0.5" style={{ color: textSec }}>
+                              <span className="material-symbols-outlined text-xs" style={{ color: '#F59E0B' }}>local_fire_department</span>
                               <span>{entry.streak}d streak</span>
                             </p>
                           </div>
@@ -283,7 +283,7 @@ function FriendsPage({ theme, toggleTheme }) {
                       >
                         {friend?.username}
                       </button>
-                      <p className="text-[10px]" style={{ color: textSec }}>
+                      <p className="text-xs" style={{ color: textSec }}>
                         {isOnline
                           ? <span style={{ color: '#22C55E' }}>● Online</span>
                           : `Rating ${friend?.rating} · ${friend?.streak}d streak`
@@ -293,20 +293,20 @@ function FriendsPage({ theme, toggleTheme }) {
                   </div>
                   <div className="flex gap-2">
                     <button
-                      className="px-3 py-1.5 rounded-lg text-[10px] font-bold transition-gpu hover:opacity-80"
+                      className="px-3 py-1.5 rounded-lg text-xs font-bold transition-gpu hover:opacity-80"
                       style={{ background: surfLow, color: '#6366F1', border: `1px solid rgba(99,102,241,0.3)` }}
                       onClick={() => navigate(`/profile/${friend?.username}`)}>
                       <span className="material-symbols-outlined text-sm align-middle mr-1">person</span>Profile
                     </button>
                     <button
-                      className="px-3 py-1.5 rounded-lg text-[10px] font-bold transition-gpu hover:opacity-80"
+                      className="px-3 py-1.5 rounded-lg text-xs font-bold transition-gpu hover:opacity-80"
                       style={{ background: surfLow, color: textSec, border: `1px solid ${border}` }}
                       onClick={() => openChat(friend)}>
                       <span className="material-symbols-outlined text-sm align-middle mr-1">chat</span>Chat
                     </button>
                     <button
                       disabled={actionId === friend?.id}
-                      className="px-3 py-1.5 rounded-lg text-[10px] font-bold transition-gpu hover:opacity-90 disabled:opacity-50"
+                      className="px-3 py-1.5 rounded-lg text-xs font-bold transition-gpu hover:opacity-90 disabled:opacity-50"
                       style={{ background: 'rgba(239,68,68,0.08)', color: '#EF4444', border: '1px solid rgba(239,68,68,0.2)' }}
                       onClick={() => removeFriend(friend?.id)}>
                       Remove
@@ -334,16 +334,16 @@ function FriendsPage({ theme, toggleTheme }) {
                     }
                     <div>
                       <p className="text-sm font-bold" style={{ color: textPri }}>{r.sender_info?.username}</p>
-                      <p className="text-[10px]" style={{ color: textSec }}>Lv {r.sender_info?.level} · Rating {r.sender_info?.rating}</p>
+                      <p className="text-xs" style={{ color: textSec }}>Lv {r.sender_info?.level} · Rating {r.sender_info?.rating}</p>
                     </div>
                   </div>
                   <div className="flex gap-2">
                     <button disabled={actionId === r.id}
-                      className="px-4 py-1.5 rounded-lg text-[10px] font-bold hover:opacity-90 active:scale-95 disabled:opacity-50"
+                      className="px-4 py-1.5 rounded-lg text-xs font-bold hover:opacity-90 active:scale-95 disabled:opacity-50"
                       style={{ background: '#6366F1', color: '#fff' }}
                       onClick={() => acceptRequest(r.id)}>Accept</button>
                     <button disabled={actionId === r.id}
-                      className="px-4 py-1.5 rounded-lg text-[10px] font-bold hover:opacity-80 disabled:opacity-50"
+                      className="px-4 py-1.5 rounded-lg text-xs font-bold hover:opacity-80 disabled:opacity-50"
                       style={{ background: surfLow, color: textSec, border: `1px solid ${border}` }}
                       onClick={() => declineRequest(r.id)}>Decline</button>
                   </div>
@@ -378,18 +378,18 @@ function FriendsPage({ theme, toggleTheme }) {
                     <div className="flex items-center gap-3">
                       {u.avatar
                         ? <img src={u.avatar} className="w-9 h-9 rounded-full object-cover" alt="" />
-                        : <div className="w-9 h-9 rounded-full flex items-center justify-center font-bold text-white text-[11px]"
+                        : <div className="w-9 h-9 rounded-full flex items-center justify-center font-bold text-white text-xs"
                             style={{ background: colourFor(u.id) }}>{initials(u.username)}</div>
                       }
                       <div>
                         <p className="text-sm font-bold" style={{ color: textPri }}>{u.username}</p>
-                        <p className="text-[10px]" style={{ color: textSec }}>Lv {u.level} · Rating {u.rating}</p>
+                        <p className="text-xs" style={{ color: textSec }}>Lv {u.level} · Rating {u.rating}</p>
                       </div>
                     </div>
                     <button
                       disabled={actionId === u.id}
                       onClick={() => sendRequest(u.id)}
-                      className="px-4 py-1.5 rounded-xl text-[10px] font-bold disabled:opacity-50 transition-gpu hover:opacity-90"
+                      className="px-4 py-1.5 rounded-xl text-xs font-bold disabled:opacity-50 transition-gpu hover:opacity-90"
                       style={{ background: '#6366F1', color: '#fff' }}>
                       {actionId === u.id ? 'Sending…' : '+ Add Friend'}
                     </button>

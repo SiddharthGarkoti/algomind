@@ -139,7 +139,7 @@ function AnalyzeCard({ lcUsername, cfUsername, lcError, cfError, generalError, l
 
         {/* Footer note */}
         <div className="mt-8 p-4 rounded-xl bg-gray-100/50 dark:bg-surface-container-lowest/50 border border-gray-200 dark:border-outline-variant/5">
-          <p className="text-[11px] text-gray-600 dark:text-gray-400 leading-relaxed text-center">
+          <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed text-center">
             We analyze your solved problems to identify gaps and build your daily plan.
           </p>
         </div>

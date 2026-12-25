@@ -429,7 +429,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                   </div>
 
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full"
+                    <span className="text-xs font-bold px-2.5 py-0.5 rounded-full"
                       style={{
                         background: question.diff === 'Easy' ? 'rgba(34,197,94,0.12)' : question.diff === 'Medium' ? 'rgba(245,158,11,0.12)' : 'rgba(239,68,68,0.12)',
                         color: question.diff === 'Easy' ? '#22C55E' : question.diff === 'Medium' ? '#F59E0B' : '#EF4444'
@@ -439,7 +439,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
 
                     <button
                       onClick={() => setShowHintModal(!showHintModal)}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border transition-gpu hover:opacity-80"
+                      className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full border transition-gpu hover:opacity-80"
                       style={{ background: isDark ? 'rgba(255,255,255,0.04)' : '#F1F5F9', borderColor: border, color: textSec }}
                     >
                       <span className="material-symbols-outlined text-xs" style={{ color: '#F59E0B' }}>lightbulb</span>
@@ -448,7 +448,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
 
                     <button
                       onClick={() => setShowCompanyModal(!showCompanyModal)}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border transition-gpu hover:opacity-80"
+                      className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full border transition-gpu hover:opacity-80"
                       style={{ background: isDark ? 'rgba(255,255,255,0.04)' : '#F1F5F9', borderColor: border, color: textSec }}
                     >
                       <span className="material-symbols-outlined text-xs" style={{ color: '#818CF8' }}>business_center</span>
@@ -570,7 +570,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                             style={{ background: btnBg, borderColor: btnBorder, color: btnColor }}
                           >
                             <div className="flex items-center gap-2">
-                              <span className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center text-[9px] ${
+                              <span className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center text-xs ${
                                 isSelected ? 'border-indigo-500 bg-indigo-500 text-white' : ''
                               }`} style={{ borderColor: border }}>
                                 {isSelected ? '✓' : ''}
@@ -644,7 +644,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                       style={{ background: codeSurface, borderColor: border }}>
                       <div>
                         <span className="text-xs font-bold text-emerald-500">{sub.status}</span>
-                        <p className="text-[11px] mt-0.5" style={{ color: textSec }}>{sub.lang} · {sub.time}</p>
+                        <p className="text-xs mt-0.5" style={{ color: textSec }}>{sub.lang} · {sub.time}</p>
                       </div>
                       <div className="text-right text-xs font-mono" style={{ color: textSec }}>
                         <p>{sub.runtime}</p>
@@ -663,7 +663,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                 <div className="p-4 rounded-xl border space-y-2" style={{ background: codeSurface, borderColor: border }}>
                   <div className="flex justify-between items-center">
                     <h3 className="text-xs font-bold" style={{ color: textPri }}>Clean 1-Pass Invariant (0ms)</h3>
-                    <span className="text-[10px] px-2 py-0.5 rounded font-mono bg-indigo-500/10 text-indigo-400">C++</span>
+                    <span className="text-xs px-2 py-0.5 rounded font-mono bg-indigo-500/10 text-indigo-400">C++</span>
                   </div>
                   <p className="text-xs" style={{ color: textSec }}>Votes: 1.4k · By @algoking</p>
                 </div>
@@ -699,7 +699,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                         setTabs(t => t.filter(x => x !== tab));
                         setActiveTab(tabs[0]);
                       }}
-                      className="hover:opacity-75 text-[10px]"
+                      className="hover:opacity-75 text-xs"
                     >
                       ✕
                     </span>
@@ -796,7 +796,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                 <div className="flex items-center gap-1.5 text-xs font-bold" style={{ color: textPri }}>
                   <span className="material-symbols-outlined text-sm">terminal</span>
                   <span>Test Case</span>
-                  <span className="text-[10px] font-normal" style={{ color: textSec }}>&gt; Sample</span>
+                  <span className="text-xs font-normal" style={{ color: textSec }}>&gt; Sample</span>
                 </div>
 
                 {!isTestCollapsed && (
@@ -852,7 +852,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                       }`}>
                         {testResult.status}
                       </span>
-                      <span className="text-[11px]" style={{ color: textSec }}>
+                      <span className="text-xs" style={{ color: textSec }}>
                         Runtime: {testResult.runtime} · Memory: {testResult.memory}
                       </span>
                     </div>
@@ -871,9 +871,9 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                   </div>
                 ) : (
                   <div>
-                    <p className="text-[11px] mb-1 font-sans" style={{ color: textSec }}>Input:</p>
+                    <p className="text-xs mb-1 font-sans" style={{ color: textSec }}>Input:</p>
                     <div className="p-3 rounded-xl border" style={{ background: codeSurface, borderColor: border }}>
-                      <p className="text-[11px] font-sans font-semibold mb-1" style={{ color: textSec }}>{currentCase?.paramName || 'nums'}</p>
+                      <p className="text-xs font-sans font-semibold mb-1" style={{ color: textSec }}>{currentCase?.paramName || 'nums'}</p>
                       <input
                         type="text"
                         value={currentCase?.inputValue || ''}
@@ -891,7 +891,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
             )}
 
             {/* Bottom Footer Tool Strip */}
-            <div className="h-8 px-3 border-t flex items-center justify-between text-[11px] shrink-0"
+            <div className="h-8 px-3 border-t flex items-center justify-between text-xs shrink-0"
               style={{ background: panelBg, borderColor: border }}>
               <div className="flex items-center gap-2">
                 <button
@@ -938,7 +938,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                 <img src="/milo.png" alt="MILO" className="w-8 h-8 rounded-xl object-cover ring-2 ring-indigo-500/30" />
                 <div>
                   <h3 className="text-sm font-bold font-headline" style={{ color: textPri }}>MILO</h3>
-                  <p className="text-[10px] font-medium" style={{ color: '#818CF8' }}>Socratic DSA Mentor</p>
+                  <p className="text-xs font-medium" style={{ color: '#818CF8' }}>Socratic DSA Mentor</p>
                 </div>
               </div>
 
@@ -973,7 +973,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                 <button
                   key={prompt}
                   onClick={() => handleSendMilo(prompt)}
-                  className="text-[11px] font-medium whitespace-nowrap px-2.5 py-1 rounded-full border transition-gpu hover:border-indigo-400"
+                  className="text-xs font-medium whitespace-nowrap px-2.5 py-1 rounded-full border transition-gpu hover:border-indigo-400"
                   style={{ background: isDark ? 'rgba(255,255,255,0.03)' : '#F1F5F9', borderColor: border, color: textPri }}
                 >
                   {prompt}

@@ -63,7 +63,7 @@ function ResourcesPage({ theme, toggleTheme }) {
                     <div className="flex-grow h-1 rounded-full" style={{ background: `${color}20` }}>
                       <div className="h-full rounded-full w-full" style={{ background: `${color}40` }} />
                     </div>
-                    <span className="text-[10px] font-bold px-3 py-1 rounded-full"
+                    <span className="text-xs font-bold px-3 py-1 rounded-full"
                       style={{ background: `${color}15`, color }}>
                       Coming Soon
                     </span>

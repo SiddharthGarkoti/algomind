@@ -49,7 +49,7 @@ function PlanCustomizer({
                 className="p-4 pl-6 rounded-xl flex flex-col gap-2 relative hover:scale-[1.02] transition-transform"
                 style={{ background: surfaceHigh, border: `1px solid ${border}` }}>
                 <div className="weak-accent" />
-                <span className="text-[10px] font-bold uppercase tracking-tighter" style={{ color: '#6366F1' }}>{priority}</span>
+                <span className="text-xs font-bold uppercase tracking-tighter" style={{ color: '#6366F1' }}>{priority}</span>
                 <p className="font-headline font-bold text-sm" style={{ color: textPri }}>{label}</p>
               </div>
             ))}
@@ -77,9 +77,9 @@ function PlanCustomizer({
                 <p className="text-xs font-bold mb-1" style={{ color: '#6366F1' }}>MILO</p>
                 <p className="text-[12px] leading-relaxed" style={{ color: textSec }}>{aiPlan.message}</p>
                 {aiPlan.daily_goal && (
-                  <p className="mt-2 text-[11px] font-bold" style={{ color: textPri }}>
+                  <p className="mt-2 text-xs font-bold" style={{ color: textPri }}>
                     Daily goal: <span style={{ color: '#6366F1' }}>{aiPlan.daily_goal} problems/day</span>
-                    {aiPlan.theory_focus && <span className="font-normal text-[10px] ml-2" style={{ color: textSec }}>· {aiPlan.theory_focus}</span>}
+                    {aiPlan.theory_focus && <span className="font-normal text-xs ml-2" style={{ color: textSec }}>· {aiPlan.theory_focus}</span>}
                   </p>
                 )}
               </div>
@@ -122,7 +122,7 @@ function PlanCustomizer({
                   className="px-4 py-2 rounded-xl text-xs font-semibold transition-gpu active:scale-95 flex items-center gap-1.5"
                   style={{ background: 'rgba(99,102,241,0.12)', border: '1px solid rgba(99,102,241,0.35)', color: '#6366F1' }}>
                   {topic}
-                  <span className="material-symbols-outlined text-[11px] opacity-60">close</span>
+                  <span className="material-symbols-outlined text-xs opacity-60">close</span>
                 </button>
               ))}
               <button onClick={onOpenModal}
@@ -137,7 +137,7 @@ function PlanCustomizer({
               </button>
             </div>
           )}
-          <p className="text-[10px]" style={{ color: textSec }}>Click a topic to remove · Click More to add</p>
+          <p className="text-xs" style={{ color: textSec }}>Click a topic to remove · Click More to add</p>
         </div>
       </div>
 
@@ -159,10 +159,10 @@ function PlanCustomizer({
 
       {/* AI Mentor link */}
       <div className="flex items-center justify-center gap-2">
-        <span className="text-[11px]" style={{ color: textSec }}>Not sure about a topic?</span>
+        <span className="text-xs" style={{ color: textSec }}>Not sure about a topic?</span>
         <button
           onClick={() => navigate('/chatbot')}
-          className="inline-flex items-center gap-1.5 text-[11px] font-bold hover:opacity-75 transition-opacity"
+          className="inline-flex items-center gap-1.5 text-xs font-bold hover:opacity-75 transition-opacity"
           style={{ color: '#6366F1' }}>
           <span className="material-symbols-outlined" style={{ fontSize: '13px', fontVariationSettings: "'FILL' 1" }}>auto_awesome</span>
           Ask MILO

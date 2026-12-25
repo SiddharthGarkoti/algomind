@@ -173,7 +173,7 @@ function CommunityPage({ theme, toggleTheme }) {
               {['update', 'tip', 'note'].map(t => (
                 <button key={t} type="button"
                   onClick={() => setNewPost(p => ({ ...p, post_type: t }))}
-                  className="px-3 py-1.5 rounded-lg text-[11px] font-bold transition-gpu"
+                  className="px-3 py-1.5 rounded-lg text-xs font-bold transition-gpu"
                   style={newPost.post_type === t
                     ? { background: TYPE_COLORS[t], color: '#fff' }
                     : { background: surfLow, color: textSec, border: `1px solid ${border}` }}>
@@ -277,13 +277,13 @@ function CommunityPage({ theme, toggleTheme }) {
                         <p className="text-sm font-bold" style={{ color: textPri }}>{author?.username ?? 'Community Member'}</p>
                         {(authorIsAdmin || author?.is_staff) && (
                           author?.username === 'Siddharth' ? (
-                            <span className="text-[9px] font-bold px-2 py-0.5 rounded-md flex items-center gap-1 shadow-md border"
+                            <span className="text-xs font-bold px-2 py-0.5 rounded-md flex items-center gap-1 shadow-md border"
                               style={{ background: 'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)', color: '#FFF', borderColor: '#B45309' }}>
-                              <span className="material-symbols-outlined text-[10px]" style={{ fontVariationSettings: "'FILL' 1" }}>verified</span>
+                              <span className="material-symbols-outlined text-xs" style={{ fontVariationSettings: "'FILL' 1" }}>verified</span>
                               Dev / Owner
                             </span>
                           ) : (
-                            <span className="text-[9px] font-bold px-2 py-0.5 rounded-full"
+                            <span className="text-xs font-bold px-2 py-0.5 rounded-full"
                               style={{ background: 'rgba(99,102,241,0.12)', color: '#6366F1' }}>
                               Admin
                             </span>
@@ -291,11 +291,11 @@ function CommunityPage({ theme, toggleTheme }) {
                         )}
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="text-[9px] font-bold px-2 py-0.5 rounded-full"
+                        <span className="text-xs font-bold px-2 py-0.5 rounded-full"
                           style={{ background: `${color}15`, color }}>
                           {post.post_type.charAt(0).toUpperCase() + post.post_type.slice(1)}
                         </span>
-                        <span className="text-[9px]" style={{ color: textSec }}>{timeAgo(post.created_at)}</span>
+                        <span className="text-xs" style={{ color: textSec }}>{timeAgo(post.created_at)}</span>
                       </div>
                     </div>
                   </div>
@@ -322,7 +322,7 @@ function CommunityPage({ theme, toggleTheme }) {
                   <div className="flex items-center justify-between mt-4">
                     <div className="flex gap-2 flex-wrap">
                       {(post.tag_list ?? []).map(tag => (
-                        <span key={tag} className="text-[9px] font-bold px-2 py-0.5 rounded-full"
+                        <span key={tag} className="text-xs font-bold px-2 py-0.5 rounded-full"
                           style={{ background: surfLow, color: textSec }}>
                           #{tag}
                         </span>
@@ -330,7 +330,7 @@ function CommunityPage({ theme, toggleTheme }) {
                     </div>
                     <div className="flex items-center gap-4">
                       <button
-                        className="flex items-center gap-1.5 text-[11px] font-bold transition-gpu hover:scale-105"
+                        className="flex items-center gap-1.5 text-xs font-bold transition-gpu hover:scale-105"
                         style={{ color: expandedComments[post.id] ? '#6366F1' : textSec }}
                         onClick={() => toggleComments(post.id)}>
                         <span className="material-symbols-outlined text-base">
@@ -340,7 +340,7 @@ function CommunityPage({ theme, toggleTheme }) {
                       </button>
                       <button
                         disabled={likeLoading[post.id]}
-                        className="flex items-center gap-1.5 text-[11px] font-bold transition-gpu hover:scale-110 disabled:opacity-50"
+                        className="flex items-center gap-1.5 text-xs font-bold transition-gpu hover:scale-110 disabled:opacity-50"
                         style={{ color: isLiked ? '#EF4444' : textSec }}
                         onClick={() => handleLike(post.id)}>
                         <span className="material-symbols-outlined text-base"
@@ -397,7 +397,7 @@ function CommunityPage({ theme, toggleTheme }) {
                         <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
                           {(postComments[post.id] || []).map(comment => (
                             <div key={comment.id} className="p-3 rounded-xl flex items-start gap-2.5" style={{ background: surfLow }}>
-                              <div className="w-6 h-6 rounded-full flex items-center justify-center font-bold text-[10px] shrink-0"
+                              <div className="w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs shrink-0"
                                 style={{ background: 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)', color: '#fff' }}>
                                 {(comment.author_info?.username || '?')[0].toUpperCase()}
                               </div>
@@ -406,7 +406,7 @@ function CommunityPage({ theme, toggleTheme }) {
                                   <span className="text-xs font-bold truncate" style={{ color: textPri }}>
                                     {comment.author_info?.username || 'User'}
                                   </span>
-                                  <span className="text-[10px] shrink-0" style={{ color: textSec }}>
+                                  <span className="text-xs shrink-0" style={{ color: textSec }}>
                                     {timeAgo(comment.created_at)}
                                   </span>
                                 </div>

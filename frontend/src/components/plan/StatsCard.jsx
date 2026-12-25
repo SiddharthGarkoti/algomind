@@ -109,13 +109,13 @@ function CardFace({ pKey, platform, surfLow, border, textPri, textSec, isDark, o
           <span className="text-[12px] font-bold" style={{ color: '#6366F1' }}>{label}</span>
           {platform.handle && (
             <a href={profileUrl} target="_blank" rel="noopener noreferrer"
-              className="text-[10px] hover:underline"
+              className="text-xs hover:underline"
               style={{ color: textSec }}>
               @{platform.handle}
             </a>
           )}
         </div>
-        <span className="text-[9px] font-bold px-2 py-0.5 rounded-full"
+        <span className="text-xs font-bold px-2 py-0.5 rounded-full"
           style={{ background: 'rgba(99,102,241,0.15)', color: '#6366F1' }}>
           CONNECTED
         </span>
@@ -130,7 +130,7 @@ function CardFace({ pKey, platform, surfLow, border, textPri, textSec, isDark, o
             : 'linear-gradient(135deg, rgba(99,102,241,0.08) 0%, rgba(99,102,241,0.02) 100%)',
           border: `1px solid ${isDark ? 'rgba(99,102,241,0.2)' : 'rgba(99,102,241,0.15)'}`,
         }}>
-          <p className="text-[10px] uppercase tracking-widest font-bold mb-1.5" style={{ color: textSec }}>
+          <p className="text-xs uppercase tracking-widest font-bold mb-1.5" style={{ color: textSec }}>
             Questions Solved
           </p>
           <div className="flex items-baseline gap-1.5">
@@ -138,10 +138,10 @@ function CardFace({ pKey, platform, surfLow, border, textPri, textSec, isDark, o
               style={{ color: '#6366F1' }}>
               {total}
             </span>
-            <span className="text-[11px]" style={{ color: textSec }}>/ {totalOf}</span>
+            <span className="text-xs" style={{ color: textSec }}>/ {totalOf}</span>
           </div>
           {rating > 0 && (
-            <p className="text-[11px] mt-1" style={{ color: textSec }}>
+            <p className="text-xs mt-1" style={{ color: textSec }}>
               Rating: <span style={{ color: '#6366F1', fontWeight: 700 }}>{rating}</span>
             </p>
           )}
@@ -154,8 +154,8 @@ function CardFace({ pKey, platform, surfLow, border, textPri, textSec, isDark, o
             return (
               <div key={key}>
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-[11px] font-bold" style={{ color }}>{dLabel}</span>
-                  <span className="text-[11px]" style={{ color: textSec }}>
+                  <span className="text-xs font-bold" style={{ color }}>{dLabel}</span>
+                  <span className="text-xs" style={{ color: textSec }}>
                     <span style={{ color: textPri, fontWeight: 700 }}>{solved}</span>/{tot}
                   </span>
                 </div>
@@ -172,7 +172,7 @@ function CardFace({ pKey, platform, surfLow, border, textPri, textSec, isDark, o
         {/* View profile link */}
         <div className="mt-auto pt-3 flex justify-end" style={{ borderTop: `1px solid ${border}` }}>
           <a href={profileUrl} target="_blank" rel="noopener noreferrer"
-            className="text-[10px] font-bold flex items-center gap-1 hover:underline"
+            className="text-xs font-bold flex items-center gap-1 hover:underline"
             style={{ color: '#6366F1' }}>
             View Profile
             <span className="material-symbols-outlined text-xs">open_in_new</span>
@@ -219,7 +219,7 @@ function StatsCard({ platform, onSwitch, isDark, lcStats, cfStats, loading, onSa
           const active = platform === key;
           return (
             <button key={key} onClick={() => onSwitch(key)}
-              className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-[11px] font-bold transition-gpu"
+              className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-bold transition-gpu"
               style={active ? {
                 background: '#6366F1', color: '#fff',
                 boxShadow: '0 4px 14px -3px rgba(99,102,241,0.66)',

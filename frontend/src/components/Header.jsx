@@ -300,7 +300,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
           <p className="text-xs font-bold" style={{ color: isDark ? '#e3e2e5' : '#0F172A' }}>
             {friendToast.username} is online
           </p>
-          <p className="text-[11px]" style={{ color: isDark ? '#908fa0' : '#64748B' }}>Just joined AlgoMind</p>
+          <p className="text-xs" style={{ color: isDark ? '#908fa0' : '#64748B' }}>Just joined AlgoMind</p>
         </div>
         <button onClick={() => setFriendToast(null)} className="shrink-0 opacity-50 hover:opacity-100" style={{ color: isDark ? '#908fa0' : '#64748B' }}>
           <span className="material-symbols-outlined text-sm">close</span>
@@ -327,7 +327,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
           <p className="text-xs font-bold mb-0.5" style={{ color: isDark ? '#e3e2e5' : '#0F172A' }}>
             {chatPopup.sender}
           </p>
-          <p className="text-[11px] truncate" style={{ color: isDark ? '#908fa0' : '#64748B' }}>
+          <p className="text-xs truncate" style={{ color: isDark ? '#908fa0' : '#64748B' }}>
             {chatPopup.text}
           </p>
         </div>
@@ -351,7 +351,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
                   {f.avatar
                     ? <img src={f.avatar} className="w-6 h-6 rounded-full object-cover border-2"
                         style={{ borderColor: isDark ? '#121315' : '#fff' }} alt="" />
-                    : <div className="w-6 h-6 rounded-full border-2 flex items-center justify-center text-[8px] font-bold text-white"
+                    : <div className="w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs font-bold text-white"
                         style={{ borderColor: isDark ? '#121315' : '#fff', background: ['#2f3aa3','#62259b','#22C55E'][i % 3] }}>
                         {getInitials(f.username)}
                       </div>
@@ -361,7 +361,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
                 </div>
               ))
               : ['#2f3aa3','#62259b'].map((bg, i) => (
-                <div key={i} className="w-6 h-6 rounded-full border-2 flex items-center justify-center text-[8px] font-bold"
+                <div key={i} className="w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs font-bold"
                   style={{ borderColor: isDark ? '#121315' : '#fff', background: bg, color: '#fff' }}>
                   {['JD','SK'][i]}
                 </div>
@@ -369,19 +369,19 @@ function Header({ theme, toggleTheme, onOpenChat }) {
             }
           </div>
           <div>
-            <p className="text-[9px] uppercase font-label leading-none mb-0.5" style={{ color: textSec }}>
+            <p className="text-xs uppercase font-label leading-none mb-0.5" style={{ color: textSec }}>
               {onlineFriends.length > 0 ? `${onlineFriends.length} Online` : 'Leaderboard'}
             </p>
-            <p className="text-[11px] font-bold" style={{ color: textPri }}>Friends</p>
+            <p className="text-xs font-bold" style={{ color: textPri }}>Friends</p>
           </div>
         </button>
 
         {/* Notification Banner */}
         <div className="rounded-xl px-4 py-2.5 flex flex-col justify-center min-w-[210px] h-[48px]"
           style={{ background: surface, border: `1px solid ${border}` }}>
-          <p className="text-[9px] uppercase tracking-[0.1em] font-label leading-none mb-0.5" style={{ color: textSec }}>Notification</p>
+          <p className="text-xs uppercase tracking-[0.1em] font-label leading-none mb-0.5" style={{ color: textSec }}>Notification</p>
           <div className="h-[14px] overflow-hidden">
-            <p ref={notifRef} className="text-[11px] font-medium whitespace-nowrap notification-fade-in" style={{ color: isDark ? '#c7c4d7' : '#475569' }}>
+            <p ref={notifRef} className="text-xs font-medium whitespace-nowrap notification-fade-in" style={{ color: isDark ? '#c7c4d7' : '#475569' }}>
               {BANNER_NOTIFS[notifIndex % BANNER_NOTIFS.length]}
             </p>
           </div>
@@ -396,7 +396,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
           >
             <span className="material-symbols-outlined text-xl">notifications</span>
             {unread > 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full text-[9px] font-bold flex items-center justify-center text-white badge-pop"
+              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full text-xs font-bold flex items-center justify-center text-white badge-pop"
                 style={{ background: '#EF4444' }}>
                 {unread > 9 ? '9+' : unread}
               </span>
@@ -411,7 +411,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
               <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: `1px solid ${border}` }}>
                 <p className="text-sm font-bold" style={{ color: textPri }}>Notifications</p>
                 {unread > 0 && (
-                  <button className="text-[10px] font-semibold hover:opacity-70" style={{ color: '#6366F1' }} onClick={markAllRead}>
+                  <button className="text-xs font-semibold hover:opacity-70" style={{ color: '#6366F1' }} onClick={markAllRead}>
                     Mark all read
                   </button>
                 )}
@@ -446,7 +446,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
                       >
                         <div className="flex items-start gap-3 relative group">
                           <div
-                            className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold text-white shrink-0"
+                            className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0"
                             style={{ background: notif.color || meta.color }}
                           >
                             {isIconName ? (
@@ -457,15 +457,15 @@ function Header({ theme, toggleTheme, onOpenChat }) {
                           </div>
                           <div className="flex-grow min-w-0 pr-8">
                             <p className="text-xs font-semibold" style={{ color: textPri }}>{notif.title}</p>
-                            <p className="text-[11px] leading-tight mt-0.5" style={{ color: textSec }}>{notif.body}</p>
-                            <p className="text-[9px] mt-0.5 mb-1.5" style={{ color: textSec }}>{timeAgo(notif.created_at)}</p>
+                            <p className="text-xs leading-tight mt-0.5" style={{ color: textSec }}>{notif.body}</p>
+                            <p className="text-xs mt-0.5 mb-1.5" style={{ color: textSec }}>{timeAgo(notif.created_at)}</p>
                             {/* Action Buttons: Friend Request */}
                             {notif.notif_type === 'friend_request' && (
                               <div className="flex items-center gap-2 mb-1">
                                 <button
                                   type="button"
                                   onClick={(e) => handleAcceptFriendRequest(e, notif)}
-                                  className="text-[10px] font-bold px-3 py-1 rounded-lg transition-gpu hover:opacity-90 shadow-sm cursor-pointer"
+                                  className="text-xs font-bold px-3 py-1 rounded-lg transition-gpu hover:opacity-90 shadow-sm cursor-pointer"
                                   style={{ background: '#6366F1', color: '#fff' }}
                                 >
                                   Accept
@@ -473,7 +473,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
                                 <button
                                   type="button"
                                   onClick={(e) => handleDeclineFriendRequest(e, notif)}
-                                  className="text-[10px] font-bold px-3 py-1 rounded-lg transition-gpu hover:bg-red-500/10 hover:text-red-400 cursor-pointer"
+                                  className="text-xs font-bold px-3 py-1 rounded-lg transition-gpu hover:bg-red-500/10 hover:text-red-400 cursor-pointer"
                                   style={{ background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)', color: textSec }}
                                 >
                                   Decline
@@ -489,7 +489,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
                                   <button
                                     type="button"
                                     onClick={(e) => handleAcceptPartyInvite(e, notif, code)}
-                                    className="text-[10px] font-bold px-3 py-1 rounded-lg transition-gpu hover:opacity-90 shadow-sm cursor-pointer"
+                                    className="text-xs font-bold px-3 py-1 rounded-lg transition-gpu hover:opacity-90 shadow-sm cursor-pointer"
                                     style={{ background: '#7C3AED', color: '#fff' }}
                                   >
                                     Accept Duel
@@ -497,7 +497,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
                                   <button
                                     type="button"
                                     onClick={(e) => handleDeclinePartyInvite(e, notif)}
-                                    className="text-[10px] font-bold px-3 py-1 rounded-lg transition-gpu hover:bg-red-500/10 hover:text-red-400 cursor-pointer"
+                                    className="text-xs font-bold px-3 py-1 rounded-lg transition-gpu hover:bg-red-500/10 hover:text-red-400 cursor-pointer"
                                     style={{ background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)', color: textSec }}
                                   >
                                     Decline
@@ -539,7 +539,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
               {streakAtRisk && (
                 <div className="px-4 py-3 flex items-center gap-2" style={{ borderTop: `1px solid ${border}`, background: isDark ? 'rgba(239,68,68,0.08)' : 'rgba(239,68,68,0.04)' }}>
                   <span className="material-symbols-outlined text-base" style={{ color: '#EF4444' }}>warning</span>
-                  <p className="text-[11px] font-semibold" style={{ color: '#EF4444' }}>
+                  <p className="text-xs font-semibold" style={{ color: '#EF4444' }}>
                     Urgent: Your streak resets tonight. Solve 1 problem today to keep it.
                   </p>
                 </div>
@@ -553,8 +553,8 @@ function Header({ theme, toggleTheme, onOpenChat }) {
           style={{ background: surface, border: `1px solid ${border}` }}>
           {showPlusOne && <span className="streak-plus-one">+1</span>}
           <div>
-            <p className="text-[9px] uppercase font-label tracking-wider leading-none mb-0.5" style={{ color: textSec }}>App Streak</p>
-            <p className="text-[11px] font-bold" style={{ color: streakAtRisk ? '#EF4444' : '#A855F7' }}>
+            <p className="text-xs uppercase font-label tracking-wider leading-none mb-0.5" style={{ color: textSec }}>App Streak</p>
+            <p className="text-xs font-bold" style={{ color: streakAtRisk ? '#EF4444' : '#A855F7' }}>
               {streak > 0 ? `${streak} ${streak === 1 ? 'Day' : 'Days'}` : '0 Days'}
               {streakAtRisk ? ' — Expiring today' : ''}
             </p>

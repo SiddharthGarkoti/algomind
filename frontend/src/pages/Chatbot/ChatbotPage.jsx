@@ -139,7 +139,7 @@ function FormattedMessage({ text, isDark }) {
               }}
             >
               <div
-                className="px-4 py-2 border-b flex items-center justify-between text-[11px] font-sans"
+                className="px-4 py-2 border-b flex items-center justify-between text-xs font-sans"
                 style={{
                   background: isDark ? 'rgba(255,255,255,0.03)' : '#E2E8F0',
                   borderColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)',
@@ -148,7 +148,7 @@ function FormattedMessage({ text, isDark }) {
                 <span className="font-semibold text-purple-400 uppercase tracking-wider">{lang}</span>
                 <button
                   onClick={() => handleCopy(codeBody.trim(), index)}
-                  className="flex items-center gap-1 text-[11px] font-medium transition-opacity hover:opacity-75 cursor-pointer"
+                  className="flex items-center gap-1 text-xs font-medium transition-opacity hover:opacity-75 cursor-pointer"
                   style={{ color: '#818CF8' }}
                 >
                   <span className="material-symbols-outlined text-[13px]">
@@ -199,7 +199,7 @@ function renderFormattedInline(text) {
       return (
         <code
           key={idx}
-          className="px-1.5 py-0.5 rounded font-mono text-[11px] bg-purple-500/15 text-purple-300 border border-purple-500/20"
+          className="px-1.5 py-0.5 rounded font-mono text-xs bg-purple-500/15 text-purple-300 border border-purple-500/20"
         >
           {part.slice(1, -1)}
         </code>
@@ -480,7 +480,7 @@ function ChatbotPage({ theme, toggleTheme }) {
                           </div>
                           <div className="flex-1 min-w-0">
                             <span className="text-xs font-bold text-white block">Milo</span>
-                            <p className="text-[10px] mt-0.5" style={{ color: textSec }}>Fast, socratic algorithmic guidance</p>
+                            <p className="text-xs mt-0.5" style={{ color: textSec }}>Fast, socratic algorithmic guidance</p>
                           </div>
                         </button>
 
@@ -499,7 +499,7 @@ function ChatbotPage({ theme, toggleTheme }) {
                           </div>
                           <div className="flex-1 min-w-0">
                             <span className="text-xs font-bold text-purple-300 block">Sage Milo</span>
-                            <p className="text-[10px] mt-0.5" style={{ color: textSec }}>Deep invariant proofs & stress-testing</p>
+                            <p className="text-xs mt-0.5" style={{ color: textSec }}>Deep invariant proofs & stress-testing</p>
                           </div>
                         </button>
                       </div>
@@ -583,7 +583,7 @@ function ChatbotPage({ theme, toggleTheme }) {
                     <span className="text-xs font-semibold text-purple-300 uppercase tracking-wider">
                       Recent Conversations ({chatHistory.slice(0, 6).length})
                     </span>
-                    <span className="text-[11px] text-zinc-400">
+                    <span className="text-xs text-zinc-400">
                       {hasProOrPlus ? 'Plus/Pro Plan Active' : 'Resume on Plus & Pro'}
                     </span>
                   </div>
@@ -617,11 +617,11 @@ function ChatbotPage({ theme, toggleTheme }) {
                             <h3 className="text-xs sm:text-sm font-bold text-white truncate group-hover:text-purple-300 transition-colors">
                               {chat.title}
                             </h3>
-                            <span className="text-[10px] font-medium text-zinc-400 shrink-0">
+                            <span className="text-xs font-medium text-zinc-400 shrink-0">
                               {chat.date}
                             </span>
                           </div>
-                          <p className="text-[11px] text-zinc-400 truncate mt-0.5">
+                          <p className="text-xs text-zinc-400 truncate mt-0.5">
                             {chat.snippet}
                           </p>
                         </div>
@@ -704,7 +704,7 @@ function ChatbotPage({ theme, toggleTheme }) {
                       )}
                     </div>
 
-                    <div className={`flex items-center gap-2 mt-1.5 px-2 text-[10px] ${msg.from === 'user' ? 'justify-end' : 'justify-start'}`}
+                    <div className={`flex items-center gap-2 mt-1.5 px-2 text-xs ${msg.from === 'user' ? 'justify-end' : 'justify-start'}`}
                       style={{ color: textSec }}>
                       <span>{msg.time}</span>
                       {msg.from === 'bot' && (
@@ -857,7 +857,7 @@ function ChatbotPage({ theme, toggleTheme }) {
                       </div>
                       <div className="flex-1 min-w-0">
                         <span className="text-xs font-bold text-white block">Milo</span>
-                        <p className="text-[10px] mt-0.5" style={{ color: textSec }}>Fast, socratic algorithmic guidance</p>
+                        <p className="text-xs mt-0.5" style={{ color: textSec }}>Fast, socratic algorithmic guidance</p>
                       </div>
                     </button>
 
@@ -875,7 +875,7 @@ function ChatbotPage({ theme, toggleTheme }) {
                       </div>
                       <div className="flex-1 min-w-0">
                         <span className="text-xs font-bold text-purple-300 block">Sage Milo</span>
-                        <p className="text-[10px] mt-0.5" style={{ color: textSec }}>Deep invariant proofs & stress-testing</p>
+                        <p className="text-xs mt-0.5" style={{ color: textSec }}>Deep invariant proofs & stress-testing</p>
                       </div>
                     </button>
                   </div>
