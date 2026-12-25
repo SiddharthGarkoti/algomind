@@ -162,7 +162,7 @@ function ConnectPlatformsPage() {
               id="connect-platforms-btn"
               onClick={handleConnect}
               disabled={loading}
-              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 disabled:opacity-60 text-white font-bold shadow-lg shadow-purple-500/25 transition-all flex items-center justify-center gap-2"
+              className="w-full py-3.5 rounded-xl bg-eased-primary hover:brightness-110 disabled:opacity-60 text-white font-bold shadow-tinted-primary transition-transform active:scale-[0.98] flex items-center justify-center gap-2"
             >
               {loading ? (
                 <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />

@@ -778,7 +778,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
                 style={{ background: 'rgba(239,68,68,0.08)', borderColor: 'rgba(239,68,68,0.25)' }}>
                 <span className="material-symbols-outlined text-xl shrink-0 mt-0.5" style={{ color: '#EF4444' }}>warning</span>
                 <div>
-                  <h4 className="text-xs font-bold uppercase tracking-wider" style={{ color: '#EF4444' }}>Prerequisite Advisory</h4>
+                  <h4 className="text-xs font-bold uppercase tracking-wider" style={{ color: '#EF4444' }}>Action Required — Prerequisite Advisory</h4>
                   <p className="text-xs mt-1 leading-relaxed" style={{ color: textPri }}>
                     This topic requires strong fundamentals in <strong>{selectedTopic.minPreReq}</strong>. Since you are currently at <strong>Novice</strong> level with {selectedTopic.problems_solved} questions solved, we recommend solidifying foundational topics first.
                   </p>

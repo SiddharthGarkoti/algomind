@@ -231,7 +231,7 @@ function PaymentPage({ isDark, toggleTheme }) {
 
   if (success) {
     return (
-      <div style={{ minHeight: '100vh', background: bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'inherit' }}>
+      <div style={{ minHeight: '100svh', background: bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'inherit' }}>
         <style>{`
           @keyframes successPop { 0%{transform:scale(0.7);opacity:0} 70%{transform:scale(1.08)} 100%{transform:scale(1);opacity:1} }
           .success-pop { animation: successPop 0.5s cubic-bezier(0.23,1,0.32,1) both; }
@@ -282,7 +282,7 @@ function PaymentPage({ isDark, toggleTheme }) {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: bg, fontFamily: 'inherit' }}>
+    <div style={{ minHeight: '100svh', background: bg, fontFamily: 'inherit' }}>
       <style>{`
         @keyframes spin { to { transform: rotate(360deg); } }
         @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }

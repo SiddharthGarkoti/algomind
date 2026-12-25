@@ -326,19 +326,21 @@ function Dashboard({ theme, toggleTheme }) {
                 <h1 className="text-2xl sm:text-3xl font-bold font-headline tracking-tight" style={{ color: textPri }}>
                   {greeting.title}
                 </h1>
-                <p className="text-sm sm:text-base font-normal mt-1.5 leading-relaxed" style={{ color: textSec }}>
+                <blockquote className="quote-hang text-sm sm:text-base font-normal mt-1.5 leading-relaxed" style={{ color: textSec }}>
                   {greeting.quote}
-                </p>
+                </blockquote>
               </div>
 
-              {/* Priority Action Point — Apple Hero Card */}
-              <section className="relative overflow-hidden rounded-2xl p-6 sm:p-7 border backdrop-blur-xl shrink-0"
+              {/* Priority Action Point — Highlighted Hero Card */}
+              <section className="relative overflow-hidden rounded-2xl p-6 sm:p-7 backdrop-blur-xl shrink-0 fade-group"
                 style={{
                   background: isDark
-                    ? 'linear-gradient(135deg, rgba(99, 102, 241, 0.08) 0%, rgba(168, 85, 247, 0.03) 100%), rgba(255, 255, 255, 0.02)'
-                    : 'linear-gradient(135deg, rgba(99, 102, 241, 0.06) 0%, rgba(168, 85, 247, 0.02) 100%), #FFFFFF',
-                  borderColor: isDark ? 'rgba(168, 85, 247, 0.2)' : 'rgba(99, 102, 241, 0.15)',
-                  boxShadow: isDark ? '0 4px 24px -2px rgba(0,0,0,0.3)' : '0 4px 20px -4px rgba(0,0,0,0.06)'
+                    ? 'linear-gradient(135deg, rgba(99, 102, 241, 0.13) 0%, rgba(124, 92, 246, 0.08) 45%, rgba(168, 85, 247, 0.04) 100%), #151619'
+                    : 'linear-gradient(135deg, rgba(99, 102, 241, 0.09) 0%, rgba(124, 92, 246, 0.05) 45%, rgba(168, 85, 247, 0.02) 100%), #FFFFFF',
+                  border: `1px solid ${isDark ? 'rgba(129, 140, 248, 0.26)' : 'rgba(99, 102, 241, 0.20)'}`,
+                  boxShadow: isDark
+                    ? '0 14px 36px -10px rgba(79, 70, 229, 0.28), 0 4px 12px -4px rgba(99, 102, 241, 0.14)'
+                    : '0 14px 32px -10px rgba(79, 70, 229, 0.18), 0 4px 12px -4px rgba(99, 102, 241, 0.10)'
                 }}>
                 <div className="relative z-10">
                   {loading ? (

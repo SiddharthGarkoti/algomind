@@ -135,7 +135,7 @@ function LoginPage({ isDark, toggleTheme }) {
 
       <Navbar isDark={isDark} toggleTheme={toggleTheme} onSignIn={() => setIsModalOpen(true)} />
 
-      <main className="min-h-[calc(100vh-144px)] flex flex-col md:flex-row w-full max-w-7xl mx-auto relative">
+      <main className="min-h-[calc(100svh-144px)] flex flex-col md:flex-row w-full max-w-7xl mx-auto relative">
         <HeroSection />
         <AnalyzeCard
           lcUsername={lcUsername}

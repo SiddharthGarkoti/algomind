@@ -540,7 +540,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
                 <div className="px-4 py-3 flex items-center gap-2" style={{ borderTop: `1px solid ${border}`, background: isDark ? 'rgba(239,68,68,0.08)' : 'rgba(239,68,68,0.04)' }}>
                   <span className="material-symbols-outlined text-base" style={{ color: '#EF4444' }}>warning</span>
                   <p className="text-[11px] font-semibold" style={{ color: '#EF4444' }}>
-                    Streak at risk! Solve a problem today.
+                    Urgent: Your streak resets tonight. Solve 1 problem today to keep it.
                   </p>
                 </div>
               )}
@@ -556,6 +556,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
             <p className="text-[9px] uppercase font-label tracking-wider leading-none mb-0.5" style={{ color: textSec }}>App Streak</p>
             <p className="text-[11px] font-bold" style={{ color: streakAtRisk ? '#EF4444' : '#A855F7' }}>
               {streak > 0 ? `${streak} ${streak === 1 ? 'Day' : 'Days'}` : '0 Days'}
+              {streakAtRisk ? ' — Expiring today' : ''}
             </p>
           </div>
           <div className="w-7 h-7 rounded-lg flex items-center justify-center float-anim"

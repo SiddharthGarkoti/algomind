@@ -294,7 +294,7 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
   const hintTimers = [300, 900, 2100];
 
   return (
-    <div className="flex flex-col h-[calc(100vh-140px)] min-h-[620px] rounded-2xl overflow-hidden border"
+    <div className="flex flex-col h-[calc(100svh-140px)] min-h-[620px] rounded-2xl overflow-hidden border"
       style={{ background: bg, borderColor: border }}>
 
       {/* ─── Top Match Bar ─── */}

@@ -29,7 +29,7 @@ function HeroSection() {
         <div className="flex items-center gap-4 py-6 border-t border-gray-200 dark:border-outline-variant/10">
           <div className="h-10 w-1 bg-purple-600 dark:bg-purple-500 rounded-full"></div>
           <div className="space-y-1">
-            <p className="text-gray-600 dark:text-gray-400 text-sm font-light leading-relaxed">
+            <p className="text-gray-600 dark:text-gray-400 text-sm font-medium leading-relaxed">
               Built for serious DSA preparation. We analyze your solved problems to identify gaps
               and generate a structured daily plan
             </p>

@@ -68,9 +68,21 @@ export default {
         "brand-purple":                "#6366F1",
       },
       fontFamily: {
-        headline: ["Manrope",  "sans-serif"],
-        body:     ["Inter",    "sans-serif"],
-        label:    ["Inter",    "sans-serif"],
+        headline: ["Manrope",        "sans-serif"],
+        body:     ["Inter",          "sans-serif"],
+        label:    ["Inter",          "sans-serif"],
+        mono:     ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "Menlo", "Monaco", "Consolas", "monospace"],
+      },
+      height: {
+        screen: "100svh",
+      },
+      minHeight: {
+        screen: "100svh",
+      },
+      boxShadow: {
+        "tinted-primary": "0 10px 28px -8px rgba(79, 70, 229, 0.35), 0 4px 12px -4px rgba(99, 102, 241, 0.22)",
+        "tinted-danger":  "0 10px 28px -8px rgba(220, 38, 38, 0.32), 0 4px 12px -4px rgba(239, 68, 68, 0.20)",
+        "tinted-success": "0 10px 28px -8px rgba(5, 150, 105, 0.32), 0 4px 12px -4px rgba(16, 185, 129, 0.20)",
       },
       borderRadius: {
         DEFAULT: "0.25rem",

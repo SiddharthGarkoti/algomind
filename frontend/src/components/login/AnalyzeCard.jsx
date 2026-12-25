@@ -116,7 +116,7 @@ function AnalyzeCard({ lcUsername, cfUsername, lcError, cfError, generalError, l
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 dark:from-purple-500 dark:to-indigo-500 text-white font-bold py-4 rounded-xl shadow-lg shadow-purple-500/20 hover:brightness-110 active:scale-[0.98] transition-all flex items-center justify-center gap-2 group disabled:opacity-80 disabled:cursor-not-allowed"
+            className="w-full bg-eased-primary text-white font-bold py-4 rounded-xl shadow-tinted-primary hover:brightness-110 active:scale-[0.98] transition-transform flex items-center justify-center gap-2 group disabled:opacity-80 disabled:cursor-not-allowed"
           >
             {loading ? (
               <>

@@ -246,7 +246,7 @@ function PlansPage({ isDark, toggleTheme }) {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: bg, color: textPri, fontFamily: 'inherit' }}>
+    <div style={{ minHeight: '100svh', background: bg, color: textPri, fontFamily: 'inherit' }}>
       <style>{`
         @keyframes fadeUp {
           from { opacity: 0; transform: translateY(20px); }

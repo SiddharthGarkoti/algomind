@@ -274,7 +274,7 @@ function PlanPage({ isDark, toggleTheme }) {
           >
             Your Personalized Plan.
           </h1>
-          <p className="max-w-xl text-lg font-light leading-relaxed" style={{ color: isDark ? '#908fa0' : '#475569' }}>
+          <p className="max-w-xl text-lg font-normal leading-relaxed" style={{ color: isDark ? '#908fa0' : '#475569' }}>
             {loading
               ? 'Analyzing your performance…'
               : (lcStats || cfStats)
