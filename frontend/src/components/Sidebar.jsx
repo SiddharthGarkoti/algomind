@@ -56,7 +56,8 @@ function Sidebar({ isDark, navigate: navProp, toggleTheme }) {
   const profileMenuRef = useRef(null);
   const profileBtnRef = useRef(null);
   const navRef = useRef(null);
-  const [indicator, setIndicator] = useState({ y: 0, height: 40, isSubmenu: false, visible: false, animate: false });
+  const mountedPathRef = useRef(null);
+  const [indicator, setIndicator] = useState({ y: 0, height: 40, isSubmenu: false, visible: false, animate: true });
 
   // Monotone palette: black shades (dark), softer neutral gray shades (light)
   const bgColor = isDark ? '#111113' : '#F5F5F7';
@@ -172,8 +173,10 @@ function Sidebar({ isDark, navigate: navProp, toggleTheme }) {
 
     let raf1 = null;
     let raf2 = null;
+    const isRouteChange = mountedPathRef.current !== location.pathname;
+    mountedPathRef.current = location.pathname;
 
-    if (prevY !== targetY) {
+    if (isRouteChange && prevY !== targetY) {
       setIndicator({ y: prevY, height: targetH, isSubmenu, visible: true, animate: false });
       raf1 = requestAnimationFrame(() => {
         raf2 = requestAnimationFrame(() => {
@@ -361,13 +364,10 @@ function Sidebar({ isDark, navigate: navProp, toggleTheme }) {
         <nav ref={navRef} className="relative flex-grow flex flex-col py-3 overflow-y-auto overflow-x-hidden">
           {indicator.visible && (
             <div
-              className={`sidebar-active-indicator${indicator.isSubmenu && isExpanded ? ' in-submenu' : ''}`}
+              className={`sidebar-active-indicator${indicator.isSubmenu && isExpanded ? ' in-submenu' : ''}${indicator.animate ? '' : ' no-transition'}`}
               style={{
                 height: `${indicator.height}px`,
                 transform: `translate3d(0, ${indicator.y}px, 0)`,
-                transition: indicator.animate
-                  ? 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1), width 200ms cubic-bezier(0.2, 0, 0, 1), left 200ms cubic-bezier(0.2, 0, 0, 1), opacity 160ms ease'
-                  : 'width 200ms cubic-bezier(0.2, 0, 0, 1), left 200ms cubic-bezier(0.2, 0, 0, 1), opacity 160ms ease',
               }}
               aria-hidden="true"
             />
