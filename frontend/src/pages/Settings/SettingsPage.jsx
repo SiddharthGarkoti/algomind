@@ -4,6 +4,7 @@ import DashboardLayout from '../../components/layout/DashboardLayout.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import api from '../../utils/api.js';
 import { getInitials } from '../../utils/initials.js';
+import { buildAchievements } from '../Profile/achievementsCatalog.js';
 
 /* ── Local storage helpers ── */
 const NOTIF_KEY = 'algomind_notif_settings';
@@ -86,9 +87,64 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
   const { user, updateUser, isAuthenticated, logout } = useAuth();
 
   // Active navigation tab
-  const [activeTab, setActiveTab] = useState('account'); // 'account' | 'platforms' | 'editor' | 'appearance' | 'notifications' | 'danger'
+  const [activeTab, setActiveTab] = useState('account'); // 'account' | 'badges' | 'platforms' | 'editor' | 'appearance' | 'notifications' | 'danger'
   const tabListRef = useRef(null);
   const [tabIndicatorY, setTabIndicatorY] = useState(0);
+  const [pinnedBadges, setPinnedBadges] = useState(() => {
+    try {
+      const raw = localStorage.getItem(`algomind_pinned_badges_${user?.id}`);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.slice(0, 5) : [];
+    } catch { return []; }
+  });
+  const [availableBadges, setAvailableBadges] = useState([]);
+  const [badgeSaveMsg, setBadgeSaveMsg] = useState('');
+
+  useEffect(() => {
+    if (activeTab !== 'badges' || availableBadges.length > 0) return;
+    Promise.all([
+      api.get('/analytics/dashboard/').catch(() => null),
+      api.get('/analytics/weak-areas/').catch(() => null),
+    ]).then(([dashData, topicData]) => {
+      const platforms = dashData?.platforms ?? [];
+      const topics = topicData?.weak_areas ?? [];
+      const totalSolved = platforms.reduce((s, p) => s + (p.stats?.problems_solved ?? 0), 0);
+      const totalContests = platforms.reduce((s, p) => s + (p.stats?.contests ?? 0), 0);
+      const maxRating = Math.max(0, ...platforms.map(p => p.stats?.rating ?? 0));
+      const appStreak = typeof user?.streak === 'number' ? user.streak : 0;
+      let savedPlan = {};
+      try { savedPlan = JSON.parse(localStorage.getItem(`algomind_plan_progress_${user?.id}`) || '{}'); } catch {}
+      const completedPlanTopics = new Set(savedPlan.completed || []);
+      const getTopicSolved = (slugKeywords) => {
+        let count = 0;
+        for (const t of topics) {
+          const slug = (t.topic_slug || '').toLowerCase();
+          const name = (t.topic_name || '').toLowerCase();
+          if (slugKeywords.some(k => slug.includes(k) || name.includes(k))) count += t.problems_solved || 0;
+        }
+        return count;
+      };
+      const all = buildAchievements({ totalSolved, bestStreak: appStreak, totalContests, maxRating, completedPlanTopics, getTopicSolved, platforms, user });
+      setAvailableBadges(all.filter(b => b.earned));
+    });
+  }, [activeTab, availableBadges.length, user]);
+
+  const togglePinnedBadge = (id) => {
+    setPinnedBadges(prev => {
+      let next;
+      if (prev.includes(id)) {
+        next = prev.filter(x => x !== id);
+      } else if (prev.length >= 5) {
+        setBadgeSaveMsg('Maximum 5 badges can be featured.');
+        return prev;
+      } else {
+        next = [...prev, id];
+      }
+      try { localStorage.setItem(`algomind_pinned_badges_${user?.id}`, JSON.stringify(next)); } catch {}
+      setBadgeSaveMsg(`Saved (${next.length}/5 selected)`);
+      return next;
+    });
+  };
 
   useLayoutEffect(() => {
     const el = tabListRef.current?.querySelector('[data-active="true"]');
@@ -346,6 +402,7 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
   // Navigation Items
   const navTabs = [
     { id: 'account',       label: 'Account & Profile',      icon: 'person' },
+    { id: 'badges',        label: 'Profile Badges',         icon: 'workspace_premium' },
     { id: 'platforms',     label: 'Connected Platforms',    icon: 'hub' },
     { id: 'editor',        label: 'IDE & Code Editor',      icon: 'terminal' },
     { id: 'appearance',    label: 'Appearance & Theme',     icon: 'palette' },
@@ -524,6 +581,54 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
                       {planTier === 'pro' ? 'View Benefits' : 'Upgrade Plan'}
                     </button>
                   </div>
+                </SettingCard>
+              </div>
+            )}
+
+            {/* ── 1b. PROFILE BADGES (SELECT TOP 5) ────────────── */}
+            {activeTab === 'badges' && (
+              <div className="space-y-6">
+                <SettingCard
+                  title="Featured Profile Badges"
+                  subtitle="Pick up to 5 earned badges to show on your profile"
+                  icon="workspace_premium"
+                  isDark={isDark} border={border} surface={surface} textPri={textPri} textSec={textSec}
+                >
+                  <div className="flex items-center justify-between text-xs">
+                    <span style={{ color: textSec }}>{pinnedBadges.length} / 5 selected</span>
+                    {badgeSaveMsg && <span style={{ color: '#7C3AED' }}>{badgeSaveMsg}</span>}
+                  </div>
+                  {availableBadges.length === 0 ? (
+                    <p className="text-xs py-4 text-center" style={{ color: textSec }}>
+                      No earned badges available yet.
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-80 overflow-y-auto custom-scrollbar pr-1">
+                      {availableBadges.map(badge => {
+                        const selected = pinnedBadges.includes(badge.id);
+                        return (
+                          <button
+                            key={badge.id}
+                            type="button"
+                            onClick={() => togglePinnedBadge(badge.id)}
+                            className="p-3 rounded-xl border text-left flex items-center gap-2.5 transition-colors cursor-pointer"
+                            style={{
+                              background: selected ? (isDark ? 'rgba(124,58,237,0.14)' : 'rgba(124,58,237,0.10)') : surfLow,
+                              borderColor: selected ? '#7C3AED' : border,
+                            }}
+                          >
+                            <span className="material-symbols-outlined text-lg shrink-0" style={{ color: selected ? '#7C3AED' : textSec, fontVariationSettings: "'FILL' 1" }}>
+                              {badge.icon}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold truncate" style={{ color: textPri }}>{badge.title}</p>
+                              <p className="text-xs truncate" style={{ color: textSec }}>{badge.subtitle}</p>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </SettingCard>
               </div>
             )}

@@ -31,6 +31,18 @@ function ProfilePage({ theme, toggleTheme }) {
   const [selectedBadge, setSelectedBadge] = useState(null);
   const [badgeSearch,   setBadgeSearch]   = useState('');
   const [unlockedOnly,  setUnlockedOnly]  = useState(false);
+  const [showAllBadges, setShowAllBadges] = useState(false);
+  const [pinnedIds,     setPinnedIds]     = useState([]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(`algomind_pinned_badges_${user?.id}`);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setPinnedIds(parsed.slice(0, 5));
+      }
+    } catch {}
+  }, [user?.id]);
 
   useEffect(() => {
     if (user) {
@@ -464,6 +476,132 @@ function ProfilePage({ theme, toggleTheme }) {
             </div>
           )}
         </div>
+
+        {/* ── Badges (Top 5 + Show more) ── */}
+        <div className="rounded-2xl p-6 border"
+          style={{ background: isDark ? '#111113' : '#F5F5F7', borderColor: border }}>
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h2 className="text-base font-semibold tracking-tight" style={{ color: textPri }}>Badges</h2>
+              <p className="text-xs mt-0.5" style={{ color: textSec }}>
+                {earnedCount} earned · showing top {Math.min(5, Math.max(earnedCount, 0))}
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => navigate('/settings')}
+                className="text-xs font-medium hover:underline cursor-pointer"
+                style={{ color: textSec }}
+              >
+                Customize
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowAllBadges(true)}
+                className="text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
+                style={{ borderColor: border, color: textPri }}
+              >
+                Show more
+              </button>
+            </div>
+          </div>
+
+          {(() => {
+            const earned = allAchievements.filter(a => a.earned);
+            const selected = pinnedIds.length > 0
+              ? pinnedIds.map(id => earned.find(a => a.id === id)).filter(Boolean)
+              : [];
+            const top5 = (selected.length > 0 ? selected : earned).slice(0, 5);
+
+            if (top5.length === 0) {
+              return (
+                <p className="text-xs py-4 text-center" style={{ color: textSec }}>
+                  No badges earned yet.
+                </p>
+              );
+            }
+
+            return (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+                {top5.map((badge) => (
+                  <div
+                    key={badge.id}
+                    className="rounded-xl p-3.5 border flex flex-col items-center text-center"
+                    style={{ background: isDark ? '#18181B' : '#EDEDEF', borderColor: border }}
+                  >
+                    <div
+                      className="w-11 h-11 rounded-full flex items-center justify-center mb-2"
+                      style={{ background: isDark ? '#27272A' : '#E4E4E7', color: '#7C3AED' }}
+                    >
+                      <span className="material-symbols-outlined text-xl" style={{ fontVariationSettings: "'FILL' 1" }}>
+                        {badge.icon}
+                      </span>
+                    </div>
+                    <p className="text-xs font-semibold truncate w-full" style={{ color: textPri }}>{badge.title}</p>
+                    <p className="text-xs truncate w-full mt-0.5" style={{ color: textSec }}>{badge.subtitle}</p>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
+        </div>
+
+        {/* All Badges Modal */}
+        {showAllBadges && (
+          <div
+            className="fixed inset-0 z-[260] flex items-center justify-center bg-black/65 backdrop-blur-sm p-4"
+            onClick={() => setShowAllBadges(false)}
+          >
+            <div
+              className="modal-pop w-full max-w-3xl max-h-[82svh] rounded-2xl overflow-hidden flex flex-col border"
+              style={{ background: isDark ? '#111113' : '#F5F5F7', borderColor: border }}
+              onClick={e => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: border }}>
+                <div>
+                  <h2 className="text-base font-semibold" style={{ color: textPri }}>All Badges</h2>
+                  <p className="text-xs mt-0.5" style={{ color: textSec }}>{earnedCount} of {allAchievements.length} earned</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAllBadges(false)}
+                  className="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+                  style={{ color: textSec }}
+                >
+                  <span className="material-symbols-outlined text-lg">close</span>
+                </button>
+              </div>
+              <div className="p-5 overflow-y-auto custom-scrollbar grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                {allAchievements.map((badge) => (
+                  <div
+                    key={badge.id}
+                    className="rounded-xl p-3 border flex flex-col items-center text-center"
+                    style={{
+                      background: isDark ? '#18181B' : '#EDEDEF',
+                      borderColor: badge.earned ? 'rgba(124, 58, 237, 0.35)' : border,
+                      opacity: badge.earned ? 1 : 0.45,
+                    }}
+                  >
+                    <div
+                      className="w-10 h-10 rounded-full flex items-center justify-center mb-2"
+                      style={{
+                        background: isDark ? '#27272A' : '#E4E4E7',
+                        color: badge.earned ? '#7C3AED' : textSec,
+                      }}
+                    >
+                      <span className="material-symbols-outlined text-lg" style={{ fontVariationSettings: badge.earned ? "'FILL' 1" : "'FILL' 0" }}>
+                        {badge.icon}
+                      </span>
+                    </div>
+                    <p className="text-xs font-semibold truncate w-full" style={{ color: textPri }}>{badge.title}</p>
+                    <p className="text-xs truncate w-full mt-0.5" style={{ color: textSec }}>{badge.subtitle}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
 
       </div>
     </DashboardLayout>

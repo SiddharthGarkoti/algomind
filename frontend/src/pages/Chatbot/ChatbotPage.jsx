@@ -360,31 +360,38 @@ function ChatbotPage({ theme, toggleTheme }) {
     }
   };
 
-  const textPri = isDark ? '#F8FAFC' : '#0F172A';
-  const textSec = isDark ? '#94A3B8' : '#64748B';
-  const border = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)';
+  const textPri = isDark ? '#F4F4F5' : '#09090B';
+  const textSec = isDark ? '#A1A1AA' : '#52525B';
+  const border = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(9, 9, 11, 0.10)';
+  const pageBg = isDark ? '#09090B' : '#EDEDEF';
 
   return (
     <DashboardLayout theme={theme} toggleTheme={toggleTheme} hideHeader={true} noPadding={true}>
-      <div className="relative h-screen w-full flex flex-col justify-between overflow-hidden bg-black text-slate-100 font-sans">
+      <div
+        className="relative h-screen w-full flex flex-col justify-between overflow-hidden font-sans transition-colors duration-200"
+        style={{ background: pageBg, color: textPri }}
+      >
 
-        {/* ── Ambient Gemini Purple Glow Light Effect ──────────────────────── */}
+        {/* ── Classic Gemini Ambient Gradient Glow (Dark & Clean Light) ───── */}
         <div
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] sm:w-[950px] h-[550px] pointer-events-none rounded-full blur-[150px] opacity-25 dark:opacity-40 -z-10"
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[720px] sm:w-[980px] h-[560px] pointer-events-none rounded-full blur-[140px]"
           style={{
-            background: 'radial-gradient(ellipse at 50% 50%, #9333EA 0%, #6366F1 40%, rgba(147, 51, 234, 0) 75%)',
+            background: isDark
+              ? 'radial-gradient(ellipse at 35% 45%, rgba(99, 102, 241, 0.24) 0%, rgba(147, 51, 234, 0.18) 38%, rgba(59, 130, 246, 0.10) 65%, transparent 80%)'
+              : 'radial-gradient(ellipse at 35% 45%, rgba(99, 102, 241, 0.14) 0%, rgba(168, 85, 247, 0.10) 40%, rgba(59, 130, 246, 0.07) 68%, transparent 82%)',
           }}
         />
 
-        {/* ── Top Floating Minimal Header (No cluttered pro plan / sage bar) ─ */}
-        <div className="absolute top-4 right-6 z-30 flex items-center gap-2.5">
+        {/* ── Top Floating Minimal Header (New Chat + Theme Toggle) ────────── */}
+        <div className="absolute top-4 right-6 z-30 flex items-center gap-2">
           {messages.length > 0 && (
             <button
+              type="button"
               onClick={() => setMessages([])}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold backdrop-blur-xl border transition-gpu hover:bg-white/10 cursor-pointer shadow-lg"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold backdrop-blur-xl border transition-gpu hover:opacity-90 cursor-pointer"
               style={{
-                background: isDark ? 'rgba(20, 20, 28, 0.75)' : 'rgba(255, 255, 255, 0.85)',
-                borderColor: isDark ? 'rgba(168, 85, 247, 0.25)' : 'rgba(0, 0, 0, 0.1)',
+                background: isDark ? '#141416' : '#F5F5F7',
+                borderColor: border,
                 color: textPri,
               }}
             >
@@ -392,17 +399,40 @@ function ChatbotPage({ theme, toggleTheme }) {
               <span>New Chat</span>
             </button>
           )}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="w-9 h-9 rounded-full flex items-center justify-center backdrop-blur-xl border transition-gpu hover:opacity-85 cursor-pointer"
+            style={{
+              background: isDark ? '#141416' : '#F5F5F7',
+              borderColor: border,
+              color: textPri,
+            }}
+          >
+            <span className="material-symbols-outlined text-lg">{isDark ? 'light_mode' : 'dark_mode'}</span>
+          </button>
         </div>
 
         {/* ── Main Canvas (Takes 100% full page like Gemini) ─────────────── */}
-        <div className="flex-1 flex flex-col justify-center overflow-y-auto custom-scroll w-full max-w-4xl mx-auto px-4 sm:px-6">
+        <div className="relative z-10 flex-1 flex flex-col justify-center overflow-y-auto custom-scroll w-full max-w-4xl mx-auto px-4 sm:px-6">
 
           {/* ── Initial Gemini Landing View ───────────────────────────────── */}
           {messages.length === 0 ? (
             <div className="flex flex-col items-center justify-center text-center my-auto py-8 w-full animate-in fade-in duration-300">
               
-              {/* Title */}
-              <h1 className="text-3xl sm:text-4xl md:text-5xl font-headline font-normal tracking-tight mb-8 text-white">
+              {/* Title with subtle Gemini gradient */}
+              <h1
+                className="text-3xl sm:text-4xl md:text-5xl font-headline font-semibold tracking-tight mb-8"
+                style={{
+                  backgroundImage: isDark
+                    ? 'linear-gradient(135deg, #F4F4F5 0%, #C4B5FD 45%, #818CF8 100%)'
+                    : 'linear-gradient(135deg, #18181B 0%, #5B21B6 55%, #4F46E5 100%)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                }}
+              >
                 Where should we start?
               </h1>
 
@@ -411,17 +441,17 @@ function ChatbotPage({ theme, toggleTheme }) {
                 <div
                   className="rounded-full p-2 pl-3.5 pr-2.5 border flex items-center gap-3 backdrop-blur-xl transition-gpu duration-300"
                   style={{
-                    background: isDark ? 'rgba(22, 22, 30, 0.92)' : '#FFFFFF',
-                    borderColor: isDark ? 'rgba(168, 85, 247, 0.35)' : 'rgba(99, 102, 241, 0.25)',
+                    background: isDark ? 'rgba(20, 20, 24, 0.92)' : '#F5F5F7',
+                    borderColor: isDark ? 'rgba(129, 140, 248, 0.28)' : 'rgba(9, 9, 11, 0.12)',
                     boxShadow: isDark
-                      ? '0 0 35px -5px rgba(147, 51, 234, 0.3), 0 0 70px -15px rgba(99, 102, 241, 0.2)'
-                      : '0 8px 30px -4px rgba(99, 102, 241, 0.15)',
+                      ? '0 10px 36px -10px rgba(99, 102, 241, 0.28)'
+                      : '0 10px 30px -10px rgba(9, 9, 11, 0.10)',
                   }}
                 >
                   {/* Milo on side only */}
-                  <div className="w-8 h-8 rounded-full overflow-hidden p-0.5 border shrink-0 shadow-sm"
-                    style={{ background: 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)', borderColor: 'rgba(255, 255, 255, 0.2)' }}>
-                    <img src="/milo.png" alt="Milo" className="w-full h-full rounded-full object-cover bg-black" />
+                  <div className="w-8 h-8 rounded-full overflow-hidden p-0.5 border shrink-0"
+                    style={{ background: isDark ? '#27272A' : '#E4E4E7', borderColor: border }}>
+                    <img src="/milo.png" alt="Milo" className="w-full h-full rounded-full object-cover" />
                   </div>
 
                   {/* Input field */}
@@ -437,19 +467,20 @@ function ChatbotPage({ theme, toggleTheme }) {
                     }}
                     placeholder={`Ask ${selectedBot === 'sage' ? 'Sage Milo' : 'Milo'}...`}
                     disabled={sending || isGuest}
-                    className="flex-1 bg-transparent outline-none text-sm font-sans placeholder:text-gray-400 min-w-0 text-white"
+                    className="flex-1 bg-transparent outline-none text-sm font-sans placeholder:text-zinc-500 min-w-0"
+                    style={{ color: textPri }}
                   />
 
-                  {/* 2 Chatbot Versions Dropdown (Milo vs Sage Milo) - No Pro Plan badge */}
+                  {/* 2 Chatbot Versions Dropdown (Milo vs Sage Milo) */}
                   <div className="relative shrink-0" ref={dropdownRef}>
                     <button
                       type="button"
                       onClick={() => setDropdownOpen(prev => !prev)}
                       className="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold border transition-gpu cursor-pointer hover:border-purple-400"
                       style={{
-                        background: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
-                        borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)',
-                        color: selectedBot === 'sage' ? '#C084FC' : '#E2E8F0',
+                        background: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(9, 9, 11, 0.05)',
+                        borderColor: border,
+                        color: selectedBot === 'sage' ? (isDark ? '#C4B5FD' : '#6D28D9') : textPri,
                       }}
                     >
                       <span>{selectedBot === 'sage' ? 'Sage Milo' : 'Milo'}</span>
@@ -461,8 +492,8 @@ function ChatbotPage({ theme, toggleTheme }) {
                       <div
                         className="absolute right-0 top-full mt-2 w-56 rounded-2xl p-2 border shadow-2xl backdrop-blur-xl z-50 text-left animate-in fade-in zoom-in-95 duration-150"
                         style={{
-                          background: isDark ? '#141419' : '#FFFFFF',
-                          borderColor: isDark ? 'rgba(168, 85, 247, 0.3)' : 'rgba(0, 0, 0, 0.1)',
+                          background: isDark ? '#141416' : '#F5F5F7',
+                          borderColor: border,
                         }}
                       >
                         {/* Option 1: Milo */}
