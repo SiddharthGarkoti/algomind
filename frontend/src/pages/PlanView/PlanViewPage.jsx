@@ -1662,10 +1662,17 @@ function PlanViewPage({ theme, toggleTheme }) {
             <p
               className="text-sm leading-[1.95] whitespace-pre-line"
               style={{ color: textSec }}
-              dangerouslySetInnerHTML={{
-                __html: topic.theory.body.replace(/\*\*(.*?)\*\*/g, `<strong style="color:${textPri};font-weight:700">$1</strong>`),
-              }}
-            />
+            >
+              {topic.theory.body.split(/(\*\*.*?\*\*)/g).map((part, i) =>
+                part.startsWith('**') && part.endsWith('**') && part.length > 4 ? (
+                  <strong key={i} style={{ color: textPri, fontWeight: 700 }}>
+                    {part.slice(2, -2)}
+                  </strong>
+                ) : (
+                  part
+                )
+              )}
+            </p>
             <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2">
               {topic.theory.keyIdeas.map((idea, i) => (
                 <div key={i} className="flex items-center gap-2 px-3 py-2.5 rounded-xl"

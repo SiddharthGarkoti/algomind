@@ -256,6 +256,23 @@ class SendOTPView(APIView):
 
 
 
+def _check_otp_with_lockout(otp_key, attempt_key, submitted_otp, max_attempts=5):
+    """Verify OTP from cache and invalidate it after max_attempts failed guesses."""
+    stored = cache.get(otp_key)
+    if not stored:
+        return False, 'Verification code has expired or was not requested. Please click "Resend code".'
+    if stored != submitted_otp:
+        attempts = (cache.get(attempt_key) or 0) + 1
+        if attempts >= max_attempts:
+            cache.delete(otp_key)
+            cache.delete(attempt_key)
+            return False, 'Too many incorrect attempts. Please request a new verification code.'
+        cache.set(attempt_key, attempts, timeout=600)
+        return False, 'Incorrect verification code. Please check and try again.'
+    cache.delete(attempt_key)
+    return True, None
+
+
 class VerifyOTPView(APIView):
     """
     POST /auth/verify-otp/
@@ -269,11 +286,9 @@ class VerifyOTPView(APIView):
     def post(self, request):
         email = (request.data.get('email') or '').strip().lower()
         otp   = (request.data.get('otp')   or '').strip()
-        stored = cache.get(_otp_cache_key(email))
-        if not stored:
-            return Response({'detail': 'Verification code has expired or was not requested. Please click "Resend code".'}, status=400)
-        if stored != otp:
-            return Response({'detail': 'Incorrect verification code. Please check and try again.'}, status=400)
+        ok, err = _check_otp_with_lockout(_otp_cache_key(email), f'algomind_otp_attempts_{email}', otp)
+        if not ok:
+            return Response({'detail': err}, status=400)
         return Response({'detail': 'Code verified.'})
 
 
@@ -282,30 +297,34 @@ class ForgotPasswordSendOTPView(APIView):
     POST /auth/forgot-password/send-otp/
     Body: { "email": "user@example.com" }
     Generates 6-digit OTP for password reset, sends email. Rate-limited to 60s per email.
+    Returns a generic message to avoid revealing whether an account exists.
     """
     permission_classes = [permissions.AllowAny]
     throttle_classes = [OTPThrottle]
+
+    GENERIC_MSG = 'If the account is valid, a reset email has been sent.'
 
     def post(self, request):
         email = (request.data.get('email') or '').strip().lower()
         if not email or '@' not in email:
             return Response({'detail': 'A valid email address is required.'}, status=400)
 
-        # Enforce that user exists
-        try:
-            user = User.objects.get(email__iexact=email)
-        except User.DoesNotExist:
-            return Response({'detail': 'No account found with this email address.'}, status=400)
-
         # Rate-limit: 60s
         rate_key = f'algomind_forgot_rate_{email}'
         if cache.get(rate_key):
             return Response({'detail': 'Please wait 60 seconds before requesting another reset code.'}, status=429)
+        cache.set(rate_key, True, timeout=60)
+
+        # Do not reveal whether the account exists
+        try:
+            User.objects.get(email__iexact=email)
+        except User.DoesNotExist:
+            return Response({'detail': self.GENERIC_MSG})
 
         # Generate 6-digit OTP
         otp = ''.join(random.choices(string.digits, k=6))
         cache.set(_forgot_otp_cache_key(email), otp, timeout=600)  # 10 minutes
-        cache.set(rate_key, True, timeout=60)
+        cache.delete(f'algomind_forgot_attempts_{email}')
 
         delivery_error = None
         try:
@@ -322,7 +341,7 @@ class ForgotPasswordSendOTPView(APIView):
                 cache.delete(rate_key)
                 return Response({'detail': f'Failed to send email: {e}'}, status=500)
 
-        resp = {'detail': 'Password reset verification code sent to your email.'}
+        resp = {'detail': self.GENERIC_MSG}
         is_dummy = getattr(django_settings, 'IS_DUMMY_EMAIL', False) or (
             'console' in getattr(django_settings, 'EMAIL_BACKEND', '').lower()
         )
@@ -345,11 +364,9 @@ class ForgotPasswordVerifyOTPView(APIView):
     def post(self, request):
         email = (request.data.get('email') or '').strip().lower()
         otp   = (request.data.get('otp') or '').strip()
-        stored = cache.get(_forgot_otp_cache_key(email))
-        if not stored:
-            return Response({'detail': 'Verification code has expired or was not requested. Please click "Resend code".'}, status=400)
-        if stored != otp:
-            return Response({'detail': 'Incorrect verification code. Please check and try again.'}, status=400)
+        ok, err = _check_otp_with_lockout(_forgot_otp_cache_key(email), f'algomind_forgot_attempts_{email}', otp)
+        if not ok:
+            return Response({'detail': err}, status=400)
         return Response({'detail': 'Code verified.'})
 
 
@@ -481,11 +498,13 @@ class ProfileView(generics.RetrieveUpdateAPIView):
             user.avatar_data = ''
             user.save(update_fields=['avatar', 'avatar_data'])
         elif 'avatar' in request.FILES:
+            uploaded = request.FILES['avatar']
+            if uploaded.size > 5 * 1024 * 1024:
+                return Response({'detail': 'Avatar image must be 5 MB or smaller.'}, status=400)
             try:
                 import base64
                 import io
                 from PIL import Image, ImageOps
-                uploaded = request.FILES['avatar']
                 img = Image.open(uploaded)
                 img = ImageOps.exif_transpose(img).convert('RGB')
                 img.thumbnail((256, 256))

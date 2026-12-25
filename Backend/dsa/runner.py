@@ -19,6 +19,15 @@ import json
 import sqlite3
 
 
+# Strip all application secrets (SECRET_KEY, DATABASE_URL, API keys, etc.) from user code subprocesses
+def _sandbox_env():
+    env = {'PATH': os.environ.get('PATH', '')}
+    for key in ('SYSTEMROOT', 'TEMP', 'TMP', 'HOME'):
+        if key in os.environ:
+            env[key] = os.environ[key]
+    return env
+
+
 # ── Static Security Analysis ──────────────────────────────────────────────────
 _PYTHON_BLOCKED = re.compile(
     r'import\s+os\b|import\s+subprocess\b|import\s+socket\b|import\s+sys\b'
@@ -147,6 +156,7 @@ def _execute_python(code: str, stdin: str, timeout: int) -> dict:
                 capture_output=True,
                 text=True,
                 timeout=timeout,
+                env=_sandbox_env(),
             )
             elapsed = time.time() - start
 
@@ -302,6 +312,7 @@ int main() {
                 capture_output=True,
                 text=True,
                 timeout=timeout,
+                env=_sandbox_env(),
             )
             elapsed = time.time() - start
 
@@ -397,6 +408,7 @@ class Main {
                 capture_output=True,
                 text=True,
                 timeout=timeout,
+                env=_sandbox_env(),
             )
             elapsed = time.time() - start
 
@@ -445,6 +457,7 @@ def _execute_javascript(code: str, stdin: str, timeout: int) -> dict:
                 capture_output=True,
                 text=True,
                 timeout=timeout,
+                env=_sandbox_env(),
             )
             elapsed = time.time() - start
 
