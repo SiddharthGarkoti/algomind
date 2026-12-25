@@ -362,7 +362,7 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
                     <img src={avatarUrl} alt={user?.username || 'avatar'} className="w-full h-full object-cover" onError={() => setAvatarFailed(true)} />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-xs font-bold text-white bg-eased-violet">
-                      {getInitials(user)}
+                      {getInitials(user?.username)}
                     </div>
                   )}
                 </div>
