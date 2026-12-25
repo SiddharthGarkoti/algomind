@@ -133,24 +133,34 @@ function Sidebar({ isDark, navigate: navProp, toggleTheme }) {
     await logout();
   };
 
-  // Smooth sliding active tab indicator (including Practice submenu items!)
+  // Smooth sliding active tab indicator (re-measures accurately after submenu/layout transitions)
   useLayoutEffect(() => {
     const navEl = navRef.current;
     if (!navEl) return;
 
-    const activeEl =
+    const getActiveEl = () => (
       navEl.querySelector('.submenu-item.active-item') && isPracticeOpen && isExpanded
         ? navEl.querySelector('.submenu-item.active-item')
-        : navEl.querySelector('.nav-item.active-item') || (isPracticeRoute ? navEl.querySelector('[data-practice-trigger="true"]') : null);
+        : navEl.querySelector('.nav-item.active-item') || (isPracticeRoute ? navEl.querySelector('[data-practice-trigger="true"]') : null)
+    );
 
+    const getOffsetTopRelativeTo = (el, ancestor) => {
+      let y = 0;
+      let node = el;
+      while (node && node !== ancestor) {
+        y += node.offsetTop;
+        node = node.offsetParent;
+      }
+      return y;
+    };
+
+    const activeEl = getActiveEl();
     if (!activeEl) {
       setIndicator(prev => ({ ...prev, visible: false }));
       return;
     }
 
-    const navRect = navEl.getBoundingClientRect();
-    const elRect = activeEl.getBoundingClientRect();
-    const targetY = elRect.top - navRect.top + navEl.scrollTop;
+    const targetY = getOffsetTopRelativeTo(activeEl, navEl);
     const targetH = activeEl.offsetHeight || 40;
 
     let prevY = targetY;
@@ -159,23 +169,43 @@ function Sidebar({ isDark, navigate: navProp, toggleTheme }) {
       if (saved !== null && !Number.isNaN(Number(saved))) prevY = Number(saved);
     } catch {}
 
+    let raf1 = null;
+    let raf2 = null;
+
     if (prevY !== targetY) {
       setIndicator({ y: prevY, height: targetH, visible: true, animate: false });
-      const raf1 = requestAnimationFrame(() => {
-        const raf2 = requestAnimationFrame(() => {
+      raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => {
           setIndicator({ y: targetY, height: targetH, visible: true, animate: true });
         });
-        navEl._raf2 = raf2;
       });
-      try { sessionStorage.setItem('algomind_sidebar_indicator_y', String(targetY)); } catch {}
-      return () => {
-        cancelAnimationFrame(raf1);
-        if (navEl._raf2) cancelAnimationFrame(navEl._raf2);
-      };
     } else {
       setIndicator({ y: targetY, height: targetH, visible: true, animate: true });
-      try { sessionStorage.setItem('algomind_sidebar_indicator_y', String(targetY)); } catch {}
     }
+    try { sessionStorage.setItem('algomind_sidebar_indicator_y', String(targetY)); } catch {}
+
+    // Re-sync whenever submenu max-height transition finishes or inner layout changes
+    const syncPosition = () => {
+      const el = getActiveEl();
+      if (!el) return;
+      const y = getOffsetTopRelativeTo(el, navEl);
+      const h = el.offsetHeight || 40;
+      setIndicator(prev => (prev.y === y && prev.height === h ? prev : { y, height: h, visible: true, animate: true }));
+      try { sessionStorage.setItem('algomind_sidebar_indicator_y', String(y)); } catch {}
+    };
+
+    const submenuEl = navEl.querySelector('.submenu-container');
+    submenuEl?.addEventListener('transitionend', syncPosition);
+    const t = setTimeout(syncPosition, 260);
+    window.addEventListener('resize', syncPosition);
+
+    return () => {
+      if (raf1) cancelAnimationFrame(raf1);
+      if (raf2) cancelAnimationFrame(raf2);
+      clearTimeout(t);
+      submenuEl?.removeEventListener('transitionend', syncPosition);
+      window.removeEventListener('resize', syncPosition);
+    };
   }, [location.pathname, isPracticeOpen, isExpanded, isPracticeRoute]);
 
   const togglePin = (e) => {
