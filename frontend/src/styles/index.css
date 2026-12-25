@@ -178,12 +178,12 @@
   30%           { transform: translate3d(0, -6px, 0); }
 }
 @keyframes pageEnter {
-  from { opacity: 0.01; transform: translate3d(0, 6px, 0); }
-  to   { opacity: 1;    transform: translate3d(0, 0, 0); }
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 .spinner              { animation: spin 1s linear infinite; will-change: transform; }
-.page-enter           { animation: pageEnter 200ms cubic-bezier(0.2, 0, 0, 1) both; isolation: isolate; }
+.page-enter           { animation: pageEnter 320ms cubic-bezier(0.22, 1, 0.36, 1) 20ms both; isolation: isolate; }
 .notification-fade-in { animation: notificationFade 0.4s ease forwards; isolation: isolate; }
 .streak-plus-one {
   animation: streakPop 1.2s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
@@ -303,6 +303,7 @@
   color: #94A3B8;
   cursor: pointer;
   position: relative;
+  z-index: 1;
   text-decoration: none;
   border-radius: 12px;
   margin: 2px 8px;
@@ -313,11 +314,22 @@
 }
 .nav-item.active-item {
   color: #A5B4FC;
-  background-color: rgba(99, 102, 241, 0.16);
-  box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.25), 0 6px 18px -6px rgba(99, 102, 241, 0.32);
   font-weight: 600;
 }
-.nav-item.active-item::before {
+.sidebar-active-indicator {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 0;
+  height: 46px;
+  border-radius: 12px;
+  background-color: rgba(99, 102, 241, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.25), 0 6px 18px -6px rgba(99, 102, 241, 0.32);
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform, opacity;
+}
+.sidebar-active-indicator::before {
   content: '';
   position: absolute;
   left: 2px;
@@ -491,6 +503,8 @@
 [data-theme="light"] .nav-item:hover { background-color: rgba(99, 102, 241, 0.06); color: #334155; }
 [data-theme="light"] .nav-item.active-item {
   color: #4F46E5;
+}
+[data-theme="light"] .sidebar-active-indicator {
   background-color: rgba(99, 102, 241, 0.11);
   box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.22), 0 6px 16px -6px rgba(79, 70, 229, 0.22);
 }

@@ -1,11 +1,12 @@
-import { useState, useEffect, useRef } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getInitials } from '../utils/initials.js';
 import SignInModal from './login/SignInModal.jsx';
 
 function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
   const navigate = navProp || useNavigate();
+  const location = useLocation();
   const { user, isGuest, logout } = useAuth();
 
   const [isPinned, setIsPinned] = useState(() => {
@@ -20,6 +21,8 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
 
   const profileMenuRef = useRef(null);
   const profileBtnRef = useRef(null);
+  const navRef = useRef(null);
+  const [indicator, setIndicator] = useState({ y: 0, visible: false, animate: false });
 
   const bgColor = isDark ? '#121315' : '#FFFFFF';
   const borderCol = isDark ? 'rgba(70,69,84,0.15)' : 'rgba(0,0,0,0.07)';
@@ -67,12 +70,45 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
     await logout();
   };
 
+  useLayoutEffect(() => {
+    const navEl = navRef.current;
+    if (!navEl) return;
+    const activeEl = navEl.querySelector('.nav-item.active-item');
+    if (!activeEl) {
+      setIndicator(prev => ({ ...prev, visible: false }));
+      return;
+    }
+    const targetY = activeEl.offsetTop;
+    let prevY = targetY;
+    try {
+      const saved = sessionStorage.getItem('algomind_sidebar_indicator_y');
+      if (saved !== null && !Number.isNaN(Number(saved))) prevY = Number(saved);
+    } catch {}
+
+    if (prevY !== targetY) {
+      setIndicator({ y: prevY, visible: true, animate: false });
+      const raf1 = requestAnimationFrame(() => {
+        const raf2 = requestAnimationFrame(() => {
+          setIndicator({ y: targetY, visible: true, animate: true });
+        });
+        navEl._raf2 = raf2;
+      });
+      try { sessionStorage.setItem('algomind_sidebar_indicator_y', String(targetY)); } catch {}
+      return () => {
+        cancelAnimationFrame(raf1);
+        if (navEl._raf2) cancelAnimationFrame(navEl._raf2);
+      };
+    } else {
+      setIndicator({ y: targetY, visible: true, animate: true });
+      try { sessionStorage.setItem('algomind_sidebar_indicator_y', String(targetY)); } catch {}
+    }
+  }, [location.pathname, isPracticeOpen]);
+
   const NavItem = ({ path, icon, label, faded = false }) => (
     <NavLink to={path} end={path === '/dashboard'}
       className={({ isActive }) => `nav-item${isActive ? ' active-item' : ''}`}
       style={({ isActive }) => ({
         color: isActive ? (isDark ? '#FFFFFF' : '#4F46E5') : textMuted,
-        backgroundColor: isActive ? 'rgba(99,102,241,0.12)' : 'transparent',
         opacity: faded ? 0.45 : 1,
       })}
     >
@@ -129,7 +165,19 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
         </div>
 
         {/* Navigation */}
-        <nav className="flex-grow py-3 overflow-y-auto overflow-x-hidden">
+        <nav ref={navRef} className="relative flex-grow py-3 overflow-y-auto overflow-x-hidden">
+          {indicator.visible && (
+            <div
+              className="sidebar-active-indicator"
+              style={{
+                transform: `translate3d(0, ${indicator.y}px, 0)`,
+                transition: indicator.animate
+                  ? 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease'
+                  : 'none',
+              }}
+              aria-hidden="true"
+            />
+          )}
           <div className="space-y-1">
             {NAV_TOP.map(item => <NavItem key={item.path} {...item} />)}
 
@@ -171,7 +219,6 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
             <NavLink to="/chatbot"
               className={({ isActive }) => `nav-item${isActive ? ' active-item' : ''}`}
               style={({ isActive }) => ({
-                background: isActive ? 'rgba(99,102,241,0.12)' : 'transparent',
                 color: isActive ? (isDark ? '#FFFFFF' : '#4F46E5') : textMuted,
               })}
             >
