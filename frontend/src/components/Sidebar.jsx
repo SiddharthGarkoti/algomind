@@ -56,6 +56,7 @@ function Sidebar({ isDark, navigate: navProp, toggleTheme }) {
   const profileMenuRef = useRef(null);
   const profileBtnRef = useRef(null);
   const navRef = useRef(null);
+  const indicatorRef = useRef(null);
   const mountedPathRef = useRef(null);
   const [indicator, setIndicator] = useState({ y: 0, height: 40, isSubmenu: false, visible: false, animate: true });
 
@@ -134,7 +135,9 @@ function Sidebar({ isDark, navigate: navProp, toggleTheme }) {
     await logout();
   };
 
-  // Smooth sliding active tab indicator (re-measures accurately after submenu/layout transitions)
+  // Smooth sliding active tab indicator:
+  // - On route change: glides smoothly from previous tab Y to new tab Y (GPU transform transition).
+  // - On sidebar expand/collapse or submenu resize: locks pixel-tight to the active item every frame (no lag/drift!).
   useLayoutEffect(() => {
     const navEl = navRef.current;
     if (!navEl) return;
@@ -171,45 +174,90 @@ function Sidebar({ isDark, navigate: navProp, toggleTheme }) {
       if (saved !== null && !Number.isNaN(Number(saved))) prevY = Number(saved);
     } catch {}
 
-    let raf1 = null;
-    let raf2 = null;
-    const isRouteChange = mountedPathRef.current !== location.pathname;
+    const isRouteChange = mountedPathRef.current !== null && mountedPathRef.current !== location.pathname;
+    const isFirstMount = mountedPathRef.current === null;
     mountedPathRef.current = location.pathname;
 
+    let rafId = null;
+    let rafId2 = null;
+
     if (isRouteChange && prevY !== targetY) {
+      // Genuine tab switch -> glide smoothly from old tab to new tab
       setIndicator({ y: prevY, height: targetH, isSubmenu, visible: true, animate: false });
-      raf1 = requestAnimationFrame(() => {
-        raf2 = requestAnimationFrame(() => {
+      rafId = requestAnimationFrame(() => {
+        rafId2 = requestAnimationFrame(() => {
           setIndicator({ y: targetY, height: targetH, isSubmenu, visible: true, animate: true });
         });
       });
-    } else {
-      setIndicator({ y: targetY, height: targetH, isSubmenu, visible: true, animate: true });
+      try { sessionStorage.setItem('algomind_sidebar_indicator_y', String(targetY)); } catch {}
+      return () => {
+        if (rafId) cancelAnimationFrame(rafId);
+        if (rafId2) cancelAnimationFrame(rafId2);
+      };
     }
-    try { sessionStorage.setItem('algomind_sidebar_indicator_y', String(targetY)); } catch {}
 
-    // Re-sync whenever submenu max-height transition finishes or inner layout changes
-    const syncPosition = () => {
+    if (isFirstMount) {
+      setIndicator({ y: targetY, height: targetH, isSubmenu, visible: true, animate: prevY === targetY });
+      if (prevY !== targetY) {
+        setIndicator({ y: prevY, height: targetH, isSubmenu, visible: true, animate: false });
+        rafId = requestAnimationFrame(() => {
+          rafId2 = requestAnimationFrame(() => {
+            setIndicator({ y: targetY, height: targetH, isSubmenu, visible: true, animate: true });
+          });
+        });
+      }
+      try { sessionStorage.setItem('algomind_sidebar_indicator_y', String(targetY)); } catch {}
+      return () => {
+        if (rafId) cancelAnimationFrame(rafId);
+        if (rafId2) cancelAnimationFrame(rafId2);
+      };
+    }
+
+    // Same route, sidebar hover/pin or submenu toggled -> track active item EVERY FRAME with zero drift
+    setIndicator(prev => ({
+      ...prev,
+      y: targetY,
+      height: targetH,
+      isSubmenu,
+      visible: true,
+      animate: false,
+    }));
+
+    const startTime = performance.now();
+    const TRACK_MS = 320; // longer than submenu max-height transition (240ms)
+
+    const trackFrame = (now) => {
       const el = getActiveEl();
-      if (!el) return;
-      const sub = el.classList.contains('submenu-item');
-      const y = getOffsetTopRelativeTo(el, navEl);
-      const h = el.offsetHeight || 40;
-      setIndicator(prev => (prev.y === y && prev.height === h && prev.isSubmenu === sub ? prev : { y, height: h, isSubmenu: sub, visible: true, animate: true }));
-      try { sessionStorage.setItem('algomind_sidebar_indicator_y', String(y)); } catch {}
+      const bar = indicatorRef.current;
+      if (el && bar) {
+        const y = getOffsetTopRelativeTo(el, navEl);
+        const h = el.offsetHeight || 40;
+        bar.style.transition = 'clip-path 200ms cubic-bezier(0.2, 0, 0, 1), opacity 160ms ease';
+        bar.style.transform = `translate3d(0, ${y}px, 0)`;
+        bar.style.height = `${h}px`;
+        try { sessionStorage.setItem('algomind_sidebar_indicator_y', String(y)); } catch {}
+      }
+      if (now - startTime < TRACK_MS) {
+        rafId = requestAnimationFrame(trackFrame);
+      } else {
+        // Restore smooth transform transition once submenu settles
+        const finalEl = getActiveEl();
+        if (finalEl) {
+          const finalY = getOffsetTopRelativeTo(finalEl, navEl);
+          const finalH = finalEl.offsetHeight || 40;
+          const finalSub = finalEl.classList.contains('submenu-item');
+          if (bar) bar.style.transition = '';
+          setIndicator({ y: finalY, height: finalH, isSubmenu: finalSub, visible: true, animate: true });
+          try { sessionStorage.setItem('algomind_sidebar_indicator_y', String(finalY)); } catch {}
+        }
+      }
     };
 
-    const submenuEl = navEl.querySelector('.submenu-container');
-    submenuEl?.addEventListener('transitionend', syncPosition);
-    const t = setTimeout(syncPosition, 260);
-    window.addEventListener('resize', syncPosition);
+    rafId = requestAnimationFrame(trackFrame);
 
     return () => {
-      if (raf1) cancelAnimationFrame(raf1);
-      if (raf2) cancelAnimationFrame(raf2);
-      clearTimeout(t);
-      submenuEl?.removeEventListener('transitionend', syncPosition);
-      window.removeEventListener('resize', syncPosition);
+      if (rafId) cancelAnimationFrame(rafId);
+      if (indicatorRef.current) indicatorRef.current.style.transition = '';
     };
   }, [location.pathname, isPracticeOpen, isExpanded, isPracticeRoute]);
 
@@ -364,6 +412,7 @@ function Sidebar({ isDark, navigate: navProp, toggleTheme }) {
         <nav ref={navRef} className="relative flex-grow flex flex-col py-3 overflow-y-auto overflow-x-hidden">
           {indicator.visible && (
             <div
+              ref={indicatorRef}
               className={`sidebar-active-indicator${indicator.isSubmenu && isExpanded ? ' in-submenu' : ''}${indicator.animate ? '' : ' no-transition'}`}
               style={{
                 height: `${indicator.height}px`,
