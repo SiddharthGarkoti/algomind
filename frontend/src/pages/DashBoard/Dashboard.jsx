@@ -312,8 +312,8 @@ function Dashboard({ theme, toggleTheme }) {
     <div className="dashboard-layout min-h-screen flex" style={{ background: bg, color: textPri }}>
       <Sidebar isDark={isDark} navigate={navigate} onOpenChat={handleOpenChat} />
 
-      <div className="flex-grow flex flex-col min-h-screen overflow-x-hidden">
-        <div className="main-container flex flex-col flex-grow">
+      <div className="flex-grow min-w-0 flex flex-col min-h-screen overflow-x-clip">
+        <div className="main-container flex flex-col flex-grow min-w-0">
           <Header theme={theme} toggleTheme={toggleTheme} onOpenChat={handleOpenChat} />
 
           <main className="w-full px-6 py-5 flex gap-6 flex-grow page-enter">

@@ -22,8 +22,8 @@ function DashboardLayout({ children, theme, toggleTheme, hideHeader = false, noP
     <div className="dashboard-layout min-h-screen flex" style={{ background: bg, color: isDark ? '#e3e2e5' : '#0F172A' }}>
       <Sidebar isDark={isDark} onOpenChat={(friend) => setChatFriend(friend)} />
 
-      <div className="flex-grow flex flex-col min-h-screen overflow-x-hidden">
-        <div className="main-container flex flex-col flex-grow min-h-screen">
+      <div className="flex-grow min-w-0 flex flex-col min-h-screen overflow-x-clip">
+        <div className="main-container flex flex-col flex-grow min-w-0">
           {!hideHeader && (
             <Header
               theme={theme}
