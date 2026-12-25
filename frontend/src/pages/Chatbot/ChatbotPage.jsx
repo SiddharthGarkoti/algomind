@@ -487,10 +487,10 @@ function ChatbotPage({ theme, toggleTheme }) {
                       <span className="material-symbols-outlined text-sm">keyboard_arrow_down</span>
                     </button>
 
-                    {/* Dropdown Menu */}
+                    {/* Dropdown Menu — opens upward so it never overlaps Chat/History or suggestions */}
                     {dropdownOpen && (
                       <div
-                        className="absolute right-0 top-full mt-2 w-56 rounded-2xl p-2 border shadow-2xl backdrop-blur-xl z-50 text-left animate-in fade-in zoom-in-95 duration-150"
+                        className="absolute right-0 bottom-full mb-2.5 w-64 rounded-2xl p-2 border shadow-2xl backdrop-blur-xl z-50 text-left animate-in fade-in zoom-in-95 duration-150"
                         style={{
                           background: isDark ? '#141416' : '#F5F5F7',
                           borderColor: border,
@@ -500,18 +500,18 @@ function ChatbotPage({ theme, toggleTheme }) {
                         <button
                           type="button"
                           onClick={() => handleSelectModel('milo')}
-                          className="w-full flex items-start gap-2.5 p-2.5 rounded-xl transition-gpu hover:bg-white/[0.06] text-left cursor-pointer"
+                          className="btn-wrap w-full flex items-start gap-2.5 p-2.5 rounded-xl transition-gpu hover:bg-black/5 dark:hover:bg-white/[0.06] text-left cursor-pointer"
                           style={{
-                            background: selectedBot === 'milo' ? 'rgba(99,102,241,0.15)' : 'transparent',
+                            background: selectedBot === 'milo' ? (isDark ? 'rgba(99,102,241,0.16)' : 'rgba(99,102,241,0.12)') : 'transparent',
                           }}
                         >
                           <div className="w-7 h-7 rounded-full overflow-hidden p-0.5 border shrink-0 mt-0.5"
-                            style={{ background: 'linear-gradient(135deg, #6366F1, #818CF8)', borderColor: 'rgba(255,255,255,0.2)' }}>
-                            <img src="/milo.png" alt="Milo" className="w-full h-full rounded-full object-cover bg-black" />
+                            style={{ background: isDark ? '#27272A' : '#E4E4E7', borderColor: border }}>
+                            <img src="/milo.png" alt="Milo" className="w-full h-full rounded-full object-cover" />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <span className="text-xs font-bold text-white block">Milo</span>
-                            <p className="text-xs mt-0.5" style={{ color: textSec }}>Fast, socratic algorithmic guidance</p>
+                            <span className="text-xs font-bold block" style={{ color: textPri }}>Milo</span>
+                            <p className="text-xs mt-0.5 leading-snug" style={{ color: textSec }}>Fast algorithmic guidance</p>
                           </div>
                         </button>
 
@@ -519,18 +519,18 @@ function ChatbotPage({ theme, toggleTheme }) {
                         <button
                           type="button"
                           onClick={() => handleSelectModel('sage')}
-                          className="w-full flex items-start gap-2.5 p-2.5 rounded-xl transition-gpu hover:bg-white/[0.06] text-left cursor-pointer mt-1"
+                          className="btn-wrap w-full flex items-start gap-2.5 p-2.5 rounded-xl transition-gpu hover:bg-black/5 dark:hover:bg-white/[0.06] text-left cursor-pointer mt-1"
                           style={{
-                            background: selectedBot === 'sage' ? 'rgba(168,85,247,0.18)' : 'transparent',
+                            background: selectedBot === 'sage' ? (isDark ? 'rgba(124,58,237,0.18)' : 'rgba(124,58,237,0.12)') : 'transparent',
                           }}
                         >
                           <div className="w-7 h-7 rounded-full overflow-hidden p-0.5 border shrink-0 mt-0.5"
-                            style={{ background: 'linear-gradient(135deg, #A855F7, #EC4899)', borderColor: 'rgba(255,255,255,0.2)' }}>
-                            <img src="/milo.png" alt="Sage Milo" className="w-full h-full rounded-full object-cover bg-black" />
+                            style={{ background: isDark ? '#27272A' : '#E4E4E7', borderColor: 'rgba(124,58,237,0.4)' }}>
+                            <img src="/milo.png" alt="Sage Milo" className="w-full h-full rounded-full object-cover" />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <span className="text-xs font-bold text-purple-300 block">Sage Milo</span>
-                            <p className="text-xs mt-0.5" style={{ color: textSec }}>Deep invariant proofs & stress-testing</p>
+                            <span className="text-xs font-bold block" style={{ color: isDark ? '#C4B5FD' : '#6D28D9' }}>Sage Milo</span>
+                            <p className="text-xs mt-0.5 leading-snug" style={{ color: textSec }}>Deep proofs &amp; stress-testing</p>
                           </div>
                         </button>
                       </div>
@@ -593,13 +593,13 @@ function ChatbotPage({ theme, toggleTheme }) {
                     <button
                       key={idx}
                       onClick={() => send(item.prompt)}
-                      className="w-full flex items-center gap-3.5 px-4 py-2.5 rounded-2xl transition-gpu duration-200 hover:bg-white/[0.04] cursor-pointer text-left group border border-transparent hover:border-purple-500/20"
+                      className="btn-wrap w-full flex items-center gap-3.5 px-4 py-2.5 rounded-2xl transition-gpu duration-200 hover:bg-black/5 dark:hover:bg-white/[0.04] cursor-pointer text-left group border border-transparent hover:border-purple-500/20"
                       style={{ color: textSec }}
                     >
-                      <span className="material-symbols-outlined text-lg group-hover:text-purple-400 transition-colors shrink-0">
+                      <span className="material-symbols-outlined text-lg group-hover:text-purple-500 dark:group-hover:text-purple-400 transition-colors shrink-0">
                         {item.icon}
                       </span>
-                      <span className="text-xs sm:text-sm font-normal group-hover:text-white transition-colors truncate">
+                      <span className="text-xs sm:text-sm font-normal group-hover:text-zinc-900 dark:group-hover:text-white transition-colors">
                         {item.label}
                       </span>
                     </button>
