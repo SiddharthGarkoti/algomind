@@ -258,7 +258,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
             </div>
             <button
               onClick={() => setShowSignIn(true)}
-              className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition-all hover:opacity-90 cursor-pointer"
+              className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition-gpu hover:opacity-90 cursor-pointer"
               style={{ background: '#6366F1', color: '#fff' }}>
               Sign In
             </button>
@@ -366,7 +366,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
                   <div className="flex gap-1 p-0.5 rounded-lg" style={{ background: surfLow, border: `1px solid ${border}` }}>
                     {availablePlatforms.map(({ key, label }) => (
                       <button key={key} onClick={() => setSolvedTab(key)}
-                        className="px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer"
+                        className="px-2.5 py-1 rounded-md text-[11px] font-semibold transition-gpu cursor-pointer"
                         style={solvedTab === key ? { background: '#6366F1', color: '#fff' } : { color: textSec }}>
                         {label}
                       </button>
@@ -395,14 +395,14 @@ function AnalyticsPage({ theme, toggleTheme }) {
                           <span className="font-bold" style={{ color: textPri }}>{val}</span>
                         </div>
                         <div className="h-1.5 rounded-full overflow-hidden" style={{ background: surfLow }}>
-                          <div className="h-full rounded-full transition-all duration-700"
+                          <div className="h-full rounded-full transition-gpu duration-700"
                             style={{ width: `${currentStats.total > 0 ? Math.round((val/currentStats.total)*100) : 0}%`, background: color }} />
                         </div>
                       </div>
                     ))}
                     {currentStats.url && (
                       <a href={currentStats.url} target="_blank" rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-lg transition-all hover:opacity-75 mt-0.5"
+                        className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-lg transition-gpu hover:opacity-75 mt-0.5"
                         style={{ background: 'rgba(99,102,241,0.1)', color: '#818CF8' }}>
                         <span>View platform profile</span>
                         <span className="material-symbols-outlined text-[10px]">open_in_new</span>
@@ -447,7 +447,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
                             <button
                               disabled={refreshing === p.platform_name}
                               onClick={() => refreshPlatform(p.platform_name)}
-                              className="p-1.5 rounded-lg transition-all hover:opacity-75 disabled:opacity-40 cursor-pointer"
+                              className="p-1.5 rounded-lg transition-gpu hover:opacity-75 disabled:opacity-40 cursor-pointer"
                               style={{ background: 'rgba(99,102,241,0.1)' }}
                               title="Refresh stats">
                               <span className={`material-symbols-outlined text-sm ${refreshing === p.platform_name ? 'animate-spin' : ''}`}
@@ -457,7 +457,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
                               href={p.platform_name === 'leetcode' ? `https://leetcode.com/${p.handle}` : `https://codeforces.com/profile/${p.handle}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="p-1.5 rounded-lg transition-all hover:opacity-75"
+                              className="p-1.5 rounded-lg transition-gpu hover:opacity-75"
                               style={{ background: 'rgba(255,255,255,0.05)', color: textSec }}>
                               <span className="material-symbols-outlined text-sm">open_in_new</span>
                             </a>
@@ -522,7 +522,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
                         <div
                           key={t.slug}
                           onClick={() => setSelectedTopic(t)}
-                          className="group p-3 rounded-xl transition-all duration-200 hover:scale-[1.008] cursor-pointer flex items-center justify-between gap-3 border"
+                          className="group p-3 rounded-xl transition-gpu duration-200 hover:scale-[1.008] cursor-pointer flex items-center justify-between gap-3 border"
                           style={{
                             background: surfLow,
                             borderColor: border,
@@ -574,7 +574,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
                   {masteredTopics.length > 5 && (
                     <button
                       onClick={() => setShowAllMastered(prev => !prev)}
-                      className="w-full mt-3 py-2 px-3 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1 cursor-pointer hover:opacity-90 active:scale-[0.99]"
+                      className="w-full mt-3 py-2 px-3 rounded-xl text-xs font-semibold transition-gpu flex items-center justify-center gap-1 cursor-pointer hover:opacity-90 active:scale-[0.99]"
                       style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}>
                       <span>{showAllMastered ? 'Show Less' : `Show More Mastered (${masteredTopics.length})`}</span>
                       <span className="material-symbols-outlined text-sm">{showAllMastered ? 'expand_less' : 'expand_more'}</span>
@@ -620,7 +620,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
                         <div
                           key={t.slug}
                           onClick={() => setSelectedTopic(t)}
-                          className="group p-3 rounded-xl transition-all duration-200 hover:scale-[1.008] cursor-pointer flex items-center justify-between gap-3 border"
+                          className="group p-3 rounded-xl transition-gpu duration-200 hover:scale-[1.008] cursor-pointer flex items-center justify-between gap-3 border"
                           style={{
                             background: surfLow,
                             borderColor: border,
@@ -672,7 +672,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
                   {noviceTopics.length > 5 && (
                     <button
                       onClick={() => setShowAllNovice(prev => !prev)}
-                      className="w-full mt-3 py-2 px-3 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1 cursor-pointer hover:opacity-90 active:scale-[0.99]"
+                      className="w-full mt-3 py-2 px-3 rounded-xl text-xs font-semibold transition-gpu flex items-center justify-center gap-1 cursor-pointer hover:opacity-90 active:scale-[0.99]"
                       style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}>
                       <span>{showAllNovice ? 'Show Less' : `Show More Focus Areas (${noviceTopics.length})`}</span>
                       <span className="material-symbols-outlined text-sm">{showAllNovice ? 'expand_less' : 'expand_more'}</span>
@@ -706,7 +706,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
                         href={sub.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center justify-between p-2.5 rounded-xl transition-all hover:border-purple-500/30 border block"
+                        className="flex items-center justify-between p-2.5 rounded-xl transition-gpu hover:border-purple-500/30 border block"
                         style={{ background: surfLow, borderColor: border, textDecoration: 'none' }}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
@@ -830,7 +830,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
                 return (
                   <button
                     onClick={() => handleStartLearning(selectedTopic)}
-                    className="px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all hover:opacity-90 active:scale-95 cursor-pointer shadow-lg"
+                    className="px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-gpu hover:opacity-90 active:scale-95 cursor-pointer shadow-lg"
                     style={{
                       background: isMastered
                         ? 'linear-gradient(135deg, #7C3AED, #A855F7)'

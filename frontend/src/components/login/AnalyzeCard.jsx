@@ -23,7 +23,7 @@ function AnalyzeCard({ lcUsername, cfUsername, lcError, cfError, generalError, l
       <div className="absolute right-0 bottom-0 w-[500px] h-[500px] bg-purple-500/18 dark:bg-purple-600/10 blur-[150px] rounded-full pointer-events-none -z-10" />
 
       {/* Floating card with sleek ambient purple underglow */}
-      <div className="relative w-full max-w-md p-10 rounded-2xl transition-all duration-300 hover:scale-[1.01]
+      <div className="relative w-full max-w-md p-10 rounded-2xl transition-gpu duration-300 hover:scale-[1.01]
         bg-white/95 dark:bg-[#08080A]/85 backdrop-blur-xl
         border border-gray-200/80 dark:border-white/[0.08]
         shadow-[0_20px_50px_-10px_rgba(168,85,247,0.20),0_4px_20px_-2px_rgba(0,0,0,0.05)]
@@ -56,7 +56,7 @@ function AnalyzeCard({ lcUsername, cfUsername, lcError, cfError, generalError, l
                 placeholder="Enter your username"
                 value={lcUsername}
                 onChange={(e) => onChange('lcUsername', e.target.value)}
-                className="w-full bg-gray-50/50 dark:bg-surface-container-low px-4 py-4 rounded-t-xl transition-all outline-none text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-600 font-body"
+                className="w-full bg-gray-50/50 dark:bg-surface-container-low px-4 py-4 rounded-t-xl transition-gpu outline-none text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-600 font-body"
               />
               <span className={`material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 transition-colors ${lcError ? 'text-red-500' : 'text-gray-400 dark:text-gray-600 group-focus-within:text-purple-600 dark:group-focus-within:text-purple-400'}`}>
                 person
@@ -85,7 +85,7 @@ function AnalyzeCard({ lcUsername, cfUsername, lcError, cfError, generalError, l
                 placeholder="Enter your username"
                 value={cfUsername}
                 onChange={(e) => onChange('cfUsername', e.target.value)}
-                className="w-full bg-gray-50/50 dark:bg-surface-container-low px-4 py-4 rounded-t-xl transition-all outline-none text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-600 font-body"
+                className="w-full bg-gray-50/50 dark:bg-surface-container-low px-4 py-4 rounded-t-xl transition-gpu outline-none text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-600 font-body"
               />
               <span className={`material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 transition-colors ${cfError ? 'text-red-500' : 'text-gray-400 dark:text-gray-600 group-focus-within:text-purple-600 dark:group-focus-within:text-purple-400'}`}>
                 person

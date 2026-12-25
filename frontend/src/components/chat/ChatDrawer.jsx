@@ -228,7 +228,7 @@ function ChatDrawer({ friend, onClose, isDark }) {
               style={{ color: textPri }}
             />
             <button onClick={() => setShowEmoji(p => !p)}
-              className="shrink-0 transition-all hover:scale-110"
+              className="shrink-0 transition-gpu hover:scale-110"
               style={{ color: showEmoji ? '#6366F1' : textSec }}>
               <span className="material-symbols-outlined text-xl">emoji_emotions</span>
             </button>
@@ -236,7 +236,7 @@ function ChatDrawer({ friend, onClose, isDark }) {
           <button
             onClick={handleSend}
             disabled={!input.trim() || sending}
-            className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 transition-all active:scale-90 disabled:opacity-50"
+            className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 transition-gpu active:scale-90 disabled:opacity-50"
             style={{ background: input.trim() ? '#6366F1' : surfLow, color: input.trim() ? '#fff' : textSec }}>
             <span className="material-symbols-outlined">send</span>
           </button>
@@ -246,7 +246,7 @@ function ChatDrawer({ friend, onClose, isDark }) {
           <button
             title="Send Image — AlgoMind Plus"
             onClick={() => alert('Image sharing is available with AlgoMind Plus. Upgrade in Settings → Plans.')}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-semibold transition-all hover:opacity-80"
+            className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-semibold transition-gpu hover:opacity-80"
             style={{ background: isDark ? 'rgba(245,158,11,0.1)' : 'rgba(245,158,11,0.08)', color: '#F59E0B', border: '1px solid rgba(245,158,11,0.25)' }}>
             <span className="material-symbols-outlined text-sm">image</span>
             Image
@@ -255,7 +255,7 @@ function ChatDrawer({ friend, onClose, isDark }) {
           <button
             title="Send Audio — AlgoMind Plus"
             onClick={() => alert('Audio sharing is available with AlgoMind Plus. Upgrade in Settings → Plans.')}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-semibold transition-all hover:opacity-80"
+            className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-semibold transition-gpu hover:opacity-80"
             style={{ background: isDark ? 'rgba(245,158,11,0.1)' : 'rgba(245,158,11,0.08)', color: '#F59E0B', border: '1px solid rgba(245,158,11,0.25)' }}>
             <span className="material-symbols-outlined text-sm">mic</span>
             Audio

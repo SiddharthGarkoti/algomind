@@ -210,7 +210,7 @@ function ProfilePage({ theme, toggleTheme }) {
                   <img src={resolvedAvatar} alt="profile" className="w-full h-full object-cover" />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-xl font-bold text-white"
-                    style={{ background: 'linear-gradient(135deg, #6366F1, #A855F7)' }}>
+                    style={{ background: 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)' }}>
                     {initials}
                   </div>
                 )}
@@ -294,7 +294,7 @@ function ProfilePage({ theme, toggleTheme }) {
                         </span>
                         {user?.plan_tier !== 'pro' && (
                           <button
-                            className="text-[10px] font-semibold flex items-center gap-1 px-2.5 py-0.5 rounded-md transition-all hover:opacity-85 cursor-pointer"
+                            className="text-[10px] font-semibold flex items-center gap-1 px-2.5 py-0.5 rounded-md transition-gpu hover:opacity-85 cursor-pointer"
                             style={{ background: 'rgba(99, 102, 241, 0.12)', color: '#818CF8', border: '1px solid rgba(99, 102, 241, 0.2)' }}
                             onClick={() => navigate('/plans')}>
                             <span className="material-symbols-outlined text-[12px]">bolt</span>
@@ -313,7 +313,7 @@ function ProfilePage({ theme, toggleTheme }) {
                     </div>
                     <button
                       onClick={() => setEditing(true)}
-                      className="px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all hover:bg-white/[0.05] cursor-pointer"
+                      className="px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-gpu hover:bg-white/[0.05] cursor-pointer"
                       style={{ background: surfaceLo, color: textPri, border: `1px solid ${border}` }}>
                       <span className="material-symbols-outlined text-sm">edit</span>
                       Edit Profile
@@ -452,7 +452,7 @@ function ProfilePage({ theme, toggleTheme }) {
               {/* Unlocked Only Filter */}
               <button
                 onClick={() => setUnlockedOnly(prev => !prev)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-all shrink-0 self-start sm:self-auto border"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-gpu shrink-0 self-start sm:self-auto border"
                 style={{
                   background: unlockedOnly ? 'rgba(34, 197, 94, 0.15)' : surfaceLo,
                   borderColor: unlockedOnly ? 'rgba(34, 197, 94, 0.4)' : border,
@@ -477,7 +477,7 @@ function ProfilePage({ theme, toggleTheme }) {
                 value={badgeSearch}
                 onChange={(e) => setBadgeSearch(e.target.value)}
                 placeholder="Search 180+ badges (e.g. DP, SQL, 1400, Binary Search, Streak)..."
-                className="w-full pl-9 pr-8 py-2 rounded-xl text-xs border outline-none transition-all"
+                className="w-full pl-9 pr-8 py-2 rounded-xl text-xs border outline-none transition-gpu"
                 style={{
                   background: surfaceLo,
                   borderColor: border,
@@ -510,7 +510,7 @@ function ProfilePage({ theme, toggleTheme }) {
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all cursor-pointer shrink-0"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-gpu cursor-pointer shrink-0"
                   style={{
                     background: activeTab === tab.id ? '#6366F1' : 'transparent',
                     color: activeTab === tab.id ? '#FFFFFF' : textSec,
@@ -551,7 +551,7 @@ function ProfilePage({ theme, toggleTheme }) {
                   <button
                     key={badge.id}
                     onClick={() => setSelectedBadge(badge)}
-                    className="group flex flex-col items-center p-3 sm:p-3.5 rounded-2xl border transition-all duration-200 cursor-pointer text-center relative overflow-hidden hover:scale-[1.02]"
+                    className="group flex flex-col items-center p-3 sm:p-3.5 rounded-2xl border transition-gpu duration-200 cursor-pointer text-center relative overflow-hidden hover:scale-[1.02]"
                     style={{
                       background: badge.earned
                         ? (isDark ? 'rgba(99, 102, 241, 0.04)' : 'rgba(99, 102, 241, 0.02)')
@@ -740,7 +740,7 @@ function ProfilePage({ theme, toggleTheme }) {
                   style={{ background: isDark ? 'rgba(255,255,255,0.08)' : '#E2E8F0' }}
                 >
                   <div
-                    className="h-full rounded-full transition-all duration-500"
+                    className="h-full rounded-full transition-gpu duration-500"
                     style={{
                       width: `${Math.min(100, Math.max(0, Math.round((selectedBadge.current / selectedBadge.target) * 100)))}%`,
                       background: selectedBadge.earned
@@ -753,7 +753,7 @@ function ProfilePage({ theme, toggleTheme }) {
 
               <button
                 onClick={() => setSelectedBadge(null)}
-                className="w-full py-2.5 rounded-xl text-xs font-semibold cursor-pointer transition-all hover:opacity-90"
+                className="w-full py-2.5 rounded-xl text-xs font-semibold cursor-pointer transition-gpu hover:opacity-90"
                 style={{
                   background: selectedBadge.earned ? selectedBadge.gradient : '#6366F1',
                   color: '#FFFFFF',

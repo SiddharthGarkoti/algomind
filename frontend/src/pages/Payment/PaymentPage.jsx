@@ -302,7 +302,7 @@ function PaymentPage({ isDark, toggleTheme }) {
         }}>
           <div style={{
             width: '26px', height: '26px', borderRadius: '8px',
-            background: 'linear-gradient(135deg,#6366F1,#4F46E5)',
+            background: 'linear-gradient(135deg, #6366F1 0%, #5E5DF0 28%, #5652EB 56%, #4F46E5 82%, #493EDB 100%)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none">

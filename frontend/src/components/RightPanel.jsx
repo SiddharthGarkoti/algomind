@@ -67,8 +67,8 @@ function RightPanel({ isDark, summary, weakAreas, loading }) {
               </div>
             </div>
             <div className="w-full h-2 rounded-full overflow-hidden mb-3" style={{ background: surfaceLo }}>
-              <div className="h-full rounded-full transition-all duration-700"
-                style={{ width: `${milestoneProgress}%`, background: 'linear-gradient(90deg, #6366F1, #A855F7)' }} />
+              <div className="h-full rounded-full transition-gpu duration-700"
+                style={{ width: `${milestoneProgress}%`, background: 'linear-gradient(90deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)' }} />
             </div>
             {topWeak && (
               <div className="p-2.5 rounded-xl" style={{ background: surfaceLo, border: `1px solid ${border}` }}>

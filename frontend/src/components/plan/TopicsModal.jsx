@@ -78,7 +78,7 @@ function TopicsModal({ isOpen, currentSelection, initialTopics, onClose, onApply
               </p>
             </div>
             <button
-              className="p-2 rounded-full transition-all hover:opacity-70"
+              className="p-2 rounded-full transition-gpu hover:opacity-70"
               style={{ background: surfaceLow, color: textSec }}
               onClick={onClose}
             >
@@ -108,7 +108,7 @@ function TopicsModal({ isOpen, currentSelection, initialTopics, onClose, onApply
                 <button
                   key={topic}
                   onClick={() => toggle(topic)}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all active:scale-95"
+                  className="px-3.5 py-2 rounded-xl text-xs font-semibold transition-gpu active:scale-95"
                   style={active ? {
                     background: 'rgba(99,102,241,0.15)',
                     border: '1.5px solid #6366F1',
@@ -134,14 +134,14 @@ function TopicsModal({ isOpen, currentSelection, initialTopics, onClose, onApply
         {/* Footer */}
         <div className="p-7 pt-5 flex gap-3 shrink-0" style={{ borderTop: `1px solid ${border}` }}>
           <button
-            className="flex-grow py-4 rounded-2xl font-bold text-sm text-white transition-all hover:scale-[1.01] active:scale-[0.98]"
-            style={{ background: 'linear-gradient(135deg,#6366F1,#4F46E5)', boxShadow: '0 10px 25px -8px rgba(99,102,241,0.4)' }}
+            className="flex-grow py-4 rounded-2xl font-bold text-sm text-white transition-gpu hover:scale-[1.01] active:scale-[0.98]"
+            style={{ background: 'linear-gradient(135deg, #6366F1 0%, #5E5DF0 28%, #5652EB 56%, #4F46E5 82%, #493EDB 100%)', boxShadow: '0 10px 25px -8px rgba(99,102,241,0.4)' }}
             onClick={handleApply}
           >
             Apply {selected.size} Topics
           </button>
           <button
-            className="px-7 rounded-2xl font-bold text-sm transition-all hover:opacity-80"
+            className="px-7 rounded-2xl font-bold text-sm transition-gpu hover:opacity-80"
             style={{ background: surfaceLow, border: `1px solid ${border}`, color: textPri }}
             onClick={handleReset}
           >

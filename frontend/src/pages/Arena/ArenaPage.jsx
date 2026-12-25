@@ -93,9 +93,9 @@ function ArenaPage({ theme, toggleTheme }) {
           </div>
           <button
             onClick={() => { handleSetSelected(ARENA_QUESTIONS[0]); handleSetShowIDE(true); }}
-            className="px-4 py-2.5 rounded-xl text-xs font-bold transition-all hover:scale-105 active:scale-95 flex items-center gap-2 shadow-lg"
+            className="px-4 py-2.5 rounded-xl text-xs font-bold transition-gpu hover:scale-105 active:scale-95 flex items-center gap-2 shadow-lg"
             style={{
-              background: 'linear-gradient(135deg, #6366F1, #8B5CF6)',
+              background: 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)',
               color: '#FFFFFF'
             }}
           >
@@ -115,7 +115,7 @@ function ArenaPage({ theme, toggleTheme }) {
           <div className="flex gap-2 flex-wrap">
             {TOPICS.map(t => (
               <button key={t} onClick={() => setTopicFilter(t)}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all"
+                className="px-3 py-1.5 rounded-xl text-xs font-semibold transition-gpu"
                 style={topicFilter === t ? { background: '#6366F1', color: '#fff' } : { background: surfLow, color: textSec, border: `1px solid ${border}` }}>
                 {t}
               </button>
@@ -124,7 +124,7 @@ function ArenaPage({ theme, toggleTheme }) {
           <div className="flex gap-2">
             {DIFFS.map(d => (
               <button key={d} onClick={() => setDiffFilter(d)}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all"
+                className="px-3 py-1.5 rounded-xl text-xs font-semibold transition-gpu"
                 style={diffFilter === d ? { background: DIFF_COLORS[d] || '#6366F1', color: '#fff' } : { background: surfLow, color: textSec, border: `1px solid ${border}` }}>
                 {d}
               </button>
@@ -135,7 +135,7 @@ function ArenaPage({ theme, toggleTheme }) {
         {/* Question List */}
         <div className="space-y-3">
           {filtered.map(q => (
-            <div key={q.id} className="rounded-2xl p-5 flex items-center justify-between transition-all hover:scale-[1.005] card-3d"
+            <div key={q.id} className="rounded-2xl p-5 flex items-center justify-between transition-gpu hover:scale-[1.005] card-3d"
               style={{ background: surface, border: `1px solid ${border}` }}>
               <div className="flex items-center gap-4">
                 <span className="text-[11px] font-bold w-8 text-center" style={{ color: textSec }}>#{q.number}</span>
@@ -162,7 +162,7 @@ function ArenaPage({ theme, toggleTheme }) {
               </div>
               <div className="flex gap-2">
                 <button
-                  className="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all hover:opacity-90 flex items-center gap-1.5"
+                  className="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-gpu hover:opacity-90 flex items-center gap-1.5"
                   style={{ background: '#6366F1', color: '#fff' }}
                   onClick={() => { handleSetSelected(q); handleSetShowIDE(true); }}
                 >
@@ -171,7 +171,7 @@ function ArenaPage({ theme, toggleTheme }) {
                 </button>
                 {q.slug && (
                   <a href={`https://leetcode.com/problems/${q.slug}`} target="_blank" rel="noopener noreferrer"
-                    className="px-3 py-1.5 rounded-xl text-xs font-bold transition-all hover:opacity-80 flex items-center gap-1"
+                    className="px-3 py-1.5 rounded-xl text-xs font-bold transition-gpu hover:opacity-80 flex items-center gap-1"
                     style={{ background: 'rgba(255, 161, 22, 0.15)', color: '#FFA116', border: '1px solid rgba(255, 161, 22, 0.3)' }}>
                     <span>LC</span>
                     <span className="material-symbols-outlined text-xs">open_in_new</span>

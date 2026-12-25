@@ -111,7 +111,7 @@ function AICoach({ isDark }) {
         ].map(({ label, path }) => (
           <button
             key={label}
-            className="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all flex items-center justify-between hover:bg-white/[0.05] active:scale-[0.99] cursor-pointer"
+            className="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-medium transition-gpu flex items-center justify-between hover:bg-white/[0.05] active:scale-[0.99] cursor-pointer"
             style={{ background: btnBg, color: btnColor, border: `1px solid ${btnBorder}` }}
             onClick={() => navigate(path)}
           >

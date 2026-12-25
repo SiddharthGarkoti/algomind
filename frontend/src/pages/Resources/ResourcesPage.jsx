@@ -80,8 +80,8 @@ function ResourcesPage({ theme, toggleTheme }) {
           <span className="material-symbols-outlined text-4xl mb-3 block" style={{ color: '#6366F1' }}>upload_file</span>
           <h3 className="font-headline font-bold text-lg mb-2" style={{ color: textPri }}>Have a great resource?</h3>
           <p className="text-sm mb-4" style={{ color: textSec }}>Share it with the community and help others learn.</p>
-          <button className="px-6 py-2.5 rounded-xl font-bold text-sm text-white transition-all hover:opacity-90"
-            style={{ background: 'linear-gradient(135deg, #6366F1, #A855F7)' }}>
+          <button className="px-6 py-2.5 rounded-xl font-bold text-sm text-white transition-gpu hover:opacity-90"
+            style={{ background: 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)' }}>
             Submit Resource
           </button>
         </div>

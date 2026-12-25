@@ -367,7 +367,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
         <div className="space-y-6">
           
           {/* Header Banner */}
-          <div className="p-6 rounded-3xl border transition-all"
+          <div className="p-6 rounded-3xl border transition-gpu"
             style={{ background: panelBg, borderColor: border }}>
             <div className="flex items-center justify-between flex-wrap gap-4">
               <div>
@@ -393,7 +393,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                   type="button"
                   disabled={busy}
                   onClick={() => handleCreateMatch(savedConfig)}
-                  className="p-4 rounded-2xl border text-left transition-all hover:scale-[1.01] hover:border-violet-500/40 cursor-pointer w-full sm:w-auto shadow-sm"
+                  className="p-4 rounded-2xl border text-left transition-gpu hover:scale-[1.01] hover:border-violet-500/40 cursor-pointer w-full sm:w-auto shadow-sm"
                   style={{ background: surfLow, borderColor: border }}
                 >
                   <div className="flex items-center gap-2 mb-1">
@@ -432,7 +432,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
               <button
                 type="button"
                 onClick={() => setShowCreateModal(true)}
-                className="w-full py-3 px-4 rounded-2xl text-left border transition-all hover:bg-violet-600 hover:border-violet-600 text-white cursor-pointer group shadow-sm"
+                className="w-full py-3 px-4 rounded-2xl text-left border transition-gpu hover:bg-violet-600 hover:border-violet-600 text-white cursor-pointer group shadow-sm"
                 style={{ background: '#7C3AED', borderColor: 'rgba(124, 58, 237, 0.4)' }}
               >
                 <div className="flex items-center justify-between">
@@ -477,7 +477,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                   type="button"
                   disabled={!joinCode.trim() || busy}
                   onClick={handleJoinMatch}
-                  className="w-full py-3 px-4 rounded-2xl text-left border transition-all hover:opacity-95 disabled:opacity-50 cursor-pointer shadow-sm"
+                  className="w-full py-3 px-4 rounded-2xl text-left border transition-gpu hover:opacity-95 disabled:opacity-50 cursor-pointer shadow-sm"
                   style={{ background: surfLow, borderColor: border, color: textPri }}
                 >
                   <div className="flex items-center justify-between">
@@ -533,7 +533,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                 <button
                   type="button"
                   onClick={copyRoomCode}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl text-xs font-semibold transition-gpu flex items-center gap-1.5 cursor-pointer"
                   style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}
                 >
                   <span className="material-symbols-outlined text-sm">
@@ -548,7 +548,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                     loadFriends();
                     setShowInviteModal(true);
                   }}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all bg-indigo-600 text-white hover:opacity-90 flex items-center gap-1.5 cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl text-xs font-semibold transition-gpu bg-indigo-600 text-white hover:opacity-90 flex items-center gap-1.5 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-sm">person_add</span>
                   <span>Invite Friend</span>
@@ -560,7 +560,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                     setView('landing');
                     setParty(null);
                   }}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold transition-all hover:bg-red-500/10 hover:text-red-400 cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl text-xs font-semibold transition-gpu hover:bg-red-500/10 hover:text-red-400 cursor-pointer"
                   style={{ background: surfLow, color: textSec, border: `1px solid ${border}` }}
                 >
                   Leave
@@ -582,7 +582,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
               <div className="md:col-span-2 p-4 rounded-2xl border text-center space-y-2"
                 style={{ background: surfLow, borderColor: border }}>
                 <div className="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center font-bold text-white text-base shadow-sm"
-                  style={{ background: 'linear-gradient(135deg, #6366F1, #8B5CF6)' }}>
+                  style={{ background: 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)' }}>
                   {hostMember?.username ? hostMember.username[0].toUpperCase() : 'H'}
                 </div>
                 <div>
@@ -653,7 +653,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                   type="button"
                   disabled={!opponentMember || busy}
                   onClick={handleStartMatch}
-                  className="w-full sm:w-auto px-6 py-3 rounded-2xl text-left border transition-all hover:opacity-95 disabled:opacity-40 cursor-pointer text-white shadow-md"
+                  className="w-full sm:w-auto px-6 py-3 rounded-2xl text-left border transition-gpu hover:opacity-95 disabled:opacity-40 cursor-pointer text-white shadow-md"
                   style={{ background: '#7C3AED', borderColor: 'rgba(124, 58, 237, 0.4)' }}
                 >
                   <div className="text-xs font-bold">Start 1v1 Face-off</div>
@@ -711,7 +711,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                 <button
                   type="button"
                   onClick={() => setFormMode('competitive')}
-                  className="p-4 rounded-2xl border text-left transition-all cursor-pointer relative overflow-hidden group"
+                  className="p-4 rounded-2xl border text-left transition-gpu cursor-pointer relative overflow-hidden group"
                   style={{
                     background: formMode === 'competitive' ? 'rgba(124, 58, 237, 0.12)' : surfLow,
                     borderColor: formMode === 'competitive' ? '#7C3AED' : border,
@@ -740,7 +740,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                 <button
                   type="button"
                   onClick={() => setFormMode('casual')}
-                  className="p-4 rounded-2xl border text-left transition-all cursor-pointer relative overflow-hidden group"
+                  className="p-4 rounded-2xl border text-left transition-gpu cursor-pointer relative overflow-hidden group"
                   style={{
                     background: formMode === 'casual' ? 'rgba(99, 102, 241, 0.12)' : surfLow,
                     borderColor: formMode === 'casual' ? '#6366F1' : border,
@@ -783,7 +783,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                 <button
                   type="button"
                   onClick={() => setFormSelection('topic')}
-                  className="p-3.5 rounded-2xl border text-left transition-all cursor-pointer relative"
+                  className="p-3.5 rounded-2xl border text-left transition-gpu cursor-pointer relative"
                   style={{
                     background: formSelection === 'topic' ? 'rgba(124, 58, 237, 0.14)' : surfLow,
                     borderColor: formSelection === 'topic' ? '#7C3AED' : border,
@@ -810,7 +810,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                 <button
                   type="button"
                   onClick={() => setFormSelection('balanced')}
-                  className="p-3.5 rounded-2xl border text-left transition-all cursor-pointer relative"
+                  className="p-3.5 rounded-2xl border text-left transition-gpu cursor-pointer relative"
                   style={{
                     background: formSelection === 'balanced' ? 'rgba(124, 58, 237, 0.14)' : surfLow,
                     borderColor: formSelection === 'balanced' ? '#7C3AED' : border,
@@ -834,7 +834,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
               {/* Informational callout if Balanced is active */}
               {formSelection === 'balanced' && (
                 <div
-                  className="p-3 rounded-2xl border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition-all"
+                  className="p-3 rounded-2xl border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition-gpu"
                   style={{ background: surfLow, borderColor: border }}
                 >
                   <div className="flex items-center gap-2" style={{ color: textSec }}>
@@ -844,7 +844,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                   <button
                     type="button"
                     onClick={() => setFormSelection('topic')}
-                    className="text-xs font-bold px-3 py-1.5 rounded-xl bg-purple-600/15 hover:bg-purple-600/25 text-purple-300 border border-purple-500/30 transition-all cursor-pointer shrink-0 text-center"
+                    className="text-xs font-bold px-3 py-1.5 rounded-xl bg-purple-600/15 hover:bg-purple-600/25 text-purple-300 border border-purple-500/30 transition-gpu cursor-pointer shrink-0 text-center"
                   >
                     Select Topics &amp; Patterns &rarr;
                   </button>
@@ -877,7 +877,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                       <button
                         type="button"
                         onClick={() => selectAllFiltered(filteredTopics)}
-                        className="text-[10px] font-bold px-2.5 py-1 rounded-lg transition-all hover:bg-white/10 cursor-pointer"
+                        className="text-[10px] font-bold px-2.5 py-1 rounded-lg transition-gpu hover:bg-white/10 cursor-pointer"
                         style={{ background: surfLow, color: '#A78BFA', border: `1px solid ${border}` }}
                       >
                         Select All Visible
@@ -885,7 +885,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                       <button
                         type="button"
                         onClick={clearTopics}
-                        className="text-[10px] font-bold px-2.5 py-1 rounded-lg transition-all hover:bg-red-500/10 cursor-pointer text-red-400"
+                        className="text-[10px] font-bold px-2.5 py-1 rounded-lg transition-gpu hover:bg-red-500/10 cursor-pointer text-red-400"
                         style={{ background: surfLow, border: `1px solid ${border}` }}
                       >
                         Reset
@@ -901,7 +901,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                         key={preset.name}
                         type="button"
                         onClick={() => applyPreset(preset)}
-                        className="px-2.5 py-1 rounded-xl text-[10px] font-semibold transition-all shrink-0 cursor-pointer hover:border-purple-500/50"
+                        className="px-2.5 py-1 rounded-xl text-[10px] font-semibold transition-gpu shrink-0 cursor-pointer hover:border-purple-500/50"
                         style={{ background: surfLow, border: `1px solid ${border}`, color: textSec }}
                       >
                         {preset.name}
@@ -945,7 +945,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                             key={cat}
                             type="button"
                             onClick={() => setCatalogCategory(cat)}
-                            className="px-2.5 py-1 rounded-xl text-[10px] font-bold transition-all shrink-0 cursor-pointer"
+                            className="px-2.5 py-1 rounded-xl text-[10px] font-bold transition-gpu shrink-0 cursor-pointer"
                             style={isCatActive
                               ? { background: '#7C3AED', color: '#fff' }
                               : { background: surfLow, color: textSec, border: `1px solid ${border}` }
@@ -972,7 +972,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                             key={topicName}
                             type="button"
                             onClick={() => toggleTopic(topicName)}
-                            className="px-2 py-0.5 rounded-lg text-[10px] font-semibold transition-all cursor-pointer flex items-center gap-1 group"
+                            className="px-2 py-0.5 rounded-lg text-[10px] font-semibold transition-gpu cursor-pointer flex items-center gap-1 group"
                             style={{
                               background: 'rgba(124, 58, 237, 0.25)',
                               color: '#DDD6FE',
@@ -1005,7 +1005,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                               key={item.id}
                               type="button"
                               onClick={() => toggleTopic(item.name)}
-                              className="px-2.5 py-1.5 rounded-xl text-left text-xs transition-all cursor-pointer flex items-center gap-1.5 group select-none"
+                              className="px-2.5 py-1.5 rounded-xl text-left text-xs transition-gpu cursor-pointer flex items-center gap-1.5 group select-none"
                               style={{
                                 background: isSelected ? 'rgba(124, 58, 237, 0.22)' : surfLow,
                                 border: isSelected ? '1px solid #7C3AED' : `1px solid ${border}`,
@@ -1056,7 +1056,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                     key={mins}
                     type="button"
                     onClick={() => setFormDuration(mins)}
-                    className="py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1"
+                    className="py-2.5 rounded-xl text-xs font-bold transition-gpu cursor-pointer flex items-center justify-center gap-1"
                     style={formDuration === mins
                       ? { background: '#7C3AED', color: '#fff', boxShadow: '0 2px 10px rgba(124, 58, 237, 0.3)' }
                       : { background: surfLow, color: textSec, border: `1px solid ${border}` }
@@ -1090,7 +1090,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                   versus_topics: formTopics,
                   duration_minutes: formDuration,
                 })}
-                className="w-full py-3.5 px-6 rounded-2xl flex items-center justify-center gap-2 text-white font-bold text-sm transition-all hover:opacity-95 cursor-pointer shadow-lg active:scale-[0.99]"
+                className="w-full py-3.5 px-6 rounded-2xl flex items-center justify-center gap-2 text-white font-bold text-sm transition-gpu hover:opacity-95 cursor-pointer shadow-lg active:scale-[0.99]"
                 style={{
                   background: 'linear-gradient(135deg, #7C3AED, #6366F1)',
                   boxShadow: '0 4px 16px rgba(124, 58, 237, 0.35)',
@@ -1140,13 +1140,13 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                   return (
                     <div
                       key={f.id}
-                      className="flex items-center justify-between p-3 rounded-2xl transition-all"
+                      className="flex items-center justify-between p-3 rounded-2xl transition-gpu"
                       style={{ background: surfLow, border: `1px solid ${border}` }}
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <div
                           className="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs text-white shrink-0 overflow-hidden shadow-sm"
-                          style={{ background: 'linear-gradient(135deg, #6366F1, #8B5CF6)' }}
+                          style={{ background: 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)' }}
                         >
                           {f.avatar ? (
                             <img src={f.avatar} alt={f.username} className="w-full h-full object-cover" />
@@ -1166,7 +1166,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                         type="button"
                         disabled={isSending || isSent}
                         onClick={() => handleInviteFriend(f.id)}
-                        className="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all disabled:opacity-60 cursor-pointer flex items-center gap-1 shrink-0"
+                        className="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-gpu disabled:opacity-60 cursor-pointer flex items-center gap-1 shrink-0"
                         style={{
                           background: isSent ? 'rgba(34, 197, 94, 0.15)' : '#7C3AED',
                           color: isSent ? '#22C55E' : '#fff',

@@ -289,7 +289,7 @@ function SignInModal({ isOpen, onClose, onSuccess }) {
       <div id="signin-backdrop" className="fixed inset-0 bg-black/60 backdrop-blur-md -z-10" />
 
       {/* Modal Dialog Card */}
-      <div className="relative w-full max-w-md bg-white dark:bg-surface-container rounded-2xl shadow-2xl border border-gray-200 dark:border-white/10 my-auto overflow-hidden transition-all duration-300">
+      <div className="relative w-full max-w-md bg-white dark:bg-surface-container rounded-2xl shadow-2xl border border-gray-200 dark:border-white/10 my-auto overflow-hidden transition-gpu duration-300">
         <div className="p-6 sm:p-8 max-h-[88vh] overflow-y-auto custom-scrollbar">
 
           {/* Close button */}
@@ -343,7 +343,7 @@ function SignInModal({ isOpen, onClose, onSuccess }) {
                       setOtp(e.target.value.replace(/\D/g, '').slice(0, 6));
                       setError('');
                     }}
-                    className={`w-full px-4 py-3 bg-gray-50 dark:bg-surface-container-low border rounded-xl focus:ring-2 outline-none text-gray-900 dark:text-white text-center font-mono text-2xl tracking-[0.4em] transition-all ${
+                    className={`w-full px-4 py-3 bg-gray-50 dark:bg-surface-container-low border rounded-xl focus:ring-2 outline-none text-gray-900 dark:text-white text-center font-mono text-2xl tracking-[0.4em] transition-gpu ${
                       error
                         ? 'border-red-500 ring-2 ring-red-500/20 focus:ring-red-500'
                         : 'border-indigo-300 dark:border-indigo-500/40 focus:ring-purple-500'
@@ -365,8 +365,8 @@ function SignInModal({ isOpen, onClose, onSuccess }) {
                 <button
                   type="submit"
                   disabled={busy || otp.length !== 6}
-                  className="w-full py-3.5 rounded-xl font-bold text-sm transition-all disabled:opacity-50 flex items-center justify-center gap-2 shadow-lg shadow-purple-600/30 cursor-pointer"
-                  style={{ background: 'linear-gradient(135deg,#6366F1,#A855F7)', color: '#fff' }}
+                  className="w-full py-3.5 rounded-xl font-bold text-sm transition-gpu disabled:opacity-50 flex items-center justify-center gap-2 shadow-lg shadow-purple-600/30 cursor-pointer"
+                  style={{ background: 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)', color: '#fff' }}
                 >
                   {busy && <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
                   Complete Registration
@@ -448,7 +448,7 @@ function SignInModal({ isOpen, onClose, onSuccess }) {
                   <button
                     type="submit"
                     disabled={busy || !email.trim()}
-                    className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/30 text-sm cursor-pointer"
+                    className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold rounded-xl transition-gpu flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/30 text-sm cursor-pointer"
                   >
                     {busy && <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
                     Send Reset Code
@@ -520,7 +520,7 @@ function SignInModal({ isOpen, onClose, onSuccess }) {
                   <button
                     type="submit"
                     disabled={busy || forgotOtp.length !== 6 || !forgotNewPass}
-                    className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/30 text-sm cursor-pointer"
+                    className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold rounded-xl transition-gpu flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/30 text-sm cursor-pointer"
                   >
                     {busy && <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
                     Reset Password & Sign In
@@ -637,7 +637,7 @@ function SignInModal({ isOpen, onClose, onSuccess }) {
                             setOtpSent(false);
                             setOtpTimer(0);
                           }}
-                          className="flex-1 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+                          className="flex-1 py-1.5 rounded-lg text-xs font-semibold transition-gpu cursor-pointer"
                           style={emailMode === m ? { background: '#6366F1', color: '#fff' } : { color: '#64748B' }}
                         >
                           {m === 'login' ? 'Sign In' : 'Register'}
@@ -733,8 +733,8 @@ function SignInModal({ isOpen, onClose, onSuccess }) {
                           type="button"
                           onClick={handleSendOTP}
                           disabled={busy}
-                          className="w-full py-3.5 rounded-xl font-bold text-sm transition-all disabled:opacity-60 flex items-center justify-center gap-2 shadow-lg shadow-purple-600/30 cursor-pointer"
-                          style={{ background: 'linear-gradient(135deg,#6366F1,#A855F7)', color: '#fff' }}
+                          className="w-full py-3.5 rounded-xl font-bold text-sm transition-gpu disabled:opacity-60 flex items-center justify-center gap-2 shadow-lg shadow-purple-600/30 cursor-pointer"
+                          style={{ background: 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)', color: '#fff' }}
                         >
                           {busy && <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
                           Send Verification Code
@@ -743,7 +743,7 @@ function SignInModal({ isOpen, onClose, onSuccess }) {
                         <button
                           type="submit"
                           disabled={busy}
-                          className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/30 text-sm cursor-pointer"
+                          className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold rounded-xl transition-gpu flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/30 text-sm cursor-pointer"
                         >
                           {busy && <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
                           Sign In

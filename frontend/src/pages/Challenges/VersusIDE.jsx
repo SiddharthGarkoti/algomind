@@ -361,7 +361,7 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
           <button
             type="button"
             onClick={() => setShowGiveUpModal(true)}
-            className="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all hover:bg-red-500/10 hover:text-red-400 cursor-pointer"
+            className="px-3 py-1.5 rounded-xl text-xs font-semibold transition-gpu hover:bg-red-500/10 hover:text-red-400 cursor-pointer"
             style={{ background: panelBg, color: textSec, border: `1px solid ${border}` }}
           >
             Give Up
@@ -381,13 +381,13 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
           <div className="flex items-center gap-2">
             <button
               onClick={() => setShowOpponentWonBanner(false)}
-              className="px-3 py-1 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 transition-all cursor-pointer"
+              className="px-3 py-1 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 transition-gpu cursor-pointer"
             >
               Continue Solving
             </button>
             <button
               onClick={onLeave}
-              className="px-3 py-1 rounded-lg text-xs font-semibold bg-red-500/20 text-red-300 hover:bg-red-500/30 transition-all cursor-pointer"
+              className="px-3 py-1 rounded-lg text-xs font-semibold bg-red-500/20 text-red-300 hover:bg-red-500/30 transition-gpu cursor-pointer"
             >
               Leave Match
             </button>
@@ -411,7 +411,7 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
             </p>
             <button
               onClick={() => setShowBlurWarning(false)}
-              className="w-full py-2 rounded-xl text-xs font-bold transition-all bg-red-500 text-white hover:opacity-90 cursor-pointer"
+              className="w-full py-2 rounded-xl text-xs font-bold transition-gpu bg-red-500 text-white hover:opacity-90 cursor-pointer"
             >
               I Understand (Return to IDE)
             </button>
@@ -503,7 +503,7 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
                   const secondsRemaining = Math.max(0, unlockTime - elapsed);
 
                   return (
-                    <div key={hIdx} className="p-3 rounded-xl border transition-all"
+                    <div key={hIdx} className="p-3 rounded-xl border transition-gpu"
                       style={{ background: bg, borderColor: border }}>
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold text-[11px]" style={{ color: textPri }}>
@@ -602,7 +602,7 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
                 <button
                   type="button"
                   onClick={() => setActiveTab('tests')}
-                  className="py-2 px-3 text-xs font-semibold border-b-2 transition-all cursor-pointer"
+                  className="py-2 px-3 text-xs font-semibold border-b-2 transition-gpu cursor-pointer"
                   style={{
                     borderColor: activeTab === 'tests' ? '#6366F1' : 'transparent',
                     color: activeTab === 'tests' ? textPri : textSec
@@ -613,7 +613,7 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
                 <button
                   type="button"
                   onClick={() => setActiveTab('output')}
-                  className="py-2 px-3 text-xs font-semibold border-b-2 transition-all cursor-pointer"
+                  className="py-2 px-3 text-xs font-semibold border-b-2 transition-gpu cursor-pointer"
                   style={{
                     borderColor: activeTab === 'output' ? '#6366F1' : 'transparent',
                     color: activeTab === 'output' ? textPri : textSec
@@ -629,7 +629,7 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
                   type="button"
                   disabled={running || submitting}
                   onClick={handleRun}
-                  className="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all hover:opacity-90 disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+                  className="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-gpu hover:opacity-90 disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
                   style={{ background: headerBg, color: textPri, border: `1px solid ${border}` }}
                 >
                   <span className="material-symbols-outlined text-xs">play_arrow</span>
@@ -640,7 +640,7 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
                   type="button"
                   disabled={running || submitting}
                   onClick={handleSubmit}
-                  className="px-4 py-1.5 rounded-xl text-xs font-semibold transition-all hover:opacity-90 disabled:opacity-50 cursor-pointer flex items-center gap-1.5 shadow-sm text-white"
+                  className="px-4 py-1.5 rounded-xl text-xs font-semibold transition-gpu hover:opacity-90 disabled:opacity-50 cursor-pointer flex items-center gap-1.5 shadow-sm text-white"
                   style={{ background: 'linear-gradient(135deg, #22C55E, #16A34A)' }}
                 >
                   <span className="material-symbols-outlined text-xs">task_alt</span>
@@ -659,7 +659,7 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
                         key={tc.id || idx}
                         type="button"
                         onClick={() => setActiveCaseIdx(idx)}
-                        className="px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg text-xs font-semibold transition-gpu cursor-pointer"
                         style={activeCaseIdx === idx ? { background: '#6366F1', color: '#fff' } : { background: bg, color: textSec }}
                       >
                         Case {idx + 1}
@@ -732,7 +732,7 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
             </div>
             <button
               onClick={onLeave}
-              className="w-full py-2.5 rounded-xl text-xs font-bold transition-all bg-indigo-600 text-white hover:opacity-90 cursor-pointer"
+              className="w-full py-2.5 rounded-xl text-xs font-bold transition-gpu bg-indigo-600 text-white hover:opacity-90 cursor-pointer"
             >
               Return to Versus Lobby
             </button>
@@ -754,14 +754,14 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
             <div className="flex gap-2">
               <button
                 onClick={() => setShowGiveUpModal(false)}
-                className="flex-1 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer"
+                className="flex-1 py-2 rounded-xl text-xs font-semibold transition-gpu cursor-pointer"
                 style={{ background: headerBg, color: textPri, border: `1px solid ${border}` }}
               >
                 Cancel
               </button>
               <button
                 onClick={handleGiveUp}
-                className="flex-1 py-2 rounded-xl text-xs font-semibold transition-all bg-red-500 text-white hover:opacity-90 cursor-pointer"
+                className="flex-1 py-2 rounded-xl text-xs font-semibold transition-gpu bg-red-500 text-white hover:opacity-90 cursor-pointer"
               >
                 Concede Match
               </button>

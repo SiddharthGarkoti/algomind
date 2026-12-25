@@ -309,7 +309,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
         <div className="flex items-center gap-3">
           <button
             onClick={() => setShowIDE(false)}
-            className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition-all hover:bg-white/10 active:scale-95"
+            className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition-gpu hover:bg-white/10 active:scale-95"
             style={{ color: '#818CF8' }}
           >
             <span className="material-symbols-outlined text-sm">arrow_back</span>
@@ -344,7 +344,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
           {/* Quick Guide Me CTA in Topbar */}
           <button
             onClick={() => setShowMiloDrawer(true)}
-            className="flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg border transition-all hover:scale-105 active:scale-95"
+            className="flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg border transition-gpu hover:scale-105 active:scale-95"
             style={{
               background: 'linear-gradient(135deg, rgba(99,102,241,0.18), rgba(168,85,247,0.18))',
               borderColor: 'rgba(99,102,241,0.3)',
@@ -387,7 +387,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                 <button
                   key={t.id}
                   onClick={() => setLeftTab(t.id)}
-                  className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-md transition-all ${
+                  className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-md transition-gpu ${
                     leftTab === t.id ? 'font-bold' : 'hover:bg-white/5 opacity-75'
                   }`}
                   style={{
@@ -439,7 +439,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
 
                     <button
                       onClick={() => setShowHintModal(!showHintModal)}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border transition-all hover:opacity-80"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border transition-gpu hover:opacity-80"
                       style={{ background: isDark ? 'rgba(255,255,255,0.04)' : '#F1F5F9', borderColor: border, color: textSec }}
                     >
                       <span className="material-symbols-outlined text-xs" style={{ color: '#F59E0B' }}>lightbulb</span>
@@ -448,7 +448,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
 
                     <button
                       onClick={() => setShowCompanyModal(!showCompanyModal)}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border transition-all hover:opacity-80"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border transition-gpu hover:opacity-80"
                       style={{ background: isDark ? 'rgba(255,255,255,0.04)' : '#F1F5F9', borderColor: border, color: textSec }}
                     >
                       <span className="material-symbols-outlined text-xs" style={{ color: '#818CF8' }}>business_center</span>
@@ -517,7 +517,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
 
                 {/* ── "Now Your Turn!" Comprehension Box ─────────────────── */}
                 {question.quiz && (
-                  <div className="rounded-2xl p-5 border transition-all"
+                  <div className="rounded-2xl p-5 border transition-gpu"
                     style={{
                       background: isDark ? 'rgba(255, 255, 255, 0.02)' : '#F8FAFC',
                       borderColor: border
@@ -566,7 +566,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                               setSelectedQuizOpt(optIdx);
                               setQuizSubmitted(true);
                             }}
-                            className="p-3 rounded-xl text-xs font-mono font-medium text-left border flex items-center justify-between transition-all hover:opacity-90"
+                            className="p-3 rounded-xl text-xs font-mono font-medium text-left border flex items-center justify-between transition-gpu hover:opacity-90"
                             style={{ background: btnBg, borderColor: btnBorder, color: btnColor }}
                           >
                             <div className="flex items-center gap-2">
@@ -623,7 +623,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                 </div>
                 <button
                   onClick={() => handleSendMilo(`Explain the ${question.solution?.approach} approach in detail`)}
-                  className="px-4 py-2 rounded-xl text-xs font-bold transition-all hover:opacity-90 flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-xl text-xs font-bold transition-gpu hover:opacity-90 flex items-center gap-1.5"
                   style={{ background: '#6366F1', color: '#fff' }}
                 >
                   <span className="material-symbols-outlined text-sm">auto_awesome</span>
@@ -685,7 +685,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
               {tabs.map(tab => (
                 <div
                   key={tab}
-                  className={`flex items-center gap-2 px-3 py-1 rounded-md text-xs font-semibold cursor-pointer transition-all ${
+                  className={`flex items-center gap-2 px-3 py-1 rounded-md text-xs font-semibold cursor-pointer transition-gpu ${
                     activeTab === tab ? 'bg-white/10 font-bold' : 'hover:bg-white/5 opacity-70'
                   }`}
                   onClick={() => setActiveTab(tab)}
@@ -724,7 +724,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
               <select
                 value={language}
                 onChange={(e) => setLanguage(e.target.value)}
-                className="text-xs font-semibold px-2.5 py-1 rounded-lg border outline-none cursor-pointer transition-all"
+                className="text-xs font-semibold px-2.5 py-1 rounded-lg border outline-none cursor-pointer transition-gpu"
                 style={{ background: panelBg, borderColor: border, color: textPri }}
               >
                 {Object.entries(allowedLanguages).map(([k, cfg]) => (
@@ -738,7 +738,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
               <button
                 onClick={handleRun}
                 disabled={running}
-                className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all hover:opacity-90 active:scale-95 disabled:opacity-50"
+                className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-gpu hover:opacity-90 active:scale-95 disabled:opacity-50"
                 style={{ background: isDark ? 'rgba(255,255,255,0.08)' : '#E2E8F0', color: textPri, border: `1px solid ${border}` }}
               >
                 <span className="material-symbols-outlined text-sm">play_arrow</span>
@@ -749,7 +749,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
               <button
                 onClick={handleSubmit}
                 disabled={submitting}
-                className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all hover:opacity-90 active:scale-95 disabled:opacity-50"
+                className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-gpu hover:opacity-90 active:scale-95 disabled:opacity-50"
                 style={{ background: '#22C55E', color: '#FFFFFF' }}
               >
                 <span className="material-symbols-outlined text-sm">send</span>
@@ -780,7 +780,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
           </div>
 
           {/* ── Test Case & Output Runner (Bottom Half) ──────────────────── */}
-          <div className="border-t shrink-0 flex flex-col transition-all"
+          <div className="border-t shrink-0 flex flex-col transition-gpu"
             style={{
               height: isTestCollapsed ? '40px' : '230px',
               background: headerBg,
@@ -805,7 +805,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                       <button
                         key={tc.id}
                         onClick={() => { setActiveCaseIndex(idx); setTestResult(null); }}
-                        className={`text-xs px-2.5 py-0.5 rounded-md font-semibold transition-all ${
+                        className={`text-xs px-2.5 py-0.5 rounded-md font-semibold transition-gpu ${
                           activeCaseIndex === idx ? 'bg-white/10 font-bold' : 'hover:bg-white/5 opacity-70'
                         }`}
                         style={{ color: activeCaseIndex === idx ? '#818CF8' : textSec }}
@@ -973,7 +973,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                 <button
                   key={prompt}
                   onClick={() => handleSendMilo(prompt)}
-                  className="text-[11px] font-medium whitespace-nowrap px-2.5 py-1 rounded-full border transition-all hover:border-indigo-400"
+                  className="text-[11px] font-medium whitespace-nowrap px-2.5 py-1 rounded-full border transition-gpu hover:border-indigo-400"
                   style={{ background: isDark ? 'rgba(255,255,255,0.03)' : '#F1F5F9', borderColor: border, color: textPri }}
                 >
                   {prompt}
@@ -1025,13 +1025,13 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                 onChange={e => setMiloInput(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && handleSendMilo()}
                 placeholder="Ask MILO about invariants, hints, or logic..."
-                className="flex-1 px-3 py-2 rounded-xl text-xs outline-none border transition-all focus:border-indigo-500"
+                className="flex-1 px-3 py-2 rounded-xl text-xs outline-none border transition-gpu focus:border-indigo-500"
                 style={{ background: panelBg, borderColor: border, color: textPri }}
               />
               <button
                 onClick={() => handleSendMilo()}
                 disabled={!miloInput.trim() || miloLoading}
-                className="p-2 rounded-xl text-white transition-all disabled:opacity-40"
+                className="p-2 rounded-xl text-white transition-gpu disabled:opacity-40"
                 style={{ background: '#6366F1' }}
               >
                 <span className="material-symbols-outlined text-sm">send</span>
@@ -1062,7 +1062,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
             </div>
             <button
               onClick={() => setShowSubmitModal(false)}
-              className="w-full py-2.5 rounded-xl text-xs font-bold transition-all hover:opacity-90"
+              className="w-full py-2.5 rounded-xl text-xs font-bold transition-gpu hover:opacity-90"
               style={{ background: '#6366F1', color: '#fff' }}
             >
               Continue Practicing

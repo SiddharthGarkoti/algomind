@@ -36,7 +36,7 @@ function CardFace({ pKey, platform, surfLow, border, textPri, textSec, isDark, o
         </div>
         <button
           onClick={() => navigate('/settings')}
-          className="px-4 py-2 rounded-xl text-xs font-bold transition-all hover:opacity-90"
+          className="px-4 py-2 rounded-xl text-xs font-bold transition-gpu hover:opacity-90"
           style={{ background: '#6366F1', color: '#fff' }}>
           Connect
         </button>
@@ -58,7 +58,7 @@ function CardFace({ pKey, platform, surfLow, border, textPri, textSec, isDark, o
         {onSaveAccount && (
           <button
             onClick={onSaveAccount}
-            className="px-4 py-2 rounded-xl text-xs font-bold transition-all hover:opacity-90"
+            className="px-4 py-2 rounded-xl text-xs font-bold transition-gpu hover:opacity-90"
             style={{ background: '#6366F1', color: '#fff' }}>
             Save Account
           </button>
@@ -161,7 +161,7 @@ function CardFace({ pKey, platform, surfLow, border, textPri, textSec, isDark, o
                 </div>
                 <div className="h-1.5 rounded-full overflow-hidden"
                   style={{ background: surfLow }}>
-                  <div className="h-full rounded-full transition-all duration-700"
+                  <div className="h-full rounded-full transition-gpu duration-700"
                     style={{ width: `${pct}%`, background: color }} />
                 </div>
               </div>
@@ -219,7 +219,7 @@ function StatsCard({ platform, onSwitch, isDark, lcStats, cfStats, loading, onSa
           const active = platform === key;
           return (
             <button key={key} onClick={() => onSwitch(key)}
-              className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-[11px] font-bold transition-all"
+              className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-[11px] font-bold transition-gpu"
               style={active ? {
                 background: '#6366F1', color: '#fff',
                 boxShadow: '0 4px 14px -3px rgba(99,102,241,0.66)',

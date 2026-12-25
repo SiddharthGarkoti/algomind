@@ -35,7 +35,7 @@ function GuestConvertBanner() {
       {/* Floating pill banner */}
       <div
         className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[200] flex items-center gap-3 px-5 py-3 rounded-2xl shadow-2xl"
-        style={{ background: 'linear-gradient(135deg, #6366F1 0%, #4F46E5 100%)', color: '#fff', maxWidth: 'calc(100vw - 32px)' }}
+        style={{ background: 'linear-gradient(135deg, #6366F1 0%, #5E5DF0 28%, #5652EB 56%, #4F46E5 82%, #493EDB 100%)', color: '#fff', maxWidth: 'calc(100vw - 32px)' }}
       >
         <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 1" }}>person_add</span>
         <div className="flex-1 min-w-0">

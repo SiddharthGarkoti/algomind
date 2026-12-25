@@ -143,7 +143,7 @@ function PublicProfilePage({ theme, toggleTheme }) {
         <div className="flex items-center justify-between">
           <button
             onClick={() => navigate(-1)}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl transition-all hover:opacity-75"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl transition-gpu hover:opacity-75"
             style={{ background: surfLow, color: textSec, border: `1px solid ${border}` }}
           >
             <span className="material-symbols-outlined text-sm">arrow_back</span>
@@ -190,7 +190,7 @@ function PublicProfilePage({ theme, toggleTheme }) {
 
             {/* Apple-style Profile Header Card */}
             <div
-              className="rounded-3xl p-6 sm:p-8 relative overflow-hidden backdrop-blur-xl transition-all"
+              className="rounded-3xl p-6 sm:p-8 relative overflow-hidden backdrop-blur-xl transition-gpu"
               style={{
                 background: surface,
                 border: `1px solid ${border}`,
@@ -202,7 +202,7 @@ function PublicProfilePage({ theme, toggleTheme }) {
                 <div className="relative shrink-0">
                   <div
                     className="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl overflow-hidden border-2 flex items-center justify-center shadow-lg"
-                    style={{ borderColor: 'rgba(99,102,241,0.3)', background: 'linear-gradient(135deg, #6366F1, #8B5CF6)' }}
+                    style={{ borderColor: 'rgba(99,102,241,0.3)', background: 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)' }}
                   >
                     {profile.avatar ? (
                       <img src={profile.avatar} alt={profile.username} className="w-full h-full object-cover" />
@@ -274,7 +274,7 @@ function PublicProfilePage({ theme, toggleTheme }) {
                   {profile.friendship_status === 'self' ? (
                     <button
                       onClick={() => navigate('/settings')}
-                      className="w-full sm:w-auto px-4 py-2 rounded-xl text-xs font-semibold transition-all hover:opacity-90 flex items-center justify-center gap-1.5"
+                      className="w-full sm:w-auto px-4 py-2 rounded-xl text-xs font-semibold transition-gpu hover:opacity-90 flex items-center justify-center gap-1.5"
                       style={{ background: surfLow, border: `1px solid ${border}`, color: textPri }}
                     >
                       <span className="material-symbols-outlined text-sm">edit</span>
@@ -300,7 +300,7 @@ function PublicProfilePage({ theme, toggleTheme }) {
                     <button
                       onClick={handleAddFriend}
                       disabled={friendActionLoading}
-                      className="w-full sm:w-auto px-4 py-2 rounded-xl text-xs font-semibold transition-all hover:opacity-90 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      className="w-full sm:w-auto px-4 py-2 rounded-xl text-xs font-semibold transition-gpu hover:opacity-90 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                       style={{ background: '#6366F1', color: '#FFFFFF' }}
                     >
                       {friendActionLoading ? (
@@ -361,7 +361,7 @@ function PublicProfilePage({ theme, toggleTheme }) {
                     return (
                       <div
                         key={plat.platform_name}
-                        className="rounded-2xl p-4.5 space-y-3 transition-all"
+                        className="rounded-2xl p-4.5 space-y-3 transition-gpu"
                         style={{ background: surface, border: `1px solid ${border}` }}
                       >
                         <div className="flex items-center justify-between">
@@ -456,12 +456,12 @@ function PublicProfilePage({ theme, toggleTheme }) {
                   {earnedBadges.slice(0, 12).map((badge) => (
                     <div
                       key={badge.id}
-                      className="rounded-2xl p-3.5 flex items-start gap-3 transition-all hover:scale-[1.01]"
+                      className="rounded-2xl p-3.5 flex items-start gap-3 transition-gpu hover:scale-[1.01]"
                       style={{ background: surface, border: `1px solid ${border}` }}
                     >
                       <div
                         className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-sm"
-                        style={{ background: badge.grad || 'linear-gradient(135deg,#6366F1,#8B5CF6)', color: '#FFFFFF' }}
+                        style={{ background: badge.grad || 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)', color: '#FFFFFF' }}
                       >
                         <span className="material-symbols-outlined text-lg">
                           {badge.icon || 'military_tech'}

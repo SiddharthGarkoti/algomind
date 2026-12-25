@@ -170,7 +170,7 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
           {/* Sign In — styled exactly like a nav item so it collapses properly */}
           <button
             onClick={() => setShowSignIn(true)}
-            className="nav-item text-left transition-all hover:opacity-90 w-[calc(100%-16px)]"
+            className="nav-item text-left transition-gpu hover:opacity-90 w-[calc(100%-16px)]"
             style={{ color: '#6366F1', background: 'rgba(99,102,241,0.06)' }}
           >
             <div className="icon-container">
@@ -216,7 +216,7 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
             {/* Plan Tier Status Card */}
             {user?.plan_tier === 'pro' ? (
               <div
-                className="rounded-xl p-2.5 mb-1 cursor-pointer hover:opacity-90 transition-all border"
+                className="rounded-xl p-2.5 mb-1 cursor-pointer hover:opacity-90 transition-gpu border"
                 style={{
                   background: isDark ? 'rgba(124, 58, 237, 0.08)' : 'rgba(124, 58, 237, 0.05)',
                   borderColor: isDark ? 'rgba(124, 58, 237, 0.25)' : 'rgba(124, 58, 237, 0.2)',
@@ -244,7 +244,7 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
               </div>
             ) : user?.plan_tier === 'plus' ? (
               <div
-                className="rounded-xl p-2.5 mb-1 cursor-pointer hover:opacity-90 transition-all border"
+                className="rounded-xl p-2.5 mb-1 cursor-pointer hover:opacity-90 transition-gpu border"
                 style={{
                   background: isDark ? 'rgba(99, 102, 241, 0.08)' : 'rgba(99, 102, 241, 0.05)',
                   borderColor: isDark ? 'rgba(99, 102, 241, 0.25)' : 'rgba(99, 102, 241, 0.2)',
@@ -272,7 +272,7 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
               </div>
             ) : (
               <div
-                className="rounded-xl p-2.5 mb-1 cursor-pointer hover:opacity-90 transition-all border"
+                className="rounded-xl p-2.5 mb-1 cursor-pointer hover:opacity-90 transition-gpu border"
                 style={{
                   background: isDark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(0, 0, 0, 0.02)',
                   borderColor: borderCol,
@@ -330,7 +330,7 @@ function Sidebar({ isDark, navigate: navProp, onOpenChat }) {
           <div className="py-2">
             <button
               ref={profileBtnRef}
-              className="nav-item text-left overflow-hidden transition-all w-[calc(100%-16px)]"
+              className="nav-item text-left overflow-hidden transition-gpu w-[calc(100%-16px)]"
               onClick={e => { e.stopPropagation(); if (isExpanded) setIsProfileOpen(p => !p); }}
             >
               <div className="icon-container">

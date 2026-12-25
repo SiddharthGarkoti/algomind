@@ -381,7 +381,7 @@ function ChatbotPage({ theme, toggleTheme }) {
           {messages.length > 0 && (
             <button
               onClick={() => setMessages([])}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold backdrop-blur-xl border transition-all hover:bg-white/10 cursor-pointer shadow-lg"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold backdrop-blur-xl border transition-gpu hover:bg-white/10 cursor-pointer shadow-lg"
               style={{
                 background: isDark ? 'rgba(20, 20, 28, 0.75)' : 'rgba(255, 255, 255, 0.85)',
                 borderColor: isDark ? 'rgba(168, 85, 247, 0.25)' : 'rgba(0, 0, 0, 0.1)',
@@ -409,7 +409,7 @@ function ChatbotPage({ theme, toggleTheme }) {
               {/* Center Pill Prompt Capsule */}
               <div className="w-full max-w-2xl relative z-20">
                 <div
-                  className="rounded-full p-2 pl-3.5 pr-2.5 border flex items-center gap-3 backdrop-blur-xl transition-all duration-300"
+                  className="rounded-full p-2 pl-3.5 pr-2.5 border flex items-center gap-3 backdrop-blur-xl transition-gpu duration-300"
                   style={{
                     background: isDark ? 'rgba(22, 22, 30, 0.92)' : '#FFFFFF',
                     borderColor: isDark ? 'rgba(168, 85, 247, 0.35)' : 'rgba(99, 102, 241, 0.25)',
@@ -420,7 +420,7 @@ function ChatbotPage({ theme, toggleTheme }) {
                 >
                   {/* Milo on side only */}
                   <div className="w-8 h-8 rounded-full overflow-hidden p-0.5 border shrink-0 shadow-sm"
-                    style={{ background: 'linear-gradient(135deg, #6366F1, #A855F7)', borderColor: 'rgba(255, 255, 255, 0.2)' }}>
+                    style={{ background: 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)', borderColor: 'rgba(255, 255, 255, 0.2)' }}>
                     <img src="/milo.png" alt="Milo" className="w-full h-full rounded-full object-cover bg-black" />
                   </div>
 
@@ -445,7 +445,7 @@ function ChatbotPage({ theme, toggleTheme }) {
                     <button
                       type="button"
                       onClick={() => setDropdownOpen(prev => !prev)}
-                      className="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer hover:border-purple-400"
+                      className="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold border transition-gpu cursor-pointer hover:border-purple-400"
                       style={{
                         background: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
                         borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)',
@@ -469,7 +469,7 @@ function ChatbotPage({ theme, toggleTheme }) {
                         <button
                           type="button"
                           onClick={() => handleSelectModel('milo')}
-                          className="w-full flex items-start gap-2.5 p-2.5 rounded-xl transition-all hover:bg-white/[0.06] text-left cursor-pointer"
+                          className="w-full flex items-start gap-2.5 p-2.5 rounded-xl transition-gpu hover:bg-white/[0.06] text-left cursor-pointer"
                           style={{
                             background: selectedBot === 'milo' ? 'rgba(99,102,241,0.15)' : 'transparent',
                           }}
@@ -488,7 +488,7 @@ function ChatbotPage({ theme, toggleTheme }) {
                         <button
                           type="button"
                           onClick={() => handleSelectModel('sage')}
-                          className="w-full flex items-start gap-2.5 p-2.5 rounded-xl transition-all hover:bg-white/[0.06] text-left cursor-pointer mt-1"
+                          className="w-full flex items-start gap-2.5 p-2.5 rounded-xl transition-gpu hover:bg-white/[0.06] text-left cursor-pointer mt-1"
                           style={{
                             background: selectedBot === 'sage' ? 'rgba(168,85,247,0.18)' : 'transparent',
                           }}
@@ -510,10 +510,10 @@ function ChatbotPage({ theme, toggleTheme }) {
                   <button
                     onClick={() => send(input)}
                     disabled={sending || !input.trim() || isGuest}
-                    className="w-8 h-8 rounded-full flex items-center justify-center transition-all hover:scale-105 active:scale-95 disabled:opacity-40 shrink-0 cursor-pointer shadow-md"
+                    className="w-8 h-8 rounded-full flex items-center justify-center transition-gpu hover:scale-105 active:scale-95 disabled:opacity-40 shrink-0 cursor-pointer shadow-md"
                     style={{
                       background: input.trim() && !sending
-                        ? 'linear-gradient(135deg, #6366F1, #A855F7)'
+                        ? 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)'
                         : 'rgba(255,255,255,0.08)',
                       color: input.trim() ? '#FFFFFF' : textSec,
                     }}
@@ -530,7 +530,7 @@ function ChatbotPage({ theme, toggleTheme }) {
                 <button
                   type="button"
                   onClick={() => setActiveMode('chat')}
-                  className="flex items-center gap-1.5 px-4 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 px-4 py-1 rounded-full text-xs font-semibold transition-gpu cursor-pointer"
                   style={{
                     background: activeMode === 'chat' ? 'rgba(168, 85, 247, 0.2)' : 'transparent',
                     color: activeMode === 'chat' ? '#C084FC' : textSec,
@@ -543,7 +543,7 @@ function ChatbotPage({ theme, toggleTheme }) {
                 <button
                   type="button"
                   onClick={() => setActiveMode('history')}
-                  className="flex items-center gap-1.5 px-4 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 px-4 py-1 rounded-full text-xs font-semibold transition-gpu cursor-pointer"
                   style={{
                     background: activeMode === 'history' ? 'rgba(168, 85, 247, 0.2)' : 'transparent',
                     color: activeMode === 'history' ? '#C084FC' : textSec,
@@ -562,7 +562,7 @@ function ChatbotPage({ theme, toggleTheme }) {
                     <button
                       key={idx}
                       onClick={() => send(item.prompt)}
-                      className="w-full flex items-center gap-3.5 px-4 py-2.5 rounded-2xl transition-all duration-200 hover:bg-white/[0.04] cursor-pointer text-left group border border-transparent hover:border-purple-500/20"
+                      className="w-full flex items-center gap-3.5 px-4 py-2.5 rounded-2xl transition-gpu duration-200 hover:bg-white/[0.04] cursor-pointer text-left group border border-transparent hover:border-purple-500/20"
                       style={{ color: textSec }}
                     >
                       <span className="material-symbols-outlined text-lg group-hover:text-purple-400 transition-colors shrink-0">
@@ -591,7 +591,7 @@ function ChatbotPage({ theme, toggleTheme }) {
                   {chatHistory.slice(0, 6).map((chat) => (
                     <div
                       key={chat.id}
-                      className="p-3.5 rounded-2xl border transition-all duration-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 group hover:border-purple-500/30"
+                      className="p-3.5 rounded-2xl border transition-gpu duration-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 group hover:border-purple-500/30"
                       style={{
                         background: 'rgba(255, 255, 255, 0.025)',
                         borderColor: border,
@@ -630,10 +630,10 @@ function ChatbotPage({ theme, toggleTheme }) {
                       {/* Continue Option */}
                       <button
                         onClick={() => handleContinueChat(chat)}
-                        className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer shrink-0 border"
+                        className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-gpu cursor-pointer shrink-0 border"
                         style={{
                           background: hasProOrPlus
-                            ? 'linear-gradient(135deg, #6366F1, #8B5CF6)'
+                            ? 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)'
                             : 'rgba(255, 255, 255, 0.05)',
                           borderColor: hasProOrPlus
                             ? 'rgba(168, 85, 247, 0.4)'
@@ -673,7 +673,7 @@ function ChatbotPage({ theme, toggleTheme }) {
                       style={{
                         background: msg.botVersion === 'sage'
                           ? 'linear-gradient(135deg, #A855F7, #EC4899)'
-                          : 'linear-gradient(135deg, #6366F1, #A855F7)',
+                          : 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)',
                         borderColor: 'rgba(255,255,255,0.2)',
                       }}>
                       <img src="/milo.png" alt="Milo" className="w-full h-full rounded-full object-cover bg-black" />
@@ -727,7 +727,7 @@ function ChatbotPage({ theme, toggleTheme }) {
                     style={{
                       background: selectedBot === 'sage'
                         ? 'linear-gradient(135deg, #A855F7, #EC4899)'
-                        : 'linear-gradient(135deg, #6366F1, #A855F7)',
+                        : 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)',
                       borderColor: 'rgba(255,255,255,0.2)',
                     }}>
                     <img src="/milo.png" alt="Milo" className="w-full h-full rounded-full object-cover bg-black" />
@@ -781,7 +781,7 @@ function ChatbotPage({ theme, toggleTheme }) {
                 <button
                   onClick={() => setModalOpen(true)}
                   className="px-4 py-1.5 rounded-xl text-xs font-bold text-white shadow-lg cursor-pointer"
-                  style={{ background: 'linear-gradient(135deg, #6366F1, #A855F7)' }}
+                  style={{ background: 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)' }}
                 >
                   Sign In Free
                 </button>
@@ -789,7 +789,7 @@ function ChatbotPage({ theme, toggleTheme }) {
             )}
 
             <div
-              className="rounded-full p-2 pl-3.5 pr-2.5 border flex items-center gap-3 backdrop-blur-xl transition-all"
+              className="rounded-full p-2 pl-3.5 pr-2.5 border flex items-center gap-3 backdrop-blur-xl transition-gpu"
               style={{
                 background: isDark ? 'rgba(22, 22, 30, 0.92)' : '#FFFFFF',
                 borderColor: isDark ? 'rgba(168, 85, 247, 0.35)' : 'rgba(99, 102, 241, 0.25)',
@@ -800,7 +800,7 @@ function ChatbotPage({ theme, toggleTheme }) {
             >
               {/* Milo on side only */}
               <div className="w-8 h-8 rounded-full overflow-hidden p-0.5 border shrink-0 shadow-sm"
-                style={{ background: 'linear-gradient(135deg, #6366F1, #A855F7)', borderColor: 'rgba(255, 255, 255, 0.2)' }}>
+                style={{ background: 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)', borderColor: 'rgba(255, 255, 255, 0.2)' }}>
                 <img src="/milo.png" alt="Milo" className="w-full h-full rounded-full object-cover bg-black" />
               </div>
 
@@ -824,7 +824,7 @@ function ChatbotPage({ theme, toggleTheme }) {
                 <button
                   type="button"
                   onClick={() => setDropdownOpen(prev => !prev)}
-                  className="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer"
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold border transition-gpu cursor-pointer"
                   style={{
                     background: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
                     borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)',
@@ -846,7 +846,7 @@ function ChatbotPage({ theme, toggleTheme }) {
                     <button
                       type="button"
                       onClick={() => handleSelectModel('milo')}
-                      className="w-full flex items-start gap-2.5 p-2 rounded-xl transition-all hover:bg-white/[0.06] text-left cursor-pointer"
+                      className="w-full flex items-start gap-2.5 p-2 rounded-xl transition-gpu hover:bg-white/[0.06] text-left cursor-pointer"
                       style={{
                         background: selectedBot === 'milo' ? 'rgba(99,102,241,0.15)' : 'transparent',
                       }}
@@ -864,7 +864,7 @@ function ChatbotPage({ theme, toggleTheme }) {
                     <button
                       type="button"
                       onClick={() => handleSelectModel('sage')}
-                      className="w-full flex items-start gap-2.5 p-2 rounded-xl transition-all hover:bg-white/[0.06] text-left cursor-pointer mt-1"
+                      className="w-full flex items-start gap-2.5 p-2 rounded-xl transition-gpu hover:bg-white/[0.06] text-left cursor-pointer mt-1"
                       style={{
                         background: selectedBot === 'sage' ? 'rgba(168,85,247,0.18)' : 'transparent',
                       }}
@@ -886,10 +886,10 @@ function ChatbotPage({ theme, toggleTheme }) {
               <button
                 onClick={() => send(input)}
                 disabled={sending || !input.trim() || isGuest}
-                className="w-8 h-8 rounded-full flex items-center justify-center transition-all hover:scale-105 active:scale-95 disabled:opacity-40 shrink-0 cursor-pointer shadow-md"
+                className="w-8 h-8 rounded-full flex items-center justify-center transition-gpu hover:scale-105 active:scale-95 disabled:opacity-40 shrink-0 cursor-pointer shadow-md"
                 style={{
                   background: input.trim() && !sending
-                    ? 'linear-gradient(135deg, #6366F1, #A855F7)'
+                    ? 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)'
                     : 'rgba(255,255,255,0.08)',
                   color: input.trim() ? '#FFFFFF' : textSec,
                 }}
@@ -945,8 +945,8 @@ function ChatbotPage({ theme, toggleTheme }) {
             <div className="space-y-2">
               <button
                 onClick={() => { setProModalOpen(false); navigate('/plans'); }}
-                className="w-full py-2.5 rounded-xl text-xs font-semibold text-white shadow-lg cursor-pointer transition-all hover:opacity-90"
-                style={{ background: 'linear-gradient(135deg, #6366F1, #A855F7)' }}
+                className="w-full py-2.5 rounded-xl text-xs font-semibold text-white shadow-lg cursor-pointer transition-gpu hover:opacity-90"
+                style={{ background: 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)' }}
               >
                 Upgrade to Plus or Pro
               </button>

@@ -232,11 +232,11 @@ function PlanPage({ isDark, toggleTheme }) {
               {/* Option 1: Login */}
               <button
                 onClick={handleUsePlanLogin}
-                className="w-full flex items-center gap-4 px-5 py-4 rounded-xl text-left transition-all border border-gray-200 dark:border-white/10 hover:border-purple-500 dark:hover:border-purple-500 hover:bg-purple-50 dark:hover:bg-purple-500/5 group"
+                className="w-full flex items-center gap-4 px-5 py-4 rounded-xl text-left transition-gpu border border-gray-200 dark:border-white/10 hover:border-purple-500 dark:hover:border-purple-500 hover:bg-purple-50 dark:hover:bg-purple-500/5 group"
               >
                 <span
                   className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform"
-                  style={{ background: 'linear-gradient(135deg,#6366F1,#4F46E5)' }}
+                  style={{ background: 'linear-gradient(135deg, #6366F1 0%, #5E5DF0 28%, #5652EB 56%, #4F46E5 82%, #493EDB 100%)' }}
                 >
                   <span className="material-symbols-outlined text-white text-lg" style={{ fontVariationSettings: "'FILL' 1" }}>lock_open</span>
                 </span>
@@ -249,7 +249,7 @@ function PlanPage({ isDark, toggleTheme }) {
               {/* Option 2: Guest */}
               <button
                 onClick={handleContinueAsGuest}
-                className="w-full flex items-center gap-4 px-5 py-4 rounded-xl text-left transition-all border border-gray-200 dark:border-white/10 hover:border-gray-400 dark:hover:border-white/30 hover:bg-gray-50 dark:hover:bg-white/5 group"
+                className="w-full flex items-center gap-4 px-5 py-4 rounded-xl text-left transition-gpu border border-gray-200 dark:border-white/10 hover:border-gray-400 dark:hover:border-white/30 hover:bg-gray-50 dark:hover:bg-white/5 group"
               >
                 <span
                   className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform bg-gray-100 dark:bg-white/10"

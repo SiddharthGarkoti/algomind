@@ -320,7 +320,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
         }}
       >
         <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0"
-          style={{ background: 'linear-gradient(135deg,#6366F1,#A855F7)' }}>
+          style={{ background: 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)' }}>
           {getInitials(chatPopup.sender)}
         </div>
         <div className="flex-1 min-w-0">
@@ -340,7 +340,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
       <div className="flex items-center gap-3">
 
         <button
-          className="p-2.5 rounded-xl flex items-center gap-3 cursor-pointer transition-all hover:scale-[1.02]"
+          className="p-2.5 rounded-xl flex items-center gap-3 cursor-pointer transition-gpu hover:scale-[1.02]"
           style={{ background: surface, border: `1px solid ${border}` }}
           onClick={() => navigate('/friends')}
         >
@@ -390,7 +390,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
         {/* Notification Bell with Dropdown */}
         <div className="relative" ref={dropRef}>
           <button
-            className="w-11 h-11 rounded-xl flex items-center justify-center transition-all hover:opacity-80 relative"
+            className="w-11 h-11 rounded-xl flex items-center justify-center transition-gpu hover:opacity-80 relative"
             style={{ background: surface, border: `1px solid ${border}`, color: textPri }}
             onClick={() => { setShowNotifDrop(p => !p); if (!showNotifDrop) fetchNotifications(); }}
           >
@@ -437,7 +437,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
                     return (
                       <div
                         key={notif.id}
-                        className="px-4 py-3 space-y-1 transition-all cursor-pointer"
+                        className="px-4 py-3 space-y-1 transition-gpu cursor-pointer"
                         style={{
                           background: notif.read ? 'transparent' : (isDark ? 'rgba(99,102,241,0.06)' : 'rgba(99,102,241,0.04)'),
                           borderBottom: `1px solid ${border}`,
@@ -465,7 +465,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
                                 <button
                                   type="button"
                                   onClick={(e) => handleAcceptFriendRequest(e, notif)}
-                                  className="text-[10px] font-bold px-3 py-1 rounded-lg transition-all hover:opacity-90 shadow-sm cursor-pointer"
+                                  className="text-[10px] font-bold px-3 py-1 rounded-lg transition-gpu hover:opacity-90 shadow-sm cursor-pointer"
                                   style={{ background: '#6366F1', color: '#fff' }}
                                 >
                                   Accept
@@ -473,7 +473,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
                                 <button
                                   type="button"
                                   onClick={(e) => handleDeclineFriendRequest(e, notif)}
-                                  className="text-[10px] font-bold px-3 py-1 rounded-lg transition-all hover:bg-red-500/10 hover:text-red-400 cursor-pointer"
+                                  className="text-[10px] font-bold px-3 py-1 rounded-lg transition-gpu hover:bg-red-500/10 hover:text-red-400 cursor-pointer"
                                   style={{ background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)', color: textSec }}
                                 >
                                   Decline
@@ -489,7 +489,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
                                   <button
                                     type="button"
                                     onClick={(e) => handleAcceptPartyInvite(e, notif, code)}
-                                    className="text-[10px] font-bold px-3 py-1 rounded-lg transition-all hover:opacity-90 shadow-sm cursor-pointer"
+                                    className="text-[10px] font-bold px-3 py-1 rounded-lg transition-gpu hover:opacity-90 shadow-sm cursor-pointer"
                                     style={{ background: '#7C3AED', color: '#fff' }}
                                   >
                                     Accept Duel
@@ -497,7 +497,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
                                   <button
                                     type="button"
                                     onClick={(e) => handleDeclinePartyInvite(e, notif)}
-                                    className="text-[10px] font-bold px-3 py-1 rounded-lg transition-all hover:bg-red-500/10 hover:text-red-400 cursor-pointer"
+                                    className="text-[10px] font-bold px-3 py-1 rounded-lg transition-gpu hover:bg-red-500/10 hover:text-red-400 cursor-pointer"
                                     style={{ background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)', color: textSec }}
                                   >
                                     Decline
@@ -513,7 +513,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
                               <button
                                 type="button"
                                 onClick={(e) => { e.stopPropagation(); markRead(notif.id); }}
-                                className="p-1 rounded-lg hover:bg-emerald-500/15 text-emerald-400 transition-all cursor-pointer"
+                                className="p-1 rounded-lg hover:bg-emerald-500/15 text-emerald-400 transition-gpu cursor-pointer"
                                 title="Mark as read"
                               >
                                 <span className="material-symbols-outlined text-[15px]">done</span>
@@ -522,7 +522,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
                             <button
                               type="button"
                               onClick={(e) => deleteNotif(e, notif.id, notif.read)}
-                              className="p-1 rounded-lg hover:bg-red-500/15 text-gray-400 hover:text-red-400 transition-all cursor-pointer"
+                              className="p-1 rounded-lg hover:bg-red-500/15 text-gray-400 hover:text-red-400 transition-gpu cursor-pointer"
                               title="Dismiss notification"
                             >
                               <span className="material-symbols-outlined text-[16px]">close</span>
@@ -568,7 +568,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
         {/* Theme Toggle */}
         <button
           id="themeToggle"
-          className="w-10 h-10 rounded-xl flex items-center justify-center transition-all hover:opacity-80"
+          className="w-10 h-10 rounded-xl flex items-center justify-center transition-gpu hover:opacity-80"
           style={{ background: surface, border: `1px solid ${border}`, color: textPri }}
           onClick={toggleTheme}
         >

@@ -92,6 +92,32 @@
   );
 }
 
+.bg-eased-violet {
+  background-image: linear-gradient(
+    135deg,
+    #6366F1 0%,
+    #7160F3 34%,
+    #835AF5 68%,
+    #9333EA 100%
+  );
+}
+
+.bg-eased-danger {
+  background-image: linear-gradient(
+    135deg,
+    #E63946 0%,
+    #DC2E3B 36%,
+    #CF202D 70%,
+    #C1121F 100%
+  );
+}
+
+.transition-gpu {
+  transition-property: transform, opacity, background-color, border-color, color;
+  transition-duration: 200ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 .shadow-tinted-primary {
   box-shadow: 0 10px 28px -8px rgba(79, 70, 229, 0.36), 0 4px 12px -4px rgba(99, 102, 241, 0.24);
 }

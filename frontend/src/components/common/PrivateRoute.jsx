@@ -49,7 +49,7 @@ export function AuthOnlyRoute({ children }) {
         >
           <div
             className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-lg"
-            style={{ background: 'linear-gradient(135deg,#6366F1,#4F46E5)' }}
+            style={{ background: 'linear-gradient(135deg, #6366F1 0%, #5E5DF0 28%, #5652EB 56%, #4F46E5 82%, #493EDB 100%)' }}
           >
             <span className="material-symbols-outlined text-white text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>lock</span>
           </div>
@@ -59,8 +59,8 @@ export function AuthOnlyRoute({ children }) {
           </p>
           <button
             onClick={() => setShowModal(true)}
-            className="w-full py-3 rounded-xl font-bold text-white text-sm transition-all hover:opacity-90 active:scale-95"
-            style={{ background: 'linear-gradient(135deg,#6366F1,#4F46E5)' }}
+            className="w-full py-3 rounded-xl font-bold text-white text-sm transition-gpu hover:opacity-90 active:scale-95"
+            style={{ background: 'linear-gradient(135deg, #6366F1 0%, #5E5DF0 28%, #5652EB 56%, #4F46E5 82%, #493EDB 100%)' }}
           >
             Sign In / Create Account
           </button>

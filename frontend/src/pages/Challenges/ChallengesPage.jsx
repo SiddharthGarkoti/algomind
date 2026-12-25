@@ -180,7 +180,7 @@ function ShuffleFilterModal({ isDark, onClose, onShuffle }) {
             <div className="flex flex-wrap gap-1.5">
               {TOPIC_OPTIONS.map(top => (
                 <button key={top} onClick={() => toggle(setSelTopics, top)}
-                  className="px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all"
+                  className="px-2.5 py-1 rounded-lg text-[10px] font-bold transition-gpu"
                   style={selTopics.includes(top)
                     ? { background: '#6366F1', color: '#fff' }
                     : { background: t.surfLow, color: t.textSec, border: `1px solid ${t.border}` }}>
@@ -197,7 +197,7 @@ function ShuffleFilterModal({ isDark, onClose, onShuffle }) {
                 const c = DIFF_COLOR[d];
                 return (
                   <button key={d} onClick={() => toggle(setSelDiffs, d)}
-                    className="flex-1 py-2 rounded-xl text-xs font-bold capitalize transition-all"
+                    className="flex-1 py-2 rounded-xl text-xs font-bold capitalize transition-gpu"
                     style={selDiffs.includes(d)
                       ? { background: c, color: '#fff' }
                       : { background: t.surfLow, color: t.textSec, border: `1px solid ${t.border}` }}>
@@ -210,7 +210,7 @@ function ShuffleFilterModal({ isDark, onClose, onShuffle }) {
 
           <button onClick={handleShuffle} disabled={busy}
             className="w-full py-3 rounded-2xl font-bold text-white disabled:opacity-60 flex items-center justify-center gap-2"
-            style={{ background: 'linear-gradient(135deg,#6366F1,#A855F7)' }}>
+            style={{ background: 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)' }}>
             {busy
               ? <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
               : <span className="material-symbols-outlined text-sm">auto_awesome</span>}
@@ -265,7 +265,7 @@ function InviteFriendsModal({ isDark, partyCode, onClose, onInvite }) {
 
           {/* Copy link */}
           <button onClick={copyLink}
-            className="w-full flex items-center justify-between gap-2 px-4 py-3 rounded-2xl mb-4 transition-all hover:opacity-90"
+            className="w-full flex items-center justify-between gap-2 px-4 py-3 rounded-2xl mb-4 transition-gpu hover:opacity-90"
             style={{ background: t.surfLow, border: `1px solid ${t.border}` }}>
             <span className="text-xs font-mono truncate" style={{ color: t.textSec }}>{shareUrl}</span>
             <span className="material-symbols-outlined text-sm shrink-0" style={{ color: copied ? '#22C55E' : '#6366F1' }}>
@@ -283,7 +283,7 @@ function InviteFriendsModal({ isDark, partyCode, onClose, onInvite }) {
                 style={{ background: t.surfLow }}>
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white"
-                    style={{ background: 'linear-gradient(135deg,#6366F1,#A855F7)' }}>
+                    style={{ background: 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)' }}>
                     {f.username[0].toUpperCase()}
                   </div>
                   <span className="text-sm font-semibold" style={{ color: t.textPri }}>{f.username}</span>
@@ -291,7 +291,7 @@ function InviteFriendsModal({ isDark, partyCode, onClose, onInvite }) {
                 <button
                   disabled={!!sending || sent.has(f.id)}
                   onClick={() => invite(f.id)}
-                  className="px-3 py-1.5 rounded-xl text-[10px] font-bold disabled:opacity-50 transition-all"
+                  className="px-3 py-1.5 rounded-xl text-[10px] font-bold disabled:opacity-50 transition-gpu"
                   style={{ background: sent.has(f.id) ? 'rgba(34,197,94,0.15)' : '#6366F1', color: sent.has(f.id) ? '#22C55E' : '#fff' }}>
                   {sending === f.id ? '…' : sent.has(f.id) ? '✓ Sent' : 'Invite'}
                 </button>
@@ -318,7 +318,7 @@ function PartyLobby({ party, me, isDark, onStart, onShuffleFilter, onAddQuestion
   const cannotStartReason = durationInvalid
     ? 'Duration is 0 min. Set duration > 0 to start.'
     : strikesInvalid
-    ? 'Allowed strikes is 0. Set strikes > 0 to start.'
+    ? 'Action Required: Allowed strikes is 0. Set strikes > 0 to start.'
     : questionsInvalid
     ? 'Add at least 1 question before starting.'
     : null;
@@ -462,7 +462,7 @@ function PartyLobby({ party, me, isDark, onStart, onShuffleFilter, onAddQuestion
           </div>
           <div className="flex gap-2 flex-wrap items-center">
             <button onClick={() => setShowInvite(true)}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all hover:opacity-90"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-gpu hover:opacity-90"
               style={{ background: t.surfLow, color: t.textPri, border: `1px solid ${t.border}` }}>
               <span className="material-symbols-outlined text-sm">person_add</span>
               Invite
@@ -473,11 +473,11 @@ function PartyLobby({ party, me, isDark, onStart, onShuffleFilter, onAddQuestion
                   onClick={onStart}
                   disabled={!canStart}
                   title={cannotStartReason || 'Start Party'}
-                  className="flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs font-bold transition-all hover:scale-[1.03] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  className="flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs font-bold transition-gpu hover:scale-[1.03] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                   style={{
                     background: party.is_ranked
-                      ? 'linear-gradient(135deg,#e63946,#c1121f)'
-                      : 'linear-gradient(135deg,#6366F1,#A855F7)',
+                      ? 'linear-gradient(135deg, #E63946 0%, #DC2E3B 36%, #CF202D 70%, #C1121F 100%)'
+                      : 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)',
                     color: '#fff',
                     boxShadow: canStart
                       ? (party.is_ranked ? '0 8px 24px -6px rgba(230,57,70,0.5)' : '0 8px 24px -6px rgba(99,102,241,0.5)')
@@ -509,7 +509,7 @@ function PartyLobby({ party, me, isDark, onStart, onShuffleFilter, onAddQuestion
               <div key={m.id} className="flex items-center gap-3 p-3 rounded-2xl"
                 style={{ background: t.surfLow }}>
                 <div className="w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm"
-                  style={{ background: 'linear-gradient(135deg,#6366F1,#A855F7)', color: '#fff' }}>
+                  style={{ background: 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)', color: '#fff' }}>
                   {m.username[0].toUpperCase()}
                 </div>
                 <span className="text-sm font-semibold flex-1" style={{ color: t.textPri }}>{m.username}</span>
@@ -538,14 +538,14 @@ function PartyLobby({ party, me, isDark, onStart, onShuffleFilter, onAddQuestion
             {isHost && (
               <div className="flex gap-2">
                 <button onClick={() => setShowShuffle(true)}
-                  className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-[10px] font-bold transition-all hover:opacity-90"
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-[10px] font-bold transition-gpu hover:opacity-90"
                   style={{ background: 'rgba(168,85,247,0.15)', color: '#A855F7' }}>
                   <span className="material-symbols-outlined text-sm">auto_awesome</span>
                   AI Shuffle
                 </button>
                 {party.questions.length < party.max_questions && (
                   <button onClick={() => setAddOpen(v => !v)}
-                    className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-[10px] font-bold transition-all hover:opacity-90"
+                    className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-[10px] font-bold transition-gpu hover:opacity-90"
                     style={{ background: 'rgba(99,102,241,0.15)', color: '#6366F1' }}>
                     <span className="material-symbols-outlined text-sm">add</span>
                     Add
@@ -563,7 +563,7 @@ function PartyLobby({ party, me, isDark, onStart, onShuffleFilter, onAddQuestion
               <div className="flex gap-1 p-1 rounded-xl mb-1" style={{ background: t.surface }}>
                 {[['url', 'By URL'], ['lc_number', 'LeetCode ID / Slug'], ['cf_lookup', 'Codeforces ID']].map(([mode, label]) => (
                   <button key={mode} type="button" onClick={() => setAddMode(mode)}
-                    className="flex-1 py-1 rounded-lg text-[10px] font-bold transition-all"
+                    className="flex-1 py-1 rounded-lg text-[10px] font-bold transition-gpu"
                     style={addMode === mode ? { background: '#6366F1', color: '#fff' } : { color: t.textSec }}>
                     {label}
                   </button>
@@ -834,7 +834,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
                 <button
                   type="button"
                   onClick={() => setHostViewMode('admin')}
-                  className="px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5"
+                  className="px-3 py-1.5 rounded-lg text-xs font-bold transition-gpu flex items-center gap-1.5"
                   style={hostViewMode === 'admin' ? { background: '#6366F1', color: '#fff' } : { color: t.textSec }}
                 >
                   <span className="material-symbols-outlined text-sm">shield_person</span>
@@ -843,7 +843,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
                 <button
                   type="button"
                   onClick={() => setHostViewMode('problems')}
-                  className="px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5"
+                  className="px-3 py-1.5 rounded-lg text-xs font-bold transition-gpu flex items-center gap-1.5"
                   style={hostViewMode === 'problems' ? { background: '#6366F1', color: '#fff' } : { color: t.textSec }}
                 >
                   <span className="material-symbols-outlined text-sm">terminal</span>
@@ -857,7 +857,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
             {isHost ? (
               <button
                 onClick={() => { if (window.confirm('End party for all participants?')) onEndParty(); }}
-                className="px-3.5 py-2 rounded-xl text-xs font-bold transition-all hover:opacity-90 flex items-center gap-1.5"
+                className="px-3.5 py-2 rounded-xl text-xs font-bold transition-gpu hover:opacity-90 flex items-center gap-1.5"
                 style={{ background: 'rgba(239,68,68,0.12)', color: '#EF4444', border: '1px solid rgba(239,68,68,0.25)' }}
               >
                 <span className="material-symbols-outlined text-sm">power_settings_new</span>
@@ -866,7 +866,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
             ) : !myMember?.finished_at && !myMember?.is_disqualified ? (
               <button
                 onClick={() => { if (window.confirm('Forfeit this challenge?')) onForfeit(); }}
-                className="px-3.5 py-2 rounded-xl text-xs font-bold transition-all hover:opacity-90 flex items-center gap-1.5"
+                className="px-3.5 py-2 rounded-xl text-xs font-bold transition-gpu hover:opacity-90 flex items-center gap-1.5"
                 style={{ background: 'rgba(239,68,68,0.08)', color: '#EF4444', border: '1px solid rgba(239,68,68,0.2)' }}
               >
                 <span className="material-symbols-outlined text-sm">flag</span>
@@ -885,10 +885,10 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
         <div className="mt-5">
           <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ background: t.surfLow }}>
             <div
-              className="h-full rounded-full transition-all duration-1000"
+              className="h-full rounded-full transition-gpu duration-1000"
               style={{
                 width: `${Math.max(0, (1 - timeLeft / (party.duration_minutes * 60)) * 100)}%`,
-                background: 'linear-gradient(90deg, #6366F1, #A855F7)',
+                background: 'linear-gradient(90deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)',
               }}
             />
           </div>
@@ -940,7 +940,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
                     <button
                       key={tabKey}
                       onClick={() => setFilterTab(tabKey)}
-                      className="px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg text-[10px] font-bold transition-gpu cursor-pointer"
                       style={filterTab === tabKey ? { background: '#6366F1', color: '#fff' } : { color: t.textSec }}
                     >
                       {label}
@@ -972,7 +972,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
                           #{idx + 1}
                         </span>
                         <div className="w-10 h-10 rounded-2xl flex items-center justify-center font-bold text-sm shrink-0 overflow-hidden shadow-sm"
-                          style={{ background: 'linear-gradient(135deg, #6366F1, #8B5CF6)', color: '#fff' }}>
+                          style={{ background: 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)', color: '#fff' }}>
                           {m.avatar ? (
                             <img src={m.avatar} alt={m.username} className="w-full h-full object-cover" />
                           ) : (
@@ -1029,7 +1029,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
                           </div>
                           <div className="w-full h-1.5 rounded-full overflow-hidden bg-black/20">
                             <div
-                              className="h-full rounded-full transition-all duration-500"
+                              className="h-full rounded-full transition-gpu duration-500"
                               style={{
                                 width: `${totalQ > 0 ? (m.completed_count / totalQ) * 100 : 0}%`,
                                 background: isFinished ? '#22C55E' : '#6366F1'
@@ -1054,7 +1054,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
                             </div>
                             <div className="w-full h-2 rounded-full overflow-hidden bg-black/20">
                               <div
-                                className="h-full rounded-full transition-all duration-300"
+                                className="h-full rounded-full transition-gpu duration-300"
                                 style={{
                                   width: `${strikePct}%`,
                                   background: strikePct >= 100 ? '#EF4444' : strikePct >= 50 ? '#F59E0B' : '#22C55E',
@@ -1067,7 +1067,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
                           <button
                             type="button"
                             onClick={() => setAuditLogMember(m)}
-                            className="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold transition-all hover:opacity-80 flex items-center gap-1 cursor-pointer"
+                            className="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold transition-gpu hover:opacity-80 flex items-center gap-1 cursor-pointer"
                             style={{ background: t.surfLow, border: `1px solid ${t.border}`, color: t.textPri }}
                             title="View strike violation audit log"
                           >
@@ -1084,7 +1084,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
                             <button
                               type="button"
                               onClick={() => setDisqualifyTarget(m)}
-                              className="px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 text-red-400 bg-red-500/10 border border-red-500/20 hover:bg-red-500/20 cursor-pointer"
+                              className="px-3 py-1.5 rounded-xl text-xs font-bold transition-gpu flex items-center gap-1 text-red-400 bg-red-500/10 border border-red-500/20 hover:bg-red-500/20 cursor-pointer"
                               title="Make this player OUT immediately"
                             >
                               <span className="material-symbols-outlined text-sm">gavel</span>
@@ -1124,7 +1124,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
               <button
                 type="button"
                 onClick={() => setCompetitorTab('problems')}
-                className="px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-semibold transition-gpu flex items-center gap-2 cursor-pointer"
                 style={competitorTab === 'problems' ? { background: '#6366F1', color: '#fff' } : { color: t.textSec }}
               >
                 <span className="material-symbols-outlined text-sm">code</span>
@@ -1133,7 +1133,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
               <button
                 type="button"
                 onClick={() => setCompetitorTab('standings')}
-                className="px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-semibold transition-gpu flex items-center gap-2 cursor-pointer"
                 style={competitorTab === 'standings' ? { background: '#6366F1', color: '#fff' } : { color: t.textSec }}
               >
                 <span className="material-symbols-outlined text-sm">leaderboard</span>
@@ -1160,7 +1160,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
                   <GlassCard
                     key={q.id}
                     isDark={isDark}
-                    className="p-4 sm:px-6 sm:py-4.5 transition-all rounded-2xl border"
+                    className="p-4 sm:px-6 sm:py-4.5 transition-gpu rounded-2xl border"
                     style={{
                       opacity: done ? 0.8 : 1,
                       borderColor: done ? 'rgba(34,197,94,0.3)' : t.border,
@@ -1222,7 +1222,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
                               target="_blank"
                               rel="noopener noreferrer"
                               onClick={() => handleProblemClick(q)}
-                              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all hover:opacity-90 shadow-sm"
+                              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-gpu hover:opacity-90 shadow-sm"
                               style={{ background: '#6366F1', color: '#fff' }}
                             >
                               <span>Solve Problem</span>
@@ -1231,7 +1231,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
                             <button
                               type="button"
                               onClick={() => { handleProblemClick(q); onCheckCompletion(q.id); }}
-                              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all hover:bg-emerald-500/10 hover:text-emerald-400 cursor-pointer"
+                              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-gpu hover:bg-emerald-500/10 hover:text-emerald-400 cursor-pointer"
                               style={{ background: t.surfLow, color: t.textPri, border: `1px solid ${t.border}` }}
                             >
                               <span className="material-symbols-outlined text-xs text-emerald-400">task_alt</span>
@@ -1270,7 +1270,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
                     <GlassCard
                       key={m.id}
                       isDark={isDark}
-                      className="p-4 rounded-2xl border transition-all"
+                      className="p-4 rounded-2xl border transition-gpu"
                       style={{
                         transition: 'transform 0.5s cubic-bezier(0.34,1.56,0.64,1)',
                         transform: anim === 'up' ? 'translateY(-3px)' : anim === 'down' ? 'translateY(3px)' : 'none',
@@ -1292,7 +1292,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
 
                           <div
                             className="w-8 h-8 rounded-xl flex items-center justify-center text-xs font-semibold shrink-0 overflow-hidden"
-                            style={{ background: 'linear-gradient(135deg,#6366F1,#A855F7)', color: '#fff' }}
+                            style={{ background: 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)', color: '#fff' }}
                           >
                             {m.avatar ? <img src={m.avatar} alt={m.username} className="w-full h-full object-cover" /> : m.username[0].toUpperCase()}
                           </div>
@@ -1318,7 +1318,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
                           <div className="flex-1">
                             <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ background: t.surfLow }}>
                               <div
-                                className="h-full rounded-full transition-all duration-700"
+                                className="h-full rounded-full transition-gpu duration-700"
                                 style={{
                                   width: `${totalQ > 0 ? (m.completed_count / totalQ) * 100 : 0}%`,
                                   background: m.username === me ? '#6366F1' : '#A855F7',
@@ -1453,7 +1453,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
               <button
                 type="button"
                 onClick={() => setDisqualifyTarget(null)}
-                className="flex-1 py-2.5 rounded-xl text-xs font-bold transition-all"
+                className="flex-1 py-2.5 rounded-xl text-xs font-bold transition-gpu"
                 style={{ background: t.surfLow, color: t.textPri, border: `1px solid ${t.border}` }}
               >
                 Cancel
@@ -1462,7 +1462,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
                 type="button"
                 onClick={confirmDisqualify}
                 disabled={disqualifyBusy}
-                className="flex-1 py-2.5 rounded-xl text-xs font-bold text-white transition-all bg-red-600 hover:bg-red-700 disabled:opacity-60 flex items-center justify-center gap-1.5"
+                className="flex-1 py-2.5 rounded-xl text-xs font-bold text-white transition-gpu bg-red-600 hover:bg-red-700 disabled:opacity-60 flex items-center justify-center gap-1.5"
               >
                 {disqualifyBusy && <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />}
                 Confirm OUT
@@ -1893,7 +1893,7 @@ function PartyTab({ isDark, isRankedView = false, onActiveMatchChange }) {
 
         <button onClick={handleDone}
           className="w-full py-3 rounded-2xl font-bold text-white"
-          style={{ background: 'linear-gradient(135deg,#6366F1,#A855F7)' }}>
+          style={{ background: 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)' }}>
           Back to Home
         </button>
       </GlassCard>
@@ -1948,8 +1948,8 @@ function PartyTab({ isDark, isRankedView = false, onActiveMatchChange }) {
                 id="algomind-extension-install-btn"
                 href="https://chromewebstore.google.com/detail/lfpemlimminiefikoofinbldcjoalbib"
                 target="_blank" rel="noreferrer"
-                className="shrink-0 px-5 py-2.5 rounded-xl font-bold text-sm flex items-center gap-2 transition-all hover:scale-[1.03]"
-                style={{ background: 'linear-gradient(135deg,#e63946,#c1121f)', color: '#fff', boxShadow: '0 8px 20px -6px rgba(230,57,70,0.5)' }}
+                className="shrink-0 px-5 py-2.5 rounded-xl font-bold text-sm flex items-center gap-2 transition-gpu hover:scale-[1.03]"
+                style={{ background: 'linear-gradient(135deg, #E63946 0%, #DC2E3B 36%, #CF202D 70%, #C1121F 100%)', color: '#fff', boxShadow: '0 8px 20px -6px rgba(230,57,70,0.5)' }}
               >
                 <span className="material-symbols-outlined text-base">download</span>
                 Install Extension
@@ -1987,8 +1987,8 @@ function PartyTab({ isDark, isRankedView = false, onActiveMatchChange }) {
                   id="ranked-host-btn"
                   disabled={!extensionInstalled}
                   onClick={() => { setIsRankedFlow(true); setCreateOpen(true); }}
-                  className="flex-1 py-3 px-6 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 transition-all hover:scale-[1.03] disabled:opacity-50 disabled:cursor-not-allowed"
-                  style={{ background: 'linear-gradient(135deg,#e63946,#c1121f)', color: '#fff', boxShadow: extensionInstalled ? '0 12px 32px -8px rgba(230,57,70,0.5)' : 'none' }}>
+                  className="flex-1 py-3 px-6 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 transition-gpu hover:scale-[1.03] disabled:opacity-50 disabled:cursor-not-allowed"
+                  style={{ background: 'linear-gradient(135deg, #E63946 0%, #DC2E3B 36%, #CF202D 70%, #C1121F 100%)', color: '#fff', boxShadow: extensionInstalled ? '0 12px 32px -8px rgba(230,57,70,0.5)' : 'none' }}>
                   <span className="material-symbols-outlined text-lg">swords</span>
                   {extensionInstalled ? 'Host The Gauntlet' : 'Install Extension First'}
                 </button>
@@ -2011,7 +2011,7 @@ function PartyTab({ isDark, isRankedView = false, onActiveMatchChange }) {
                 onKeyDown={e => e.key === 'Enter' && handleJoin()}
               />
               <button onClick={handleJoin} disabled={busy || joinCode.length < 6 || !extensionInstalled}
-                className="px-6 py-3 rounded-2xl font-bold text-sm disabled:opacity-40 flex items-center gap-2 transition-all hover:scale-[1.03]"
+                className="px-6 py-3 rounded-2xl font-bold text-sm disabled:opacity-40 flex items-center gap-2 transition-gpu hover:scale-[1.03]"
                 style={{ background: '#e63946', color: '#fff' }}>
                 {busy ? <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> : 'Enter'}
               </button>
@@ -2060,8 +2060,8 @@ function PartyTab({ isDark, isRankedView = false, onActiveMatchChange }) {
               </p>
               <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-sm mx-auto">
                 <button onClick={() => setCreateOpen(true)}
-                  className="flex-1 py-3 px-6 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 transition-all hover:scale-[1.03]"
-                  style={{ background: 'linear-gradient(135deg,#6366F1,#A855F7)', color: '#fff', boxShadow: '0 12px 32px -8px rgba(99,102,241,0.5)' }}>
+                  className="flex-1 py-3 px-6 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 transition-gpu hover:scale-[1.03]"
+                  style={{ background: 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)', color: '#fff', boxShadow: '0 12px 32px -8px rgba(99,102,241,0.5)' }}>
                   <span className="material-symbols-outlined text-lg">add_circle</span>
                   Host Playground
                 </button>
@@ -2084,7 +2084,7 @@ function PartyTab({ isDark, isRankedView = false, onActiveMatchChange }) {
                 onKeyDown={e => e.key === 'Enter' && handleJoin()}
               />
               <button onClick={handleJoin} disabled={busy || joinCode.length < 6}
-                className="px-6 py-3 rounded-2xl font-bold text-sm disabled:opacity-40 flex items-center gap-2 transition-all hover:scale-[1.03]"
+                className="px-6 py-3 rounded-2xl font-bold text-sm disabled:opacity-40 flex items-center gap-2 transition-gpu hover:scale-[1.03]"
                 style={{ background: '#6366F1', color: '#fff' }}>
                 {busy ? <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> : 'Join'}
               </button>
@@ -2138,7 +2138,7 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-4 overflow-y-auto"
       onClick={onClose}>
       <div
-        className="w-full max-w-xl rounded-3xl overflow-hidden shadow-2xl transition-all my-8"
+        className="w-full max-w-xl rounded-3xl overflow-hidden shadow-2xl transition-gpu my-8"
         style={{
           background: isDark ? '#141417' : '#FFFFFF',
           border: `1px solid ${isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'}`,
@@ -2193,7 +2193,7 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
                 value={opts.name}
                 onChange={e => setOpts(o => ({ ...o, name: e.target.value }))}
                 placeholder="e.g. Weekend DSA Sprint"
-                className="w-full px-4 py-3 rounded-2xl outline-none text-sm transition-all font-medium"
+                className="w-full px-4 py-3 rounded-2xl outline-none text-sm transition-gpu font-medium"
                 style={{
                   background: isDark ? '#1C1D21' : '#F8FAFC',
                   color: t.textPri,
@@ -2219,7 +2219,7 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
                     const val = raw === '' ? 0 : parseInt(raw, 10);
                     setOpts(o => ({ ...o, duration_minutes: isNaN(val) ? 0 : Math.max(0, Math.min(360, val)) }));
                   }}
-                  className="w-full px-4 py-3 rounded-2xl outline-none text-sm font-semibold transition-all"
+                  className="w-full px-4 py-3 rounded-2xl outline-none text-sm font-semibold transition-gpu"
                   style={{
                     background: isDark ? '#1C1D21' : '#F8FAFC',
                     color: t.textPri,
@@ -2238,7 +2238,7 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
                         key={m}
                         type="button"
                         onClick={() => setOpts(o => ({ ...o, duration_minutes: m }))}
-                        className="px-2.5 py-0.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer"
+                        className="px-2.5 py-0.5 rounded-lg text-[11px] font-semibold transition-gpu cursor-pointer"
                         style={{
                           background: opts.duration_minutes === m
                             ? (modalIsRanked ? 'rgba(230,57,70,0.15)' : 'rgba(99,102,241,0.15)')
@@ -2263,7 +2263,7 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
                   max="50"
                   value={opts.max_questions}
                   onChange={e => setOpts(o => ({ ...o, max_questions: Math.max(1, Math.min(50, +e.target.value || 1)) }))}
-                  className="w-full px-4 py-3 rounded-2xl outline-none text-sm font-semibold transition-all"
+                  className="w-full px-4 py-3 rounded-2xl outline-none text-sm font-semibold transition-gpu"
                   style={{
                     background: isDark ? '#1C1D21' : '#F8FAFC',
                     color: t.textPri,
@@ -2300,7 +2300,7 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
                     const val = raw === '' ? 0 : parseInt(raw, 10);
                     setOpts(o => ({ ...o, max_strikes: isNaN(val) ? 0 : Math.max(0, Math.min(20, val)) }));
                   }}
-                  className="w-full px-4 py-3 rounded-2xl outline-none text-sm font-semibold transition-all"
+                  className="w-full px-4 py-3 rounded-2xl outline-none text-sm font-semibold transition-gpu"
                   style={{
                     background: isDark ? '#1C1D21' : '#F8FAFC',
                     color: t.textPri,
@@ -2328,7 +2328,7 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div
                   onClick={() => setOpts(o => ({ ...o, host_spectator: true }))}
-                  className="p-4 rounded-2xl cursor-pointer transition-all border text-left"
+                  className="p-4 rounded-2xl cursor-pointer transition-gpu border text-left"
                   style={{
                     background: opts.host_spectator
                       ? (isDark ? 'rgba(99,102,241,0.12)' : 'rgba(99,102,241,0.06)')
@@ -2351,7 +2351,7 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
 
                 <div
                   onClick={() => setOpts(o => ({ ...o, host_spectator: false }))}
-                  className="p-4 rounded-2xl cursor-pointer transition-all border text-left"
+                  className="p-4 rounded-2xl cursor-pointer transition-gpu border text-left"
                   style={{
                     background: !opts.host_spectator
                       ? (isDark ? 'rgba(99,102,241,0.12)' : 'rgba(99,102,241,0.06)')
@@ -2382,7 +2382,7 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div
                   onClick={() => setOpts(o => ({ ...o, question_mode: 'shuffle' }))}
-                  className="p-4 rounded-2xl cursor-pointer transition-all border text-left"
+                  className="p-4 rounded-2xl cursor-pointer transition-gpu border text-left"
                   style={{
                     background: opts.question_mode === 'shuffle'
                       ? (isDark ? 'rgba(168,85,247,0.12)' : 'rgba(168,85,247,0.06)')
@@ -2405,7 +2405,7 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
 
                 <div
                   onClick={() => setOpts(o => ({ ...o, question_mode: 'manual' }))}
-                  className="p-4 rounded-2xl cursor-pointer transition-all border text-left"
+                  className="p-4 rounded-2xl cursor-pointer transition-gpu border text-left"
                   style={{
                     background: opts.question_mode === 'manual'
                       ? (isDark ? 'rgba(168,85,247,0.12)' : 'rgba(168,85,247,0.06)')
@@ -2449,11 +2449,11 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
               type="button"
               onClick={() => onCreate(opts)}
               disabled={busy || !opts.name.trim()}
-              className="px-6 py-2.5 rounded-2xl text-xs font-bold text-white disabled:opacity-50 flex items-center justify-center gap-2 transition-all hover:scale-[1.02] cursor-pointer shadow-lg"
+              className="px-6 py-2.5 rounded-2xl text-xs font-bold text-white disabled:opacity-50 flex items-center justify-center gap-2 transition-gpu hover:scale-[1.02] cursor-pointer shadow-lg"
               style={{
                 background: modalIsRanked
-                  ? 'linear-gradient(135deg, #e63946, #c1121f)'
-                  : 'linear-gradient(135deg, #6366F1, #8B5CF6)',
+                  ? 'linear-gradient(135deg, #E63946 0%, #DC2E3B 36%, #CF202D 70%, #C1121F 100%)'
+                  : 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)',
                 boxShadow: modalIsRanked ? '0 8px 24px -6px rgba(230,57,70,0.5)' : '0 8px 24px -6px rgba(99,102,241,0.5)',
               }}
             >
@@ -2517,17 +2517,17 @@ function ChallengesPage({ theme, toggleTheme }) {
             const active = tab === tab_.id;
             const isLocked = activeMatch && !active;
             const bg = tab_.id === 'ranked'
-              ? 'linear-gradient(135deg,#e63946,#c1121f)'
+              ? 'linear-gradient(135deg, #E63946 0%, #DC2E3B 36%, #CF202D 70%, #C1121F 100%)'
               : tab_.id === 'versus'
                 ? 'linear-gradient(135deg,#7C3AED,#9333EA)'
                 : tab_.id === 'contest'
                   ? 'linear-gradient(135deg,#F59E0B,#D97706)'
-                  : 'linear-gradient(135deg,#6366F1,#A855F7)';
+                  : 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)';
             return (
               <button key={tab_.id}
                 disabled={isLocked}
                 onClick={() => handleTabClick(tab_.id)}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-gpu ${
                   isLocked ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
                 }`}
                 style={active

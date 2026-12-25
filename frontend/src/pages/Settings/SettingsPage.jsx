@@ -41,7 +41,7 @@ function ToggleSwitch({ checked, onChange, label, description, disabled = false,
         }}
       >
         <span
-          className="w-5 h-5 rounded-full bg-white absolute top-0.5 shadow-sm transition-all duration-200"
+          className="w-5 h-5 rounded-full bg-white absolute top-0.5 shadow-sm transition-gpu duration-200"
           style={{
             left: isOn ? '26px' : '2px'
           }}
@@ -55,7 +55,7 @@ function ToggleSwitch({ checked, onChange, label, description, disabled = false,
 function SettingCard({ title, subtitle, icon, children, surface, surfLow, border, textPri, textSec }) {
   return (
     <div
-      className="rounded-2xl overflow-hidden transition-all duration-200"
+      className="rounded-2xl overflow-hidden transition-gpu duration-200"
       style={{
         background: surface,
         border: `1px solid ${border}`,
@@ -370,7 +370,7 @@ export default function SettingsPage({ theme, toggleTheme }) {
                   <button
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id)}
-                    className="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2.5 transition-all cursor-pointer whitespace-nowrap shrink-0"
+                    className="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2.5 transition-gpu cursor-pointer whitespace-nowrap shrink-0"
                     style={{
                       background: active ? (isDark ? '#292a2e' : '#F1F5F9') : 'transparent',
                       color: active ? textPri : textSec,
@@ -430,7 +430,7 @@ export default function SettingsPage({ theme, toggleTheme }) {
                         type="text"
                         value={username}
                         onChange={e => setUsername(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl text-sm outline-none transition-all focus:ring-1 focus:ring-indigo-500"
+                        className="w-full px-3.5 py-2.5 rounded-xl text-sm outline-none transition-gpu focus:ring-1 focus:ring-indigo-500"
                         style={{ background: surfLow, border: `1px solid ${border}`, color: textPri }}
                         placeholder="Enter username"
                         required
@@ -442,7 +442,7 @@ export default function SettingsPage({ theme, toggleTheme }) {
                         rows={3}
                         value={bio}
                         onChange={e => setBio(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl text-sm outline-none resize-none transition-all focus:ring-1 focus:ring-indigo-500"
+                        className="w-full px-3.5 py-2.5 rounded-xl text-sm outline-none resize-none transition-gpu focus:ring-1 focus:ring-indigo-500"
                         style={{ background: surfLow, border: `1px solid ${border}`, color: textPri }}
                         placeholder="e.g. Preparing for FAANG SDE-2 interviews with focus on Graphs and DP."
                       />
@@ -467,7 +467,7 @@ export default function SettingsPage({ theme, toggleTheme }) {
                       <button
                         type="submit"
                         disabled={profileSaving}
-                        className="px-4 py-2 rounded-xl text-xs font-semibold hover:opacity-90 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        className="px-4 py-2 rounded-xl text-xs font-semibold hover:opacity-90 transition-gpu flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                         style={{ background: '#6366F1', color: '#FFFFFF' }}
                       >
                         {profileSaving && <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />}
@@ -502,7 +502,7 @@ export default function SettingsPage({ theme, toggleTheme }) {
                     </div>
                     <button
                       onClick={() => navigate('/plans')}
-                      className="px-4 py-2 rounded-xl text-xs font-semibold transition-all hover:opacity-90 shrink-0 cursor-pointer"
+                      className="px-4 py-2 rounded-xl text-xs font-semibold transition-gpu hover:opacity-90 shrink-0 cursor-pointer"
                       style={{ background: '#6366F1', color: '#FFFFFF' }}
                     >
                       {planTier === 'pro' ? 'View Benefits' : 'Upgrade Plan'}
@@ -558,7 +558,7 @@ export default function SettingsPage({ theme, toggleTheme }) {
                       <button
                         onClick={() => handleConnectPlatform('leetcode')}
                         disabled={platLoading.leetcode || !lcInput.trim()}
-                        className="px-3.5 py-2 rounded-xl text-xs font-semibold hover:opacity-90 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+                        className="px-3.5 py-2 rounded-xl text-xs font-semibold hover:opacity-90 transition-gpu flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
                         style={{ background: '#6366F1', color: '#FFFFFF' }}
                       >
                         {platLoading.leetcode && <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />}
@@ -620,7 +620,7 @@ export default function SettingsPage({ theme, toggleTheme }) {
                       <button
                         onClick={() => handleConnectPlatform('codeforces')}
                         disabled={platLoading.codeforces || !cfInput.trim()}
-                        className="px-3.5 py-2 rounded-xl text-xs font-semibold hover:opacity-90 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+                        className="px-3.5 py-2 rounded-xl text-xs font-semibold hover:opacity-90 transition-gpu flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
                         style={{ background: '#6366F1', color: '#FFFFFF' }}
                       >
                         {platLoading.codeforces && <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />}
@@ -664,7 +664,7 @@ export default function SettingsPage({ theme, toggleTheme }) {
                         disabled={hidePlatformsSaving}
                         onChange={handleToggleHidePlatforms}
                       />
-                      <div className="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                      <div className="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-gpu peer-checked:bg-indigo-600"></div>
                     </label>
                   </div>
                 </SettingCard>
@@ -711,7 +711,7 @@ export default function SettingsPage({ theme, toggleTheme }) {
                         <button
                           key={size}
                           onClick={() => handleSaveEditor(editorLang, size, editorTab, editorBinding)}
-                          className="px-3 py-1.5 rounded-lg text-xs font-mono transition-all cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg text-xs font-mono transition-gpu cursor-pointer"
                           style={{
                             background: editorFont === size ? '#6366F1' : surfLow,
                             color: editorFont === size ? '#FFFFFF' : textPri,
@@ -735,7 +735,7 @@ export default function SettingsPage({ theme, toggleTheme }) {
                         <button
                           key={spaces}
                           onClick={() => handleSaveEditor(editorLang, editorFont, spaces, editorBinding)}
-                          className="px-3.5 py-1.5 rounded-lg text-xs font-mono transition-all cursor-pointer"
+                          className="px-3.5 py-1.5 rounded-lg text-xs font-mono transition-gpu cursor-pointer"
                           style={{
                             background: editorTab === spaces ? '#6366F1' : surfLow,
                             color: editorTab === spaces ? '#FFFFFF' : textPri,
@@ -762,7 +762,7 @@ export default function SettingsPage({ theme, toggleTheme }) {
                         <button
                           key={mode.id}
                           onClick={() => handleSaveEditor(editorLang, editorFont, editorTab, mode.id)}
-                          className="px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer"
+                          className="px-3.5 py-1.5 rounded-lg text-xs font-medium transition-gpu cursor-pointer"
                           style={{
                             background: editorBinding === mode.id ? '#6366F1' : surfLow,
                             color: editorBinding === mode.id ? '#FFFFFF' : textPri,
@@ -802,7 +802,7 @@ export default function SettingsPage({ theme, toggleTheme }) {
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => { if (!isDark) toggleTheme(); }}
-                        className="px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer"
+                        className="px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-gpu cursor-pointer"
                         style={{
                           background: isDark ? '#6366F1' : surfLow,
                           color: isDark ? '#FFFFFF' : textPri,
@@ -814,7 +814,7 @@ export default function SettingsPage({ theme, toggleTheme }) {
                       </button>
                       <button
                         onClick={() => { if (isDark) toggleTheme(); }}
-                        className="px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer"
+                        className="px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-gpu cursor-pointer"
                         style={{
                           background: !isDark ? '#6366F1' : surfLow,
                           color: !isDark ? '#FFFFFF' : textPri,
@@ -900,7 +900,7 @@ export default function SettingsPage({ theme, toggleTheme }) {
                     </div>
                     <button
                       onClick={handleExportData}
-                      className="px-3.5 py-2 rounded-xl text-xs font-semibold hover:opacity-90 transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
+                      className="px-3.5 py-2 rounded-xl text-xs font-semibold hover:opacity-90 transition-gpu flex items-center gap-1.5 cursor-pointer shrink-0"
                       style={{ background: surfLow, border: `1px solid ${border}`, color: textPri }}
                     >
                       <span className="material-symbols-outlined text-sm">download</span>
@@ -915,7 +915,7 @@ export default function SettingsPage({ theme, toggleTheme }) {
                     </div>
                     <button
                       onClick={handleClearCache}
-                      className="px-3.5 py-2 rounded-xl text-xs font-semibold hover:opacity-90 transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
+                      className="px-3.5 py-2 rounded-xl text-xs font-semibold hover:opacity-90 transition-gpu flex items-center gap-1.5 cursor-pointer shrink-0"
                       style={{ background: surfLow, border: `1px solid ${border}`, color: textPri }}
                     >
                       <span className="material-symbols-outlined text-sm">cleaning_services</span>
@@ -940,14 +940,14 @@ export default function SettingsPage({ theme, toggleTheme }) {
                 >
                   <div className="p-4 rounded-xl border border-red-500/20 bg-red-500/5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
-                      <p className="text-sm font-semibold text-red-500">Delete AlgoMind Account</p>
+                      <p className="text-sm font-semibold text-red-500">Permanent Action — Delete AlgoMind Account</p>
                       <p className="text-xs mt-0.5 leading-relaxed" style={{ color: textSec }}>
                         Once deleted, your account cannot be recovered. All submission records, ratings, and stats will be permanently wiped.
                       </p>
                     </div>
                     <button
                       onClick={handleDeleteAccount}
-                      className="px-4 py-2 rounded-xl text-xs font-semibold bg-red-500 hover:bg-red-600 text-white transition-all shrink-0 cursor-pointer"
+                      className="px-4 py-2 rounded-xl text-xs font-semibold bg-red-500 hover:bg-red-600 text-white transition-gpu shrink-0 cursor-pointer"
                     >
                       Delete Account
                     </button>

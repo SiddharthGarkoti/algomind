@@ -95,7 +95,7 @@ function PlanCustomizer({
               const isActive = intensity === level;
               return (
                 <button key={level} onClick={() => onIntensity(level)}
-                  className="intensity-btn px-8 py-3 rounded-full text-sm transition-all active:scale-95"
+                  className="intensity-btn px-8 py-3 rounded-full text-sm transition-gpu active:scale-95"
                   style={isActive ? {
                     background: '#6366F1', color: '#FFFFFF', fontWeight: '700',
                     boxShadow: '0 8px 20px -6px rgba(99,102,241,0.4)',
@@ -119,14 +119,14 @@ function PlanCustomizer({
             <div className="flex flex-wrap gap-2">
               {currentSelection.map(topic => (
                 <button key={topic} onClick={() => onTopicClick(topic)} title="Click to remove"
-                  className="px-4 py-2 rounded-xl text-xs font-semibold transition-all active:scale-95 flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-xl text-xs font-semibold transition-gpu active:scale-95 flex items-center gap-1.5"
                   style={{ background: 'rgba(99,102,241,0.12)', border: '1px solid rgba(99,102,241,0.35)', color: '#6366F1' }}>
                   {topic}
                   <span className="material-symbols-outlined text-[11px] opacity-60">close</span>
                 </button>
               ))}
               <button onClick={onOpenModal}
-                className="px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1 transition-all active:scale-95"
+                className="px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1 transition-gpu active:scale-95"
                 style={{
                   color: isDark ? '#c0c1ff' : '#6366F1',
                   background: isDark ? 'rgba(99,102,241,0.08)' : 'rgba(99,102,241,0.06)',
@@ -144,13 +144,13 @@ function PlanCustomizer({
       {/* Action Buttons */}
       <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4 w-full">
         <button
-          className="w-full sm:w-auto min-w-[200px] px-8 py-4 rounded-2xl font-headline font-extrabold text-lg text-white hover:scale-[1.02] active:scale-[0.98] transition-all"
-          style={{ background: 'linear-gradient(135deg,#6366F1 0%,#4F46E5 100%)', boxShadow: '0 20px 40px -10px rgba(99,102,241,0.4)' }}
+          className="w-full sm:w-auto min-w-[200px] px-8 py-4 rounded-2xl font-headline font-extrabold text-lg text-white hover:scale-[1.02] active:scale-[0.98] transition-gpu"
+          style={{ background: 'linear-gradient(135deg, #6366F1 0%, #5E5DF0 28%, #5652EB 56%, #4F46E5 82%, #493EDB 100%)', boxShadow: '0 20px 40px -10px rgba(99,102,241,0.4)' }}
           onClick={onUsePlan}>
           Use This Plan
         </button>
         <button
-          className="w-full sm:w-auto min-w-[200px] px-8 py-4 rounded-2xl font-headline font-bold text-lg hover:scale-[1.02] active:scale-[0.98] transition-all"
+          className="w-full sm:w-auto min-w-[200px] px-8 py-4 rounded-2xl font-headline font-bold text-lg hover:scale-[1.02] active:scale-[0.98] transition-gpu"
           style={{ background: isDark ? 'rgba(255,255,255,0.04)' : '#F1F5F9', border: `1px solid ${border}`, color: textPri }}
           onClick={onCustomize}>
           Customise Plan

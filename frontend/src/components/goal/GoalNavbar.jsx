@@ -1,7 +1,7 @@
 function GoalNavbar({ isDark, toggleTheme }) {
   return (
     <nav
-      className="fixed top-0 w-full z-50 flex justify-between items-center px-12 h-20 font-headline tracking-tight transition-all duration-300"
+      className="fixed top-0 w-full z-50 flex justify-between items-center px-12 h-20 font-headline tracking-tight transition-gpu duration-300"
       style={{
         background: isDark
           ? 'rgba(10, 10, 11, 0.85)'
@@ -31,7 +31,7 @@ function GoalNavbar({ isDark, toggleTheme }) {
         id="theme-toggle"
         aria-label="Toggle theme"
         onClick={toggleTheme}
-        className="p-2.5 rounded-xl transition-all duration-300 active:scale-90 flex items-center justify-center"
+        className="p-2.5 rounded-xl transition-gpu duration-300 active:scale-90 flex items-center justify-center"
         style={{
           background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)',
           border: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(0,0,0,0.1)',

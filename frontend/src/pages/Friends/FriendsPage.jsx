@@ -124,7 +124,7 @@ function FriendsPage({ theme, toggleTheme }) {
         <div className="flex gap-2 p-1 rounded-xl w-fit flex-wrap" style={{ background: surfLow, border: `1px solid ${border}` }}>
           {TABS.map(t => (
             <button key={t.id} onClick={() => setTab(t.id)}
-              className="px-4 py-2 rounded-lg text-xs font-bold transition-all relative"
+              className="px-4 py-2 rounded-lg text-xs font-bold transition-gpu relative"
               style={tab === t.id ? { background: '#6366F1', color: '#fff' } : { color: textSec }}>
               {t.label}
               {t.id === 'requests' && requests.length > 0 && tab !== 'requests' && (
@@ -160,7 +160,7 @@ function FriendsPage({ theme, toggleTheme }) {
                   { id: 'friends', label: '👥 Friends' },
                 ].map(m => (
                   <button key={m.id} onClick={() => setLbMode(m.id)}
-                    className="px-4 py-1.5 rounded-lg text-xs font-bold transition-all"
+                    className="px-4 py-1.5 rounded-lg text-xs font-bold transition-gpu"
                     style={lbMode === m.id ? { background: '#6366F1', color: '#fff' } : { color: textSec }}>
                     {m.label}
                   </button>
@@ -183,7 +183,7 @@ function FriendsPage({ theme, toggleTheme }) {
                   </div>
                   {entries.map(entry => (
                     <div key={entry.id}
-                      className="rounded-2xl p-4 transition-all hover:scale-[1.003]"
+                      className="rounded-2xl p-4 transition-gpu hover:scale-[1.003]"
                       style={{
                         background: entry.is_self ? (isDark ? 'rgba(99,102,241,0.08)' : '#EEF2FF') : surface,
                         border: `1px solid ${entry.is_self ? 'rgba(99,102,241,0.3)' : border}`,
@@ -293,20 +293,20 @@ function FriendsPage({ theme, toggleTheme }) {
                   </div>
                   <div className="flex gap-2">
                     <button
-                      className="px-3 py-1.5 rounded-lg text-[10px] font-bold transition-all hover:opacity-80"
+                      className="px-3 py-1.5 rounded-lg text-[10px] font-bold transition-gpu hover:opacity-80"
                       style={{ background: surfLow, color: '#6366F1', border: `1px solid rgba(99,102,241,0.3)` }}
                       onClick={() => navigate(`/profile/${friend?.username}`)}>
                       <span className="material-symbols-outlined text-sm align-middle mr-1">person</span>Profile
                     </button>
                     <button
-                      className="px-3 py-1.5 rounded-lg text-[10px] font-bold transition-all hover:opacity-80"
+                      className="px-3 py-1.5 rounded-lg text-[10px] font-bold transition-gpu hover:opacity-80"
                       style={{ background: surfLow, color: textSec, border: `1px solid ${border}` }}
                       onClick={() => openChat(friend)}>
                       <span className="material-symbols-outlined text-sm align-middle mr-1">chat</span>Chat
                     </button>
                     <button
                       disabled={actionId === friend?.id}
-                      className="px-3 py-1.5 rounded-lg text-[10px] font-bold transition-all hover:opacity-90 disabled:opacity-50"
+                      className="px-3 py-1.5 rounded-lg text-[10px] font-bold transition-gpu hover:opacity-90 disabled:opacity-50"
                       style={{ background: 'rgba(239,68,68,0.08)', color: '#EF4444', border: '1px solid rgba(239,68,68,0.2)' }}
                       onClick={() => removeFriend(friend?.id)}>
                       Remove
@@ -389,7 +389,7 @@ function FriendsPage({ theme, toggleTheme }) {
                     <button
                       disabled={actionId === u.id}
                       onClick={() => sendRequest(u.id)}
-                      className="px-4 py-1.5 rounded-xl text-[10px] font-bold disabled:opacity-50 transition-all hover:opacity-90"
+                      className="px-4 py-1.5 rounded-xl text-[10px] font-bold disabled:opacity-50 transition-gpu hover:opacity-90"
                       style={{ background: '#6366F1', color: '#fff' }}>
                       {actionId === u.id ? 'Sending…' : '+ Add Friend'}
                     </button>

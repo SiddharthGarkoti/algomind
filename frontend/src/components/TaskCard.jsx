@@ -28,7 +28,7 @@ function TaskCard({ title, difficulty, category, icon, iconColor, diffBg, diffCo
 
   return (
     <div
-      className="group rounded-2xl p-4 sm:p-4.5 transition-all duration-200 hover:border-purple-500/40 flex items-center justify-between"
+      className="group rounded-2xl p-4 sm:p-4.5 transition-gpu duration-200 hover:border-purple-500/40 flex items-center justify-between"
       style={{ background: surface, border: `1px solid ${border}`, boxShadow: isDark ? '0 1px 3px rgba(0,0,0,0.2)' : '0 2px 8px -2px rgba(0,0,0,0.06)' }}
     >
       <div className="flex items-center gap-4 min-w-0">
@@ -62,7 +62,7 @@ function TaskCard({ title, difficulty, category, icon, iconColor, diffBg, diffCo
         </div>
       </div>
       <button
-        className="px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 hover:opacity-90 active:scale-95 shrink-0 ml-4 cursor-pointer"
+        className="px-4 py-2 rounded-xl text-xs font-semibold transition-gpu flex items-center gap-1.5 hover:opacity-90 active:scale-95 shrink-0 ml-4 cursor-pointer"
         style={{ background: '#6366F1', color: '#FFFFFF' }}
         onClick={handleStart}
       >

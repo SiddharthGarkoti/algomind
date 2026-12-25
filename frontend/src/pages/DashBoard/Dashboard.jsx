@@ -365,14 +365,14 @@ function Dashboard({ theme, toggleTheme }) {
                       </h1>
                       <div className="flex items-center gap-3 mt-5 flex-wrap">
                         <button
-                          className="px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all hover:opacity-90 active:scale-95 cursor-pointer"
+                          className="px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 transition-gpu hover:opacity-90 active:scale-95 cursor-pointer"
                           style={{ background: '#6366F1', color: '#fff' }}
                           onClick={() => window.open(`https://leetcode.com/tag/${topWeak.topic_slug}/`, '_blank', 'noopener noreferrer')}>
                           <span className="material-symbols-outlined text-sm">open_in_new</span>
                           Solve {topWeak.topic_name} on LeetCode
                         </button>
                         <button
-                          className="px-4 py-2.5 rounded-xl text-xs font-semibold transition-all hover:opacity-80 cursor-pointer"
+                          className="px-4 py-2.5 rounded-xl text-xs font-semibold transition-gpu hover:opacity-80 cursor-pointer"
                           style={{ background: isDark ? 'rgba(255,255,255,0.05)' : '#F1F5F9', color: textPri, border: `1px solid ${border}` }}
                           onClick={() => navigate('/analytics')}>
                           View Full Analysis
@@ -392,7 +392,7 @@ function Dashboard({ theme, toggleTheme }) {
                       </h1>
                       <div className="flex items-center gap-3 mt-4">
                         <button
-                          className="px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all hover:opacity-90 cursor-pointer"
+                          className="px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 transition-gpu hover:opacity-90 cursor-pointer"
                           style={{ background: '#6366F1', color: '#fff' }}
                           onClick={() => navigate('/settings')}>
                           <span className="material-symbols-outlined text-sm">settings</span>
@@ -413,7 +413,7 @@ function Dashboard({ theme, toggleTheme }) {
                       </h1>
                       <div className="flex items-center gap-3 mt-4">
                         <button
-                          className="px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all hover:opacity-90 cursor-pointer"
+                          className="px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 transition-gpu hover:opacity-90 cursor-pointer"
                           style={{ background: '#6366F1', color: '#fff' }}
                           onClick={() => window.open('https://leetcode.com/problemset/', '_blank', 'noopener noreferrer')}>
                           <span className="material-symbols-outlined text-sm">open_in_new</span>
@@ -437,7 +437,7 @@ function Dashboard({ theme, toggleTheme }) {
                     </p>
                   </div>
                   <button
-                    className="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all hover:opacity-90 active:scale-95 flex items-center gap-1.5 cursor-pointer shrink-0"
+                    className="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-gpu hover:opacity-90 active:scale-95 flex items-center gap-1.5 cursor-pointer shrink-0"
                     style={{ background: '#6366F1', color: '#FFFFFF' }}
                     onClick={() => navigate('/plan-view')}>
                     <span>Start Daily Plan</span>
@@ -494,7 +494,7 @@ function Dashboard({ theme, toggleTheme }) {
                           </div>
                           <button
                             onClick={() => window.open(task.href, '_blank', 'noopener noreferrer')}
-                            className="px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all hover:opacity-90 active:scale-95 cursor-pointer shrink-0 ml-3"
+                            className="px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-gpu hover:opacity-90 active:scale-95 cursor-pointer shrink-0 ml-3"
                             style={{ background: '#6366F1', color: '#FFFFFF' }}>
                             <span>Solve</span>
                             <span className="material-symbols-outlined text-xs">open_in_new</span>

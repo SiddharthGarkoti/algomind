@@ -29,7 +29,7 @@ function Navbar({ isDark, toggleTheme, onSignIn }) {
         <div className="flex gap-4 items-center">
           {/* Theme Toggle */}
           <button
-            className="p-2.5 rounded-xl bg-gray-100 dark:bg-surface-container-high text-gray-800 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-surface-bright transition-all active:scale-95 duration-150 flex items-center justify-center"
+            className="p-2.5 rounded-xl bg-gray-100 dark:bg-surface-container-high text-gray-800 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-surface-bright transition-gpu active:scale-95 duration-150 flex items-center justify-center"
             onClick={toggleTheme}
             aria-label="Toggle theme"
           >
@@ -42,7 +42,7 @@ function Navbar({ isDark, toggleTheme, onSignIn }) {
 
           {/* Sign In */}
           <button
-            className="px-6 py-2.5 rounded-xl bg-gray-900 dark:bg-surface-container-high text-white dark:text-purple-400 font-bold hover:opacity-90 dark:hover:bg-surface-bright transition-all active:scale-95 duration-150 text-sm"
+            className="px-6 py-2.5 rounded-xl bg-gray-900 dark:bg-surface-container-high text-white dark:text-purple-400 font-bold hover:opacity-90 dark:hover:bg-surface-bright transition-gpu active:scale-95 duration-150 text-sm"
             onClick={onSignIn}
           >
             Sign In

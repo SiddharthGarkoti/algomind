@@ -155,7 +155,7 @@ function CommunityPage({ theme, toggleTheme }) {
           {isAdmin && (
             <button
               onClick={() => setShowCreate(v => !v)}
-              className="shrink-0 px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all hover:opacity-90"
+              className="shrink-0 px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-gpu hover:opacity-90"
               style={{ background: '#6366F1', color: '#fff' }}>
               <span className="material-symbols-outlined text-sm">add</span>
               New Post
@@ -173,7 +173,7 @@ function CommunityPage({ theme, toggleTheme }) {
               {['update', 'tip', 'note'].map(t => (
                 <button key={t} type="button"
                   onClick={() => setNewPost(p => ({ ...p, post_type: t }))}
-                  className="px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all"
+                  className="px-3 py-1.5 rounded-lg text-[11px] font-bold transition-gpu"
                   style={newPost.post_type === t
                     ? { background: TYPE_COLORS[t], color: '#fff' }
                     : { background: surfLow, color: textSec, border: `1px solid ${border}` }}>
@@ -225,7 +225,7 @@ function CommunityPage({ theme, toggleTheme }) {
           {FILTERS.map(f => (
             <button key={f.value}
               onClick={() => setFilter(f.value)}
-              className="px-4 py-1.5 rounded-full text-xs font-semibold transition-all hover:opacity-80"
+              className="px-4 py-1.5 rounded-full text-xs font-semibold transition-gpu hover:opacity-80"
               style={filter === f.value
                 ? { background: '#6366F1', color: '#fff' }
                 : { background: surfLow, color: textSec, border: `1px solid ${border}` }}>
@@ -263,7 +263,7 @@ function CommunityPage({ theme, toggleTheme }) {
 
               return (
                 <div key={post.id}
-                  className="community-post rounded-2xl p-6 transition-all card-3d"
+                  className="community-post rounded-2xl p-6 transition-gpu card-3d"
                   style={{ background: surface, border: `1px solid ${border}`, boxShadow: isDark ? 'none' : '0 4px 16px -4px rgba(0,0,0,0.06)' }}>
 
                   {/* Author row */}
@@ -330,7 +330,7 @@ function CommunityPage({ theme, toggleTheme }) {
                     </div>
                     <div className="flex items-center gap-4">
                       <button
-                        className="flex items-center gap-1.5 text-[11px] font-bold transition-all hover:scale-105"
+                        className="flex items-center gap-1.5 text-[11px] font-bold transition-gpu hover:scale-105"
                         style={{ color: expandedComments[post.id] ? '#6366F1' : textSec }}
                         onClick={() => toggleComments(post.id)}>
                         <span className="material-symbols-outlined text-base">
@@ -340,7 +340,7 @@ function CommunityPage({ theme, toggleTheme }) {
                       </button>
                       <button
                         disabled={likeLoading[post.id]}
-                        className="flex items-center gap-1.5 text-[11px] font-bold transition-all hover:scale-110 disabled:opacity-50"
+                        className="flex items-center gap-1.5 text-[11px] font-bold transition-gpu hover:scale-110 disabled:opacity-50"
                         style={{ color: isLiked ? '#EF4444' : textSec }}
                         onClick={() => handleLike(post.id)}>
                         <span className="material-symbols-outlined text-base"
@@ -373,7 +373,7 @@ function CommunityPage({ theme, toggleTheme }) {
                           <button
                             type="submit"
                             disabled={commentSubmitting[post.id] || !newCommentBody[post.id]?.trim()}
-                            className="px-4 py-2 rounded-xl text-xs font-bold disabled:opacity-40 transition-all hover:opacity-90"
+                            className="px-4 py-2 rounded-xl text-xs font-bold disabled:opacity-40 transition-gpu hover:opacity-90"
                             style={{ background: '#6366F1', color: '#fff' }}>
                             {commentSubmitting[post.id] ? '...' : 'Post'}
                           </button>
@@ -398,7 +398,7 @@ function CommunityPage({ theme, toggleTheme }) {
                           {(postComments[post.id] || []).map(comment => (
                             <div key={comment.id} className="p-3 rounded-xl flex items-start gap-2.5" style={{ background: surfLow }}>
                               <div className="w-6 h-6 rounded-full flex items-center justify-center font-bold text-[10px] shrink-0"
-                                style={{ background: 'linear-gradient(135deg, #6366F1, #A855F7)', color: '#fff' }}>
+                                style={{ background: 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)', color: '#fff' }}>
                                 {(comment.author_info?.username || '?')[0].toUpperCase()}
                               </div>
                               <div className="flex-1 min-w-0">

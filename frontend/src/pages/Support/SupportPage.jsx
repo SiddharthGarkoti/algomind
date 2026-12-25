@@ -66,7 +66,7 @@ function SupportPage({ isDark, toggleTheme }) {
             <span className="material-symbols-outlined text-sm">arrow_back</span> Back
           </button>
           <button onClick={toggleTheme}
-            className="p-2 rounded-xl transition-all hover:opacity-70"
+            className="p-2 rounded-xl transition-gpu hover:opacity-70"
             style={{ background: surfLow, border: `1px solid ${border}`, color: textPri }}>
             <span className="material-symbols-outlined text-lg">{isDark ? 'dark_mode' : 'light_mode'}</span>
           </button>
@@ -162,8 +162,8 @@ function SupportPage({ isDark, toggleTheme }) {
                   style={{ background: surfLow, border: `1px solid ${border}`, color: textPri }} />
               </div>
               <button type="submit" disabled={submitting}
-                className="w-full py-4 rounded-2xl font-headline font-bold text-white transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2"
-                style={{ background: 'linear-gradient(135deg, #6366F1, #4F46E5)', boxShadow: '0 12px 30px -8px rgba(99,102,241,0.4)' }}>
+                className="w-full py-4 rounded-2xl font-headline font-bold text-white transition-gpu hover:opacity-90 active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2"
+                style={{ background: 'linear-gradient(135deg, #6366F1 0%, #5E5DF0 28%, #5652EB 56%, #4F46E5 82%, #493EDB 100%)', boxShadow: '0 12px 30px -8px rgba(99,102,241,0.4)' }}>
                 {submitting ? (
                   <>
                     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />

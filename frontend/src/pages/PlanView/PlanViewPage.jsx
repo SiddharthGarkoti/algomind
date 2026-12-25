@@ -978,7 +978,7 @@ function ProblemRow({ problem, isDone, isVerified, onToggle, onVerify, verifying
         {/* Checkbox — interactive only for optional (onToggle provided); compulsory = LC-verify only */}
         <div
           onClick={onToggle ?? undefined}
-          className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center transition-all ${onToggle ? 'cursor-pointer hover:scale-110' : 'cursor-default'}`}
+          className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center transition-gpu ${onToggle ? 'cursor-pointer hover:scale-110' : 'cursor-default'}`}
           style={{
             background: isVerified ? '#22C55E' : isDone ? '#6366F1' : 'transparent',
             border: `2px solid ${isVerified ? '#22C55E' : isDone ? '#6366F1' : (isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.18)')}`,
@@ -1526,7 +1526,7 @@ function PlanViewPage({ theme, toggleTheme }) {
                 <button
                   key={`${id}-${idx}`}
                   onClick={handleTopicClick}
-                  className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all shrink-0"
+                  className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-gpu shrink-0"
                   style={{
                     background: isActive
                       ? (isMaster2 ? 'linear-gradient(135deg, #7C3AED, #A855F7)' : '#6366F1')
@@ -1562,7 +1562,7 @@ function PlanViewPage({ theme, toggleTheme }) {
 
           <button
             onClick={openPlanEditor}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition-all hover:opacity-85 cursor-pointer shrink-0"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition-gpu hover:opacity-85 cursor-pointer shrink-0"
             style={{ background: isDark ? 'rgba(99,102,241,0.12)' : 'rgba(99,102,241,0.08)', color: '#818CF8', border: '1px solid rgba(99,102,241,0.25)' }}>
             <span className="material-symbols-outlined text-sm">tune</span>
             <span>Edit Plan</span>
@@ -1765,8 +1765,8 @@ function PlanViewPage({ theme, toggleTheme }) {
           <button
             onClick={goNext}
             disabled={!allCompDone}
-            className="flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm text-white transition-all hover:scale-[1.02] active:scale-[0.98] shrink-0"
-            style={{ background: 'linear-gradient(135deg, #6366F1 0%, #4F46E5 100%)', boxShadow: allCompDone ? '0 8px 20px -6px rgba(99,102,241,0.5)' : 'none', opacity: allCompDone ? 1 : 0.4, cursor: allCompDone ? 'pointer' : 'not-allowed' }}
+            className="flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm text-white transition-gpu hover:scale-[1.02] active:scale-[0.98] shrink-0"
+            style={{ background: 'linear-gradient(135deg, #6366F1 0%, #5E5DF0 28%, #5652EB 56%, #4F46E5 82%, #493EDB 100%)', boxShadow: allCompDone ? '0 8px 20px -6px rgba(99,102,241,0.5)' : 'none', opacity: allCompDone ? 1 : 0.4, cursor: allCompDone ? 'pointer' : 'not-allowed' }}
           >
             Next Topic
             <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>arrow_forward</span>
@@ -1843,7 +1843,7 @@ function PlanViewPage({ theme, toggleTheme }) {
                     return (
                       <div
                         key={`${id}-${idx}`}
-                        className="flex items-center justify-between p-2.5 rounded-xl border transition-all"
+                        className="flex items-center justify-between p-2.5 rounded-xl border transition-gpu"
                         style={{ background: isDark ? 'rgba(255,255,255,0.03)' : '#FFFFFF', borderColor: border }}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
@@ -1936,7 +1936,7 @@ function PlanViewPage({ theme, toggleTheme }) {
                       value={catalogSearch}
                       onChange={(e) => setCatalogSearch(e.target.value)}
                       placeholder="Search 320+ topics (e.g., Red-Black Tree, Dijkstra, SOLID, LLD Uber, Trie)..."
-                      className="w-full pl-9 pr-9 py-2 text-xs rounded-xl border outline-none transition-all focus:border-indigo-500"
+                      className="w-full pl-9 pr-9 py-2 text-xs rounded-xl border outline-none transition-gpu focus:border-indigo-500"
                       style={{ background: isDark ? '#1e1f23' : '#F8FAFC', borderColor: border, color: textPri }}
                     />
                     {catalogSearch && (
@@ -1957,7 +1957,7 @@ function PlanViewPage({ theme, toggleTheme }) {
                         <button
                           key={cat}
                           onClick={() => setCatalogCategory(cat)}
-                          className="px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-all cursor-pointer shrink-0"
+                          className="px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-gpu cursor-pointer shrink-0"
                           style={{
                             background: isSel ? '#6366F1' : (isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)'),
                             color: isSel ? '#FFFFFF' : textSec,
@@ -1994,7 +1994,7 @@ function PlanViewPage({ theme, toggleTheme }) {
                     return (
                       <div
                         key={t.id}
-                        className="p-3 rounded-xl border transition-all flex items-center justify-between gap-3"
+                        className="p-3 rounded-xl border transition-gpu flex items-center justify-between gap-3"
                         style={{
                           background: isDark ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.02)',
                           borderColor: inPlan ? 'rgba(34,197,94,0.3)' : border
@@ -2045,7 +2045,7 @@ function PlanViewPage({ theme, toggleTheme }) {
                           ) : (
                             <button
                               onClick={() => addSpecificTopic(t.id)}
-                              className="flex items-center gap-1 text-[11px] font-bold px-3 py-1.5 rounded-lg transition-all hover:opacity-90 active:scale-95 cursor-pointer text-white"
+                              className="flex items-center gap-1 text-[11px] font-bold px-3 py-1.5 rounded-lg transition-gpu hover:opacity-90 active:scale-95 cursor-pointer text-white"
                               style={{ background: '#6366F1' }}
                             >
                               <span className="material-symbols-outlined text-xs">add</span>
@@ -2096,8 +2096,8 @@ function PlanViewPage({ theme, toggleTheme }) {
                 </button>
                 <button
                   onClick={saveCustomPlan}
-                  className="px-5 py-2 rounded-xl text-xs font-bold transition-all hover:opacity-90 active:scale-95 cursor-pointer shadow-lg"
-                  style={{ background: 'linear-gradient(135deg, #6366F1, #A855F7)', color: '#fff' }}
+                  className="px-5 py-2 rounded-xl text-xs font-bold transition-gpu hover:opacity-90 active:scale-95 cursor-pointer shadow-lg"
+                  style={{ background: 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)', color: '#fff' }}
                 >
                   Save & Apply Plan
                 </button>

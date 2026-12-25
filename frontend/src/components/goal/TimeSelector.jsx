@@ -18,7 +18,7 @@ function TimeSelector({ selected, onSelect, isDark }) {
             <button
               key={id}
               onClick={() => onSelect(id)}
-              className="flex-1 py-4 px-2 rounded-xl transition-all duration-300 active:scale-95 text-base font-semibold"
+              className="flex-1 py-4 px-2 rounded-xl transition-gpu duration-300 active:scale-95 text-base font-semibold"
               style={isActive ? {
                 border: '2px solid #6366F1',
                 background: 'rgba(99,102,241,0.12)',

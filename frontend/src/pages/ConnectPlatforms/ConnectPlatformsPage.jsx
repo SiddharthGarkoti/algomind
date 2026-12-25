@@ -124,7 +124,7 @@ function ConnectPlatformsPage() {
                 placeholder="e.g. neal_wu"
                 value={lc}
                 onChange={e => setLc(e.target.value)}
-                className={`w-full px-4 py-3 rounded-xl border text-gray-900 dark:text-white bg-gray-50 dark:bg-[#0A0A0B] outline-none transition-all
+                className={`w-full px-4 py-3 rounded-xl border text-gray-900 dark:text-white bg-gray-50 dark:bg-[#0A0A0B] outline-none transition-gpu
                   ${lcError
                     ? 'border-red-400 focus:ring-2 focus:ring-red-400/40'
                     : 'border-gray-200 dark:border-white/10 focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500'
@@ -145,7 +145,7 @@ function ConnectPlatformsPage() {
                 placeholder="e.g. tourist"
                 value={cf}
                 onChange={e => setCf(e.target.value)}
-                className={`w-full px-4 py-3 rounded-xl border text-gray-900 dark:text-white bg-gray-50 dark:bg-[#0A0A0B] outline-none transition-all
+                className={`w-full px-4 py-3 rounded-xl border text-gray-900 dark:text-white bg-gray-50 dark:bg-[#0A0A0B] outline-none transition-gpu
                   ${cfError
                     ? 'border-red-400 focus:ring-2 focus:ring-red-400/40'
                     : 'border-gray-200 dark:border-white/10 focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500'

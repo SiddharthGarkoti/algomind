@@ -60,8 +60,8 @@ function GoalCard({ goalId, icon, iconFilled, title, description, isActive, onSe
       {/* Bottom bar + check */}
       <div className={`mt-auto pt-2 ${isActive ? 'flex items-center justify-between' : ''}`}>
         <div
-          className={`h-1 rounded-full transition-all duration-500 ${isActive ? 'w-full' : 'w-0 group-hover:w-full'}`}
-          style={{ background: 'linear-gradient(90deg, #6366F1, #A855F7)' }}
+          className={`h-1 rounded-full transition-gpu duration-500 ${isActive ? 'w-full' : 'w-0 group-hover:w-full'}`}
+          style={{ background: 'linear-gradient(90deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)' }}
         />
         {isActive && (
           <span

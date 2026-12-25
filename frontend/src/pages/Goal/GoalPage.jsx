@@ -79,10 +79,10 @@ function GoalPage({ isDark, toggleTheme }) {
             id="continue-btn"
             disabled={!selectedGoal}
             onClick={handleContinue}
-            className={`w-full py-5 rounded-2xl font-headline font-extrabold text-lg tracking-tight transition-all shadow-xl active:scale-[0.98]
+            className={`w-full py-5 rounded-2xl font-headline font-extrabold text-lg tracking-tight transition-gpu shadow-xl active:scale-[0.98]
               ${!selectedGoal ? 'opacity-50 cursor-not-allowed pointer-events-none' : 'hover:brightness-110 hover:shadow-purple-500/40'}`}
             style={{
-              background: 'linear-gradient(135deg, #6366F1 0%, #4F46E5 100%)',
+              background: 'linear-gradient(135deg, #6366F1 0%, #5E5DF0 28%, #5652EB 56%, #4F46E5 82%, #493EDB 100%)',
               color: '#FFFFFF',
               boxShadow: '0 20px 40px -10px rgba(99,102,241,0.4)'
             }}

@@ -1,7 +1,7 @@
 function PlanNavbar({ isDark, toggleTheme }) {
   return (
     <nav
-      className="w-full h-20 px-6 lg:px-12 flex items-center justify-between sticky top-0 z-50 transition-all duration-300"
+      className="w-full h-20 px-6 lg:px-12 flex items-center justify-between sticky top-0 z-50 transition-gpu duration-300"
       style={{
         background: isDark
           ? 'rgba(10, 10, 11, 0.88)'
@@ -29,7 +29,7 @@ function PlanNavbar({ isDark, toggleTheme }) {
 
       <button
         id="theme-toggle-btn"
-        className="w-10 h-10 rounded-full flex items-center justify-center transition-all active:scale-90"
+        className="w-10 h-10 rounded-full flex items-center justify-center transition-gpu active:scale-90"
         style={{
           background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)',
           border: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(0,0,0,0.1)',
