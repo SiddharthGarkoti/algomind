@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import Sidebar from '../../components/Sidebar.jsx';
@@ -232,6 +232,9 @@ function Dashboard({ theme, toggleTheme }) {
   const [platforms, setPlatforms] = useState([]);
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [planQuestions, setPlanQuestions] = useState([]);
+  const planModRef = useRef(null);
+  const userId = user?.id ?? 'guest';
   const [completedKeys, setCompletedKeys] = useState(() => {
     try {
       return new Set(JSON.parse(localStorage.getItem('algomind_completed_questions') || '[]'));
@@ -240,6 +243,20 @@ function Dashboard({ theme, toggleTheme }) {
     }
   });
   const [justCompletedKeys, setJustCompletedKeys] = useState(() => new Set());
+
+  const loadPlanQuestions = async (areas = weakAreas) => {
+    try {
+      if (!planModRef.current) {
+        planModRef.current = await import('../PlanView/PlanViewPage.jsx');
+      }
+      const rows = planModRef.current.getDashboardPlanQuestions(userId, areas, 3);
+      setPlanQuestions(rows);
+    } catch {}
+  };
+
+  useEffect(() => {
+    loadPlanQuestions(weakAreas);
+  }, [userId, weakAreas]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const syncCompletedState = () => {
@@ -253,6 +270,10 @@ function Dashboard({ theme, toggleTheme }) {
           setTimeout(() => setJustCompletedKeys(new Set()), 1100);
         }
       } catch {}
+      // Always re-read persistent PlanView progress when returning to Dashboard
+      if (planModRef.current) {
+        setPlanQuestions(planModRef.current.getDashboardPlanQuestions(userId, weakAreas, 3));
+      }
     };
 
     syncCompletedState();
@@ -265,7 +286,7 @@ function Dashboard({ theme, toggleTheme }) {
       window.removeEventListener('focus', syncCompletedState);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, []);
+  }, [userId, weakAreas]);
 
   useEffect(() => {
     const fetchAll = async () => {
@@ -372,9 +393,21 @@ function Dashboard({ theme, toggleTheme }) {
     );
   };
 
-  const isQuestionDone = (title) => {
-    const k = normalizeKey(title);
-    const match = findArenaMatch(title);
+  const isQuestionDone = (itemOrTitle) => {
+    if (typeof itemOrTitle === 'object' && itemOrTitle !== null) {
+      const k = normalizeKey(itemOrTitle.title);
+      const slugK = normalizeKey(itemOrTitle.slug);
+      const match = findArenaMatch(itemOrTitle.title);
+      return (
+        Boolean(itemOrTitle.isDone) ||
+        Boolean(itemOrTitle.isVerified) ||
+        completedKeys.has(k) ||
+        (slugK && completedKeys.has(slugK)) ||
+        (match ? completedKeys.has(normalizeKey(match.slug)) : false)
+      );
+    }
+    const k = normalizeKey(itemOrTitle);
+    const match = findArenaMatch(itemOrTitle);
     return completedKeys.has(k) || (match ? completedKeys.has(normalizeKey(match.slug)) : false);
   };
 
@@ -384,14 +417,24 @@ function Dashboard({ theme, toggleTheme }) {
     return justCompletedKeys.has(k) || (match ? justCompletedKeys.has(normalizeKey(match.slug)) : false);
   };
 
-  const toggleQuestionComplete = (title) => {
+  const toggleQuestionComplete = (itemOrTitle) => {
+    const isPlanObj = typeof itemOrTitle === 'object' && itemOrTitle !== null && itemOrTitle.id;
+    const title = typeof itemOrTitle === 'object' ? itemOrTitle?.title : itemOrTitle;
     const k = normalizeKey(title);
     if (!k) return;
+
+    // Persist directly in PlanViewPage's storage key when toggling a real plan question
+    let markingDone = !isQuestionDone(itemOrTitle);
+    if (isPlanObj && planModRef.current) {
+      markingDone = planModRef.current.toggleDashboardPlanDone(userId, itemOrTitle.id, weakAreas);
+      setPlanQuestions(planModRef.current.getDashboardPlanQuestions(userId, weakAreas, 3));
+    }
+
     setCompletedKeys((prev) => {
       const next = new Set(prev);
-      const markingDone = !next.has(k);
       if (markingDone) {
         next.add(k);
+        if (isPlanObj && itemOrTitle.slug) next.add(normalizeKey(itemOrTitle.slug));
         setJustCompletedKeys((jc) => new Set([...jc, k]));
         setTimeout(() => {
           setJustCompletedKeys((jc) => {
@@ -402,6 +445,7 @@ function Dashboard({ theme, toggleTheme }) {
         }, 900);
       } else {
         next.delete(k);
+        if (isPlanObj && itemOrTitle.slug) next.delete(normalizeKey(itemOrTitle.slug));
       }
       try {
         localStorage.setItem('algomind_completed_questions', JSON.stringify([...next]));
@@ -486,13 +530,13 @@ function Dashboard({ theme, toggleTheme }) {
     navigate('/arena');
   };
 
-  /* Deterministic Daily Question picked from curated pool (avoids duplicating plan rows) */
-  const rawPlanTasks = recommendedTasks.slice(0, 3);
+  /* Use REAL questions from PlanViewPage (persistent across days, never random weak-area placeholders) */
+  const rawPlanTasks = planQuestions.length > 0 ? planQuestions : [];
   const planTitles = new Set(rawPlanTasks.map((t) => t.title.toLowerCase()));
   // Visually move completed items down to the bottom of the table
   const planTasks = [
-    ...rawPlanTasks.filter((t) => !isQuestionDone(t.title)),
-    ...rawPlanTasks.filter((t) => isQuestionDone(t.title)),
+    ...rawPlanTasks.filter((t) => !isQuestionDone(t)),
+    ...rawPlanTasks.filter((t) => isQuestionDone(t)),
   ];
   const dailyPool = Object.entries(TOPIC_PROBLEMS).flatMap(([slug, items]) =>
     items.map((item) => ({
@@ -669,7 +713,9 @@ function Dashboard({ theme, toggleTheme }) {
                   <div className="flex items-center justify-between px-5 py-3.5">
                     <div>
                       <h3 className="font-semibold" style={{ color: textPri }}>Current Plan</h3>
-                      <p className="text-xs mt-0.5" style={{ color: textSec }}>Next 3 problems from your active queue</p>
+                      <p className="text-xs mt-0.5" style={{ color: textSec }}>
+                        {planTasks[0]?.category ? `Active topic: ${planTasks[0].category}` : 'Next 3 problems from your practice plan'}
+                      </p>
                     </div>
                     <button
                       type="button"
@@ -693,7 +739,7 @@ function Dashboard({ theme, toggleTheme }) {
                         </tr>
                       </thead>
                       <tbody>
-                        {loading ? (
+                        {loading || planTasks.length === 0 ? (
                           [1, 2, 3].map((row) => (
                             <tr key={row} style={{ borderBottom: row < 3 ? `1px solid ${border}` : 'none' }}>
                               <td className="py-3.5 pl-5 pr-3"><div className="h-3 w-4 rounded shimmer" /></td>
@@ -708,12 +754,12 @@ function Dashboard({ theme, toggleTheme }) {
                             const ds = getDiffStyle(task.difficulty);
                             const diffLabel =
                               task.difficulty.charAt(0).toUpperCase() + task.difficulty.slice(1);
-                            const done = isQuestionDone(task.title);
+                            const done = isQuestionDone(task);
                             const justDone = isQuestionJustDone(task.title);
                             const arenaMatch = findArenaMatch(task.title);
                             return (
                               <tr
-                                key={task.title}
+                                key={task.id || task.title}
                                 className={`dash-row-anim${justDone ? ' question-slide-down' : ''}`}
                                 style={{
                                   borderBottom: idx < planTasks.length - 1 ? `1px solid ${border}` : 'none',
@@ -731,7 +777,7 @@ function Dashboard({ theme, toggleTheme }) {
                                 <td className="py-3.5 pl-5 pr-3 w-12">
                                   <button
                                     type="button"
-                                    onClick={() => toggleQuestionComplete(task.title)}
+                                    onClick={() => toggleQuestionComplete(task)}
                                     title={done ? 'Completed — click to undo' : 'Mark as completed'}
                                     aria-label={done ? `Mark ${task.title} incomplete` : `Mark ${task.title} completed`}
                                     className="w-6 h-6 rounded-full flex items-center justify-center cursor-pointer"

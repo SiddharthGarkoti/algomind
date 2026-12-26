@@ -901,18 +901,18 @@ function autoReformQueue(queue) {
 }
 
 /* ── localStorage helpers ── */
-function loadProgress(userId) {
+export function loadProgress(userId) {
   try {
     const raw = localStorage.getItem(`algomind_plan_v2_${userId}`);
     return raw ? JSON.parse(raw) : null;
   } catch { return null; }
 }
-function saveProgress(userId, data) {
+export function saveProgress(userId, data) {
   try { localStorage.setItem(`algomind_plan_v2_${userId}`, JSON.stringify(data)); } catch {}
 }
 
 /* ── Build initial topic queue from weak areas ── */
-function buildQueue(weakAreas) {
+export function buildQueue(weakAreas = []) {
   const seen = new Set();
   const queue = [];
 
@@ -928,6 +928,81 @@ function buildQueue(weakAreas) {
   }
 
   return queue;
+}
+
+/* ── Read the real next 3 active Practice/Plan questions persistently ── */
+export function getDashboardPlanQuestions(userId, weakAreas = [], limit = 3) {
+  const saved = loadProgress(userId);
+  const queue = (saved?.queue && saved.queue.length > 0)
+    ? saved.queue
+    : (weakAreas.length > 0 ? buildQueue(weakAreas) : DEFAULT_QUEUE);
+
+  // Persist initial queue once so Dashboard and PlanView share the exact same queue
+  if (!saved && weakAreas.length > 0) {
+    saveProgress(userId, { queue, currentIdx: 0, completed: [], done: [], verified: [] });
+  }
+
+  const startIdx = Math.min(Math.max(0, saved?.currentIdx ?? 0), Math.max(0, queue.length - 1));
+  const doneSet = new Set(saved?.done ?? []);
+  const verifiedSet = new Set(saved?.verified ?? []);
+
+  const rows = [];
+  const seenIds = new Set();
+  const appendFromTopic = (tId) => {
+    const t = TOPIC_MAP[tId];
+    if (!t || !Array.isArray(t.compulsory)) return;
+    for (const p of t.compulsory) {
+      if (rows.length >= limit) return;
+      if (!p || !p.title || seenIds.has(p.id)) continue;
+      seenIds.add(p.id);
+      rows.push({
+        id: p.id,
+        topicId: t.id,
+        title: p.title,
+        difficulty: (p.difficulty || 'Medium').toLowerCase(),
+        category: t.name,
+        slug: p.slug || '',
+        href: p.link || `https://leetcode.com/problems/${p.slug}/`,
+        platform: (p.platform || 'LeetCode').toLowerCase(),
+        isDone: doneSet.has(p.id) || verifiedSet.has(p.id),
+        isVerified: verifiedSet.has(p.id),
+      });
+    }
+  };
+
+  // Prioritize the exact active topic on PlanViewPage first
+  if (queue[startIdx]) appendFromTopic(queue[startIdx]);
+  // If fewer than `limit`, continue forward through subsequent queued topics
+  for (let i = startIdx + 1; i < queue.length && rows.length < limit; i++) {
+    appendFromTopic(queue[i]);
+  }
+  // Fallback to DEFAULT_QUEUE if somehow still short
+  for (let i = 0; i < DEFAULT_QUEUE.length && rows.length < limit; i++) {
+    appendFromTopic(DEFAULT_QUEUE[i]);
+  }
+
+  return rows;
+}
+
+/* ── Persist manual tick toggle directly in PlanViewPage's storage key (never resets daily) ── */
+export function toggleDashboardPlanDone(userId, problemId, weakAreas = []) {
+  const saved = loadProgress(userId) ?? {
+    queue: weakAreas.length > 0 ? buildQueue(weakAreas) : DEFAULT_QUEUE,
+    currentIdx: 0,
+    completed: [],
+    done: [],
+    verified: [],
+  };
+  const doneSet = new Set(saved.done ?? []);
+  const markingDone = !doneSet.has(problemId);
+  if (markingDone) doneSet.add(problemId);
+  else doneSet.delete(problemId);
+
+  saveProgress(userId, {
+    ...saved,
+    done: [...doneSet],
+  });
+  return markingDone;
 }
 
 /* ── Extend queue when running low (add advanced versions) ── */
