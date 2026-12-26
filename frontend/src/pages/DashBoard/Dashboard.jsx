@@ -583,12 +583,12 @@ function Dashboard({ theme, toggleTheme }) {
 
                   {/* Minimal corner glint: 1 horizontal + 1 vertical thin rectangle fading outward from center (no dot) */}
                   <div
-                    className="corner-glint pointer-events-none absolute top-3 right-4 w-16 h-16 flex items-center justify-center"
+                    className="corner-glint pointer-events-none absolute -top-2 right-0 w-28 h-24 flex items-center justify-center"
                     aria-hidden="true"
                   >
                     {/* Horizontal thin rectangle: bright at center, fades outward */}
                     <span
-                      className="absolute h-[1.5px] w-16"
+                      className="absolute h-[1.5px] w-28"
                       style={{
                         background: isDark
                           ? 'linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.28) 28%, rgba(255,255,255,0.95) 50%, rgba(255,255,255,0.28) 72%, rgba(255,255,255,0) 100%)'
@@ -597,7 +597,7 @@ function Dashboard({ theme, toggleTheme }) {
                     />
                     {/* Vertical thin rectangle: bright at center, fades outward */}
                     <span
-                      className="absolute w-[1.5px] h-16"
+                      className="absolute w-[1.5px] h-24"
                       style={{
                         background: isDark
                           ? 'linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.28) 28%, rgba(255,255,255,0.95) 50%, rgba(255,255,255,0.28) 72%, rgba(255,255,255,0) 100%)'
