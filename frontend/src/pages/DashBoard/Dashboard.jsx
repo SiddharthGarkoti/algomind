@@ -181,7 +181,7 @@ function getProblemsForTopic(slug) {
 }
 
 const DIFF_ICON = { easy: 'account_tree', medium: 'route', hard: 'psychology' };
-const DIFF_COLOR = { easy: '#22C55E', medium: '#6366F1', hard: '#EF4444' };
+const DIFF_COLOR = { easy: '#5FA885', medium: '#6366F1', hard: '#EF4444' };
 
 function getTimeOfDayGreeting(username) {
   let displayName = 'User';
@@ -269,9 +269,9 @@ function Dashboard({ theme, toggleTheme }) {
     if (weakTopics.length === 0) {
       // Default curated problems when no platforms connected
       return [
-        { title: 'Two Sum', difficulty: 'easy', category: 'Arrays', icon: 'account_tree', iconColor: '#22C55E', diffColor: '#22C55E', href: 'https://leetcode.com/problems/two-sum/', platform: 'leetcode' },
+        { title: 'Two Sum', difficulty: 'easy', category: 'Arrays', icon: 'account_tree', iconColor: '#5FA885', diffColor: '#5FA885', href: 'https://leetcode.com/problems/two-sum/', platform: 'leetcode' },
         { title: 'Longest Substring Without Repeating Characters', difficulty: 'medium', category: 'Sliding Window', icon: 'route', iconColor: '#6366F1', diffColor: '#6366F1', href: 'https://leetcode.com/problems/longest-substring-without-repeating-characters/', platform: 'leetcode' },
-        { title: 'Maximum Depth of Binary Tree', difficulty: 'easy', category: 'Trees', icon: 'account_tree', iconColor: '#22C55E', diffColor: '#22C55E', href: 'https://leetcode.com/problems/maximum-depth-of-binary-tree/', platform: 'leetcode' },
+        { title: 'Maximum Depth of Binary Tree', difficulty: 'easy', category: 'Trees', icon: 'account_tree', iconColor: '#5FA885', diffColor: '#5FA885', href: 'https://leetcode.com/problems/maximum-depth-of-binary-tree/', platform: 'leetcode' },
       ];
     }
     // Pick one problem from each weak topic
@@ -316,24 +316,24 @@ function Dashboard({ theme, toggleTheme }) {
         <div className="main-container flex flex-col flex-grow min-w-0">
           <Header theme={theme} toggleTheme={toggleTheme} onOpenChat={handleOpenChat} />
 
-          <main className="w-full px-6 py-5 flex flex-col gap-6 flex-grow page-enter">
+          <main className="w-full px-6 lg:px-8 pb-6 pt-1 flex flex-col gap-5 flex-grow page-enter">
 
             {/* Top Greeting */}
-            <div className="pt-1">
+            <div>
               <h1 className="font-bold font-headline tracking-tight" style={{ color: textPri }}>
                 {greeting.title}
               </h1>
-              <blockquote className="quote-hang text-sm font-normal mt-1.5 leading-relaxed" style={{ color: textSec }}>
+              <blockquote className="quote-hang text-sm font-normal mt-1 leading-relaxed" style={{ color: textSec }}>
                 {greeting.quote}
               </blockquote>
             </div>
 
-            {/* Aligned 2×2 Grid of Empty Card Shells */}
-            <div className="grid grid-cols-1 md:grid-cols-2 grid-rows-2 gap-5 flex-grow min-h-[460px]">
+            {/* Aligned 2×2 Grid filling full viewport height cleanly */}
+            <div className="grid grid-cols-1 md:grid-cols-2 grid-rows-2 gap-4 flex-grow min-h-[calc(100svh-178px)]">
               {[1, 2, 3, 4].map((idx) => (
                 <section
                   key={idx}
-                  className={`rounded-2xl p-6 min-h-[220px] task-card-anim stagger-${idx}`}
+                  className={`rounded-2xl p-5 min-h-[200px] task-card-anim stagger-${idx}`}
                   style={{
                     background: isDark
                       ? 'linear-gradient(145deg, #161619 0%, #121215 48%, #0E0E10 100%)'

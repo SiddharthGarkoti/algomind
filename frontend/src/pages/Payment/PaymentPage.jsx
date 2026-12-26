@@ -13,7 +13,7 @@ const UPI_ID = 'siddharthgarkoti4545@okicici';
 function InputField({ label, placeholder, value, onChange, type = 'text', maxLength, hint, isDark }) {
   const textPri = isDark ? '#f1f0f5' : '#0F172A';
   const textSec = isDark ? '#7c7b8a' : '#64748B';
-  const inputBg = isDark ? '#18181c' : '#F8FAFC';
+  const inputBg = isDark ? '#18181c' : '#EDEDEF';
   const border  = isDark ? 'rgba(255,255,255,0.09)' : 'rgba(0,0,0,0.1)';
   const [focused, setFocused] = useState(false);
   return (
@@ -73,7 +73,7 @@ function CardForm({ isDark }) {
 
 function BankForm({ isDark, onTriggerTesting }) {
   const textSec  = isDark ? '#7c7b8a' : '#64748B';
-  const cardBg   = isDark ? '#111114' : '#F8FAFC';
+  const cardBg   = isDark ? '#111114' : '#EDEDEF';
   const border   = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)';
   return (
     <div style={{ borderRadius: '12px', background: cardBg, border: `1px solid ${border}`, padding: '2rem', textAlign: 'center' }}>
@@ -98,7 +98,7 @@ function BankForm({ isDark, onTriggerTesting }) {
 function UPIForm({ isDark, planColor, onTriggerTesting }) {
   const textPri  = isDark ? '#f1f0f5' : '#0F172A';
   const textSec  = isDark ? '#7c7b8a' : '#64748B';
-  const cardBg   = isDark ? '#111114' : '#F8FAFC';
+  const cardBg   = isDark ? '#111114' : '#EDEDEF';
   const border   = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)';
   const [copied, setCopied] = useState(false);
 

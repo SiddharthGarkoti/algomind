@@ -203,7 +203,7 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
 
   // Palette tokens
   const surface = isDark ? '#18191C' : '#FFFFFF';
-  const surfLow = isDark ? '#212226' : '#F8FAFC';
+  const surfLow = isDark ? '#212226' : '#EDEDEF';
   const border  = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)';
   const textPri = isDark ? '#F1F5F9' : '#0F172A';
   const textSec = isDark ? '#94A3B8' : '#64748B';
@@ -416,7 +416,7 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
   const planTier = (user?.plan_tier || 'basic').toLowerCase();
   const planLabel = planTier === 'pro' ? 'Pro Member' : planTier === 'starter' ? 'Plus Member' : 'Free Tier';
   const planBadgeBg = planTier === 'pro' ? 'rgba(168,85,247,0.12)' : planTier === 'starter' ? 'rgba(59,130,246,0.12)' : 'rgba(34,197,94,0.12)';
-  const planBadgeColor = planTier === 'pro' ? '#7C3AED' : planTier === 'starter' ? '#3B82F6' : '#22C55E';
+  const planBadgeColor = planTier === 'pro' ? '#7C3AED' : planTier === 'starter' ? '#3B82F6' : '#5FA885';
 
   // Navigation Items
   const navTabs = [
@@ -430,7 +430,7 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
   ];
 
   const inner = (
-      <div className={embedded ? 'space-y-5' : 'max-w-6xl mx-auto space-y-6 pb-16'}>
+      <div className={embedded ? 'space-y-5' : 'w-full space-y-6 pb-16'}>
         {/* Page Header */}
         <div className="pb-2 border-b" style={{ borderColor: border }}>
           <h1 className="text-xl font-headline font-bold tracking-tight" style={{ color: textPri }}>
@@ -545,7 +545,7 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
                         className="text-xs px-3.5 py-2 rounded-xl flex items-center gap-2"
                         style={{
                           background: profileMsg.type === 'success' ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)',
-                          color: profileMsg.type === 'success' ? '#22C55E' : '#EF4444'
+                          color: profileMsg.type === 'success' ? '#5FA885' : '#EF4444'
                         }}
                       >
                         <span className="material-symbols-outlined text-sm">
@@ -678,7 +678,7 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
                       </div>
                       <div className="flex items-center gap-2">
                         {platforms.leetcode.connected ? (
-                          <span className="text-xs font-semibold px-2 py-0.5 rounded-md flex items-center gap-1" style={{ background: 'rgba(34,197,94,0.12)', color: '#22C55E' }}>
+                          <span className="text-xs font-semibold px-2 py-0.5 rounded-md flex items-center gap-1" style={{ background: 'rgba(34,197,94,0.12)', color: '#5FA885' }}>
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                             Connected
                           </span>
@@ -740,7 +740,7 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
                       </div>
                       <div className="flex items-center gap-2">
                         {platforms.codeforces.connected ? (
-                          <span className="text-xs font-semibold px-2 py-0.5 rounded-md flex items-center gap-1" style={{ background: 'rgba(34,197,94,0.12)', color: '#22C55E' }}>
+                          <span className="text-xs font-semibold px-2 py-0.5 rounded-md flex items-center gap-1" style={{ background: 'rgba(34,197,94,0.12)', color: '#5FA885' }}>
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                             Connected
                           </span>

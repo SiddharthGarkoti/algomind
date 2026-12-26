@@ -59,7 +59,7 @@ function PrivacyPage({ isDark, toggleTheme }) {
 
   const bg      = isDark
     ? 'radial-gradient(circle at 0% 0%, rgba(99,102,241,0.1) 0%, transparent 40%), #0A0A0B'
-    : 'linear-gradient(180deg, #FAFAFF 0%, #EDEDEF 100%)';
+    : 'linear-gradient(180deg, #F5F5F7 0%, #EDEDEF 100%)';
   const surface = isDark ? '#141416' : '#FFFFFF';
   const border  = isDark ? 'rgba(70,69,84,0.2)' : 'rgba(0,0,0,0.08)';
   const textPri = isDark ? '#e3e2e5' : '#0F172A';
@@ -92,7 +92,7 @@ function PrivacyPage({ isDark, toggleTheme }) {
         </div>
       </nav>
 
-      <div className="max-w-3xl mx-auto px-6 py-16 space-y-8">
+      <div className="max-w-5xl mx-auto px-6 py-14 space-y-8">
 
         <div>
           <p className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#6366F1' }}>Legal</p>

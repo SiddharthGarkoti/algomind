@@ -26,7 +26,7 @@ function TopicsModal({ isOpen, currentSelection, initialTopics, onClose, onApply
   if (!isOpen) return null;
 
   const surface    = isDark ? '#141416' : '#FFFFFF';
-  const surfaceLow = isDark ? '#141416' : '#F8FAFC';
+  const surfaceLow = isDark ? '#141416' : '#EDEDEF';
   const inputBg    = isDark ? '#1E1E22' : '#F1F5F9';
   const border     = isDark ? 'rgba(70,69,84,0.25)' : 'rgba(0,0,0,0.08)';
   const textPri    = isDark ? '#e3e2e5' : '#0F172A';

@@ -3,7 +3,7 @@ import DashboardLayout from '../../components/layout/DashboardLayout.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import api from '../../utils/api.js';
 
-const TYPE_COLORS = { update: '#6366F1', tip: '#22C55E', note: '#F59E0B' };
+const TYPE_COLORS = { update: '#6366F1', tip: '#5FA885', note: '#F59E0B' };
 const TYPE_ICONS  = { update: 'campaign', tip: 'lightbulb', note: 'edit_note' };
 const FILTERS = [
   { label: 'All',      value: '' },
@@ -44,7 +44,7 @@ function CommunityPage({ theme, toggleTheme }) {
   const [creating,     setCreating]     = useState(false);
 
   const surface  = isDark ? '#141416' : '#FFFFFF';
-  const surfLow  = isDark ? '#1E1E22' : '#F8FAFC';
+  const surfLow  = isDark ? '#1E1E22' : '#EDEDEF';
   const border   = isDark ? 'rgba(70,69,84,0.15)' : 'rgba(0,0,0,0.08)';
   const textPri  = isDark ? '#e3e2e5' : '#0F172A';
   const textSec  = isDark ? '#908fa0' : '#64748B';
@@ -145,7 +145,7 @@ function CommunityPage({ theme, toggleTheme }) {
 
   return (
     <DashboardLayout theme={theme} toggleTheme={toggleTheme}>
-      <div className="space-y-6 max-w-3xl mx-auto">
+      <div className="space-y-6 max-w-5xl mx-auto">
 
         <div className="flex items-start justify-between gap-4">
           <div>

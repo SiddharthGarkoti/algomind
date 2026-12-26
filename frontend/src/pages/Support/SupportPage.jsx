@@ -45,7 +45,7 @@ function SupportPage({ isDark, toggleTheme, embedded = false }) {
   const textSec = isDark ? '#A1A1AA' : '#52525B';
 
   const inner = (
-      <div className={embedded ? 'space-y-8' : 'max-w-3xl mx-auto px-6 py-16 space-y-16'}>
+      <div className={embedded ? 'space-y-8' : 'max-w-5xl mx-auto px-6 py-14 space-y-16'}>
 
         {/* Hero */}
         <div className="text-center">
@@ -95,7 +95,7 @@ function SupportPage({ isDark, toggleTheme, embedded = false }) {
           <h2 className="text-lg font-headline font-bold mb-6" style={{ color: textPri }}>Contact Us</h2>
           {sent ? (
             <div className="text-center py-8">
-              <span className="material-symbols-outlined text-5xl mb-4 block" style={{ color: '#22C55E', fontVariationSettings: "'FILL' 1" }}>check_circle</span>
+              <span className="material-symbols-outlined text-5xl mb-4 block" style={{ color: '#5FA885', fontVariationSettings: "'FILL' 1" }}>check_circle</span>
               <p className="font-headline font-bold text-lg mb-2" style={{ color: textPri }}>Message Sent!</p>
               <p style={{ color: textSec }}>We'll get back to you within 24 hours.</p>
               <button

@@ -27,7 +27,11 @@
     color: #09090B;
   }
 
-  /* Dashboard / App Typography Scale (consistent across all app pages) */
+  /* Dashboard / App Typography Scale (consistent crisp scale across all app pages) */
+  .dashboard-layout {
+    font-size: 13px;
+    line-height: 1.5;
+  }
   .dashboard-layout h1 {
     font-family: "Manrope", "Inter", sans-serif;
     font-size: 20px !important;
@@ -50,6 +54,14 @@
     font-size: 12px !important;
     line-height: 1.45;
   }
+  /* Keep inner page text balanced and never oversized */
+  .dashboard-layout main .text-3xl { font-size: 20px !important; line-height: 1.3 !important; }
+  .dashboard-layout main .text-2xl { font-size: 18px !important; line-height: 1.32 !important; }
+  .dashboard-layout main .text-xl  { font-size: 16px !important; line-height: 1.35 !important; }
+  .dashboard-layout main .text-lg  { font-size: 14.5px !important; line-height: 1.4 !important; }
+  .dashboard-layout main .text-base { font-size: 13.5px !important; line-height: 1.45 !important; }
+  .dashboard-layout main .text-sm  { font-size: 13px !important; line-height: 1.5 !important; }
+  .dashboard-layout main .text-xs  { font-size: 12px !important; line-height: 1.45 !important; }
 
   /* Landing Page Typography Scale */
   .login-page h1 {
@@ -463,7 +475,7 @@
 /* ════════════════════════════════════════════════════════════════
    DASHBOARD
    ════════════════════════════════════════════════════════════════ */
-.main-container    { max-width: 1400px; width: 100%; margin: 0 auto; }
+.main-container    { max-width: 100%; width: 100%; margin: 0 auto; }
 .fixed-right-panel { width: 340px; flex-shrink: 0; }
 #themeToggle       { transition: transform 0.2s ease; }
 #themeToggle:active { transform: rotate(20deg); }

@@ -15,7 +15,7 @@ import { useAlgoMindExtension } from '../../hooks/useAlgoMindExtension.js';
 /* ── Shared theme tokens ─────────────────────────────────────────── */
 function useTheme(isDark) {
   return {
-    bg: isDark ? '#0A0A0B' : '#F0EDFF',
+    bg: isDark ? '#0A0A0B' : '#EDEDEF',
     surface: isDark ? '#18181b' : '#FFFFFF',
     surfLow: isDark ? '#222326' : '#F4F4F8',
     glass: isDark ? 'rgba(99,102,241,0.07)' : 'rgba(99,102,241,0.05)',
@@ -49,7 +49,7 @@ function GlassCard({ children, className = '', style = {}, isDark }) {
 }
 
 /* ── Difficulty badge ────────────────────────────────────────────── */
-const DIFF_COLOR = { easy: '#22C55E', medium: '#F59E0B', hard: '#EF4444' };
+const DIFF_COLOR = { easy: '#5FA885', medium: '#F59E0B', hard: '#EF4444' };
 function DiffBadge({ diff }) {
   const c = DIFF_COLOR[diff] ?? '#6366F1';
   return (
@@ -268,7 +268,7 @@ function InviteFriendsModal({ isDark, partyCode, onClose, onInvite }) {
             className="w-full flex items-center justify-between gap-2 px-4 py-3 rounded-2xl mb-4 transition-gpu hover:opacity-90"
             style={{ background: t.surfLow, border: `1px solid ${t.border}` }}>
             <span className="text-xs font-mono truncate" style={{ color: t.textSec }}>{shareUrl}</span>
-            <span className="material-symbols-outlined text-sm shrink-0" style={{ color: copied ? '#22C55E' : '#6366F1' }}>
+            <span className="material-symbols-outlined text-sm shrink-0" style={{ color: copied ? '#5FA885' : '#6366F1' }}>
               {copied ? 'check' : 'content_copy'}
             </span>
           </button>
@@ -292,7 +292,7 @@ function InviteFriendsModal({ isDark, partyCode, onClose, onInvite }) {
                   disabled={!!sending || sent.has(f.id)}
                   onClick={() => invite(f.id)}
                   className="px-3 py-1.5 rounded-xl text-xs font-bold disabled:opacity-50 transition-gpu"
-                  style={{ background: sent.has(f.id) ? 'rgba(34,197,94,0.15)' : '#6366F1', color: sent.has(f.id) ? '#22C55E' : '#fff' }}>
+                  style={{ background: sent.has(f.id) ? 'rgba(34,197,94,0.15)' : '#6366F1', color: sent.has(f.id) ? '#5FA885' : '#fff' }}>
                   {sending === f.id ? '…' : sent.has(f.id) ? '✓ Sent' : 'Invite'}
                 </button>
               </div>
@@ -393,7 +393,7 @@ function PartyLobby({ party, me, isDark, onStart, onShuffleFilter, onAddQuestion
             <div className="flex items-center gap-3 mb-2">
               <span className="text-2xl font-mono font-black tracking-widest" style={{ color: '#6366F1' }}>{party.code}</span>
               <span className="px-2 py-0.5 rounded-full text-xs font-bold"
-                style={{ background: 'rgba(34,197,94,0.12)', color: '#22C55E' }}>WAITING</span>
+                style={{ background: 'rgba(34,197,94,0.12)', color: '#5FA885' }}>WAITING</span>
             </div>
             {renaming ? (
               <div className="flex items-center gap-2 mb-1">
@@ -810,7 +810,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div>
             <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-              <span className="w-2 h-2 rounded-full" style={{ background: '#22C55E' }} />
+              <span className="w-2 h-2 rounded-full" style={{ background: '#5FA885' }} />
               <span className="text-xs px-2 py-0.5 rounded-md font-mono" style={{ background: t.surfLow, color: t.textSec }}>
                 ROOM #{party.code}
               </span>
@@ -1032,7 +1032,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
                               className="h-full rounded-full transition-gpu duration-500"
                               style={{
                                 width: `${totalQ > 0 ? (m.completed_count / totalQ) * 100 : 0}%`,
-                                background: isFinished ? '#22C55E' : '#6366F1'
+                                background: isFinished ? '#5FA885' : '#6366F1'
                               }}
                             />
                           </div>
@@ -1048,7 +1048,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
                               <span style={{ color: (m.strikes || 0) > 0 ? '#EF4444' : t.textSec }}>
                                 {m.strikes || 0} / {maxStrikes} Strikes
                               </span>
-                              <span className="font-mono text-xs" style={{ color: strikePct >= 100 ? '#EF4444' : strikePct > 0 ? '#F59E0B' : '#22C55E' }}>
+                              <span className="font-mono text-xs" style={{ color: strikePct >= 100 ? '#EF4444' : strikePct > 0 ? '#F59E0B' : '#5FA885' }}>
                                 {strikePct}%
                               </span>
                             </div>
@@ -1057,7 +1057,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
                                 className="h-full rounded-full transition-gpu duration-300"
                                 style={{
                                   width: `${strikePct}%`,
-                                  background: strikePct >= 100 ? '#EF4444' : strikePct >= 50 ? '#F59E0B' : '#22C55E',
+                                  background: strikePct >= 100 ? '#EF4444' : strikePct >= 50 ? '#F59E0B' : '#5FA885',
                                 }}
                               />
                             </div>
@@ -1177,7 +1177,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
                           className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-xs font-mono font-semibold"
                           style={{
                             background: done ? 'rgba(34,197,94,0.15)' : t.surfLow,
-                            color: done ? '#22C55E' : t.textSec,
+                            color: done ? '#5FA885' : t.textSec,
                             border: `1px solid ${done ? 'rgba(34,197,94,0.3)' : t.border}`,
                           }}
                         >
@@ -1882,7 +1882,7 @@ function PartyTab({ isDark, isRankedView = false, onActiveMatchChange }) {
                 </div>
                 <span className="text-xs font-bold shrink-0 px-2 py-0.5 rounded-full"
                   style={completed
-                    ? { background: 'rgba(34,197,94,0.12)', color: '#22C55E' }
+                    ? { background: 'rgba(34,197,94,0.12)', color: '#5FA885' }
                     : { background: 'rgba(239,68,68,0.1)', color: '#EF4444' }}>
                   {completed ? 'Finished' : 'DNF'}
                 </span>
@@ -2023,7 +2023,7 @@ function PartyTab({ isDark, isRankedView = false, onActiveMatchChange }) {
             {[
               { icon: 'gpp_good', color: '#e63946', title: 'Extension Enforced', desc: 'Every tab switch, new window, and focus loss is tracked in real-time by the browser extension.' },
               { icon: 'bolt', color: '#F59E0B', title: 'Custom Strikes', desc: 'Host sets how many violations (1-5) are allowed before auto-forfeit. Every strike is notified.' },
-              { icon: 'leaderboard', color: '#22C55E', title: 'The Gauntlet Leaderboard', desc: 'Strike counts visible live. Spectator mode lets the host watch without competing.' },
+              { icon: 'leaderboard', color: '#5FA885', title: 'The Gauntlet Leaderboard', desc: 'Strike counts visible live. Spectator mode lets the host watch without competing.' },
             ].map(({ icon, color, title, desc }) => (
               <GlassCard key={title} isDark={isDark} className="p-6 text-center">
                 <div className="w-12 h-12 rounded-2xl mx-auto mb-4 flex items-center justify-center"
@@ -2096,7 +2096,7 @@ function PartyTab({ isDark, isRankedView = false, onActiveMatchChange }) {
             {[
               { icon: 'add_circle', color: '#6366F1', title: 'Host Creates', desc: 'Set duration, question count, and mode (manual or AI shuffle).' },
               { icon: 'groups', color: '#7C3AED', title: 'Friends Join', desc: 'Share the party code or link. Everyone joins the lobby.' },
-              { icon: 'emoji_events', color: '#22C55E', title: 'First Wins!', desc: 'Solve problems on LeetCode/CF. Click "I solved it" to verify. First to clear all wins.' },
+              { icon: 'emoji_events', color: '#5FA885', title: 'First Wins!', desc: 'Solve problems on LeetCode/CF. Click "I solved it" to verify. First to clear all wins.' },
             ].map(({ icon, color, title, desc }) => (
               <GlassCard key={title} isDark={isDark} className="p-6 text-center">
                 <div className="w-12 h-12 rounded-2xl mx-auto mb-4 flex items-center justify-center"
@@ -2195,7 +2195,7 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
                 placeholder="e.g. Weekend DSA Sprint"
                 className="w-full px-4 py-3 rounded-2xl outline-none text-sm transition-gpu font-medium"
                 style={{
-                  background: isDark ? '#1C1D21' : '#F8FAFC',
+                  background: isDark ? '#1C1D21' : '#EDEDEF',
                   color: t.textPri,
                   border: `1px solid ${isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'}`,
                 }}
@@ -2221,7 +2221,7 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
                   }}
                   className="w-full px-4 py-3 rounded-2xl outline-none text-sm font-semibold transition-gpu"
                   style={{
-                    background: isDark ? '#1C1D21' : '#F8FAFC',
+                    background: isDark ? '#1C1D21' : '#EDEDEF',
                     color: t.textPri,
                     border: `1px solid ${opts.duration_minutes === 0 ? 'rgba(239,68,68,0.5)' : isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'}`,
                   }}
@@ -2265,7 +2265,7 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
                   onChange={e => setOpts(o => ({ ...o, max_questions: Math.max(1, Math.min(50, +e.target.value || 1)) }))}
                   className="w-full px-4 py-3 rounded-2xl outline-none text-sm font-semibold transition-gpu"
                   style={{
-                    background: isDark ? '#1C1D21' : '#F8FAFC',
+                    background: isDark ? '#1C1D21' : '#EDEDEF',
                     color: t.textPri,
                     border: `1px solid ${isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'}`,
                   }}
@@ -2302,7 +2302,7 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
                   }}
                   className="w-full px-4 py-3 rounded-2xl outline-none text-sm font-semibold transition-gpu"
                   style={{
-                    background: isDark ? '#1C1D21' : '#F8FAFC',
+                    background: isDark ? '#1C1D21' : '#EDEDEF',
                     color: t.textPri,
                     border: `1px solid ${opts.max_strikes === 0 ? 'rgba(239,68,68,0.5)' : isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'}`,
                   }}
@@ -2332,7 +2332,7 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
                   style={{
                     background: opts.host_spectator
                       ? (isDark ? 'rgba(99,102,241,0.12)' : 'rgba(99,102,241,0.06)')
-                      : (isDark ? '#1C1D21' : '#F8FAFC'),
+                      : (isDark ? '#1C1D21' : '#EDEDEF'),
                     borderColor: opts.host_spectator ? '#6366F1' : (isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)'),
                   }}
                 >
@@ -2355,7 +2355,7 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
                   style={{
                     background: !opts.host_spectator
                       ? (isDark ? 'rgba(99,102,241,0.12)' : 'rgba(99,102,241,0.06)')
-                      : (isDark ? '#1C1D21' : '#F8FAFC'),
+                      : (isDark ? '#1C1D21' : '#EDEDEF'),
                     borderColor: !opts.host_spectator ? '#6366F1' : (isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)'),
                   }}
                 >
@@ -2386,7 +2386,7 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
                   style={{
                     background: opts.question_mode === 'shuffle'
                       ? (isDark ? 'rgba(168,85,247,0.12)' : 'rgba(168,85,247,0.06)')
-                      : (isDark ? '#1C1D21' : '#F8FAFC'),
+                      : (isDark ? '#1C1D21' : '#EDEDEF'),
                     borderColor: opts.question_mode === 'shuffle' ? '#7C3AED' : (isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)'),
                   }}
                 >
@@ -2409,7 +2409,7 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
                   style={{
                     background: opts.question_mode === 'manual'
                       ? (isDark ? 'rgba(168,85,247,0.12)' : 'rgba(168,85,247,0.06)')
-                      : (isDark ? '#1C1D21' : '#F8FAFC'),
+                      : (isDark ? '#1C1D21' : '#EDEDEF'),
                     borderColor: opts.question_mode === 'manual' ? '#7C3AED' : (isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)'),
                   }}
                 >
@@ -2432,7 +2432,7 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
 
         {/* Footer Actions */}
         <div className="px-8 py-5 border-t flex flex-col sm:flex-row items-center justify-between gap-3"
-          style={{ borderColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)', background: isDark ? '#101013' : '#F8FAFC' }}>
+          style={{ borderColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)', background: isDark ? '#101013' : '#EDEDEF' }}>
           <p className="text-xs" style={{ color: t.textSec }}>
             Code can be shared with up to 100+ competitors.
           </p>
@@ -2493,7 +2493,7 @@ function ChallengesPage({ theme, toggleTheme }) {
 
   return (
     <DashboardLayout theme={theme} toggleTheme={toggleTheme}>
-      <div className="max-w-5xl mx-auto space-y-6 pb-12">
+      <div className="w-full space-y-6 pb-12">
 
         {/* Page header */}
         <div className="flex items-center justify-between flex-wrap gap-3">

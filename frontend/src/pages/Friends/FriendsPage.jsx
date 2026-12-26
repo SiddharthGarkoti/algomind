@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import api from '../../utils/api.js';
 import { getInitials } from '../../utils/initials.js';
 
-const COLOURS = ['#6366F1','#7C3AED','#22C55E','#F59E0B','#EF4444','#06B6D4','#EC4899','#7C3AED'];
+const COLOURS = ['#6366F1','#7C3AED','#5FA885','#F59E0B','#EF4444','#06B6D4','#EC4899','#7C3AED'];
 const colourFor = (id) => COLOURS[(id ?? 0) % COLOURS.length];
 const initials  = (name) => getInitials(name);
 
@@ -28,7 +28,7 @@ function FriendsPage({ theme, toggleTheme }) {
   const [actionId,       setActionId]       = useState(null);
 
   const surface = isDark ? '#141416' : '#FFFFFF';
-  const surfLow = isDark ? '#1E1E22' : '#F8FAFC';
+  const surfLow = isDark ? '#1E1E22' : '#EDEDEF';
   const border  = isDark ? 'rgba(70,69,84,0.15)' : 'rgba(0,0,0,0.08)';
   const textPri = isDark ? '#e3e2e5' : '#0F172A';
   const textSec = isDark ? '#908fa0' : '#64748B';
@@ -113,7 +113,7 @@ function FriendsPage({ theme, toggleTheme }) {
 
   return (
     <DashboardLayout theme={theme} toggleTheme={toggleTheme}>
-      <div className="space-y-6 max-w-4xl mx-auto">
+      <div className="space-y-6 w-full">
 
         <div>
           <h1 className="text-3xl font-headline font-extrabold tracking-tight" style={{ color: textPri }}>Friends</h1>
@@ -185,7 +185,7 @@ function FriendsPage({ theme, toggleTheme }) {
                     <div key={entry.id}
                       className="rounded-2xl p-4 transition-gpu hover:scale-[1.003]"
                       style={{
-                        background: entry.is_self ? (isDark ? 'rgba(99,102,241,0.08)' : '#EEF2FF') : surface,
+                        background: entry.is_self ? (isDark ? 'rgba(99,102,241,0.08)' : '#EDEDEF') : surface,
                         border: `1px solid ${entry.is_self ? 'rgba(99,102,241,0.3)' : border}`,
                       }}>
                       <div className="grid grid-cols-[40px_1fr_90px] gap-4 items-center">
@@ -246,7 +246,7 @@ function FriendsPage({ theme, toggleTheme }) {
                             <img src={friend.avatar} className="w-10 h-10 rounded-full object-cover" alt="" />
                             <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full border-2"
                               style={{ 
-                                background: isOnline ? '#22C55E' : 'rgba(100,116,139,0.3)', 
+                                background: isOnline ? '#5FA885' : 'rgba(100,116,139,0.3)', 
                                 borderColor: surface,
                                 boxShadow: isOnline ? '0 0 0 2px rgba(34,197,94,0.25)' : 'none'
                               }} 
@@ -261,7 +261,7 @@ function FriendsPage({ theme, toggleTheme }) {
                             </div>
                             <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full border-2"
                               style={{ 
-                                background: isOnline ? '#22C55E' : 'rgba(100,116,139,0.3)', 
+                                background: isOnline ? '#5FA885' : 'rgba(100,116,139,0.3)', 
                                 borderColor: surface,
                                 boxShadow: isOnline ? '0 0 0 2px rgba(34,197,94,0.25)' : 'none'
                               }} 
@@ -281,7 +281,7 @@ function FriendsPage({ theme, toggleTheme }) {
                       </button>
                       <p className="text-xs" style={{ color: textSec }}>
                         {isOnline
-                          ? <span style={{ color: '#22C55E' }}>● Online</span>
+                          ? <span style={{ color: '#5FA885' }}>● Online</span>
                           : `Rating ${friend?.rating} · ${friend?.streak}d streak`
                         }
                       </p>

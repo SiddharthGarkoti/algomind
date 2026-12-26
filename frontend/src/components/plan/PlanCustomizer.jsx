@@ -14,7 +14,7 @@ function PlanCustomizer({
 }) {
   const navigate    = useNavigate();
   const surface     = isDark ? 'rgba(28,29,32,0.95)' : '#FFFFFF';
-  const surfaceHigh = isDark ? 'rgba(38,39,42,0.9)'  : '#F8FAFC';
+  const surfaceHigh = isDark ? 'rgba(38,39,42,0.9)'  : '#EDEDEF';
   const border      = isDark ? 'rgba(70,69,84,0.2)'  : 'rgba(0,0,0,0.07)';
   const textPri     = isDark ? '#e3e2e5'              : '#0F172A';
   const textSec     = isDark ? '#908fa0'              : '#64748B';

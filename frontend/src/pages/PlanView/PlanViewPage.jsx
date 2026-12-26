@@ -833,7 +833,7 @@ const COMBINED_ALL_TOPICS = [
 ];
 
 const TOPIC_MAP = Object.fromEntries(COMBINED_ALL_TOPICS.map(t => [t.id, t]));
-const DIFF_COLOR = { Easy: '#22C55E', Medium: '#F59E0B', Hard: '#EF4444' };
+const DIFF_COLOR = { Easy: '#5FA885', Medium: '#F59E0B', Hard: '#EF4444' };
 
 /* ── Canonical Pedagogical Order & Prerequisite Validation ── */
 const CANONICAL_ORDER = [
@@ -980,8 +980,8 @@ function ProblemRow({ problem, isDone, isVerified, onToggle, onVerify, verifying
           onClick={onToggle ?? undefined}
           className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center transition-gpu ${onToggle ? 'cursor-pointer hover:scale-110' : 'cursor-default'}`}
           style={{
-            background: isVerified ? '#22C55E' : isDone ? '#6366F1' : 'transparent',
-            border: `2px solid ${isVerified ? '#22C55E' : isDone ? '#6366F1' : (isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.18)')}`,
+            background: isVerified ? '#5FA885' : isDone ? '#6366F1' : 'transparent',
+            border: `2px solid ${isVerified ? '#5FA885' : isDone ? '#6366F1' : (isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.18)')}`,
           }}
         >
           {(isDone || isVerified) && (
@@ -996,7 +996,7 @@ function ProblemRow({ problem, isDone, isVerified, onToggle, onVerify, verifying
               {problem.number ? `#${problem.number} · ` : ''}{problem.title}
             </p>
             {isVerified && (
-              <span className="text-xs font-bold px-2 py-0.5 rounded-full" style={{ background: 'rgba(34,197,94,0.12)', color: '#22C55E' }}>
+              <span className="text-xs font-bold px-2 py-0.5 rounded-full" style={{ background: 'rgba(34,197,94,0.12)', color: '#5FA885' }}>
                 LC Verified
               </span>
             )}
@@ -1036,7 +1036,7 @@ function ProblemRow({ problem, isDone, isVerified, onToggle, onVerify, verifying
               onClick={() => onVerify(problem)}
               disabled={verifying === problem.id}
               className="text-xs font-bold px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1 disabled:opacity-60"
-              style={{ background: 'rgba(34,197,94,0.1)', color: '#22C55E', border: '1px solid rgba(34,197,94,0.25)' }}
+              style={{ background: 'rgba(34,197,94,0.1)', color: '#5FA885', border: '1px solid rgba(34,197,94,0.25)' }}
             >
               {verifying === problem.id
                 ? <span className="w-3 h-3 border border-green-400 border-t-transparent rounded-full animate-spin" />
@@ -1086,7 +1086,7 @@ function Toast({ msg, ok, onDone }) {
   useEffect(() => { const t = setTimeout(onDone, 3000); return () => clearTimeout(t); }, [onDone]);
   return (
     <div className="fixed bottom-6 right-6 z-[500] flex items-center gap-2 px-4 py-3 rounded-2xl shadow-xl text-sm font-semibold text-white animate-fade-in"
-      style={{ background: ok ? '#22C55E' : '#EF4444', boxShadow: `0 8px 24px -6px ${ok ? 'rgba(34,197,94,0.5)' : 'rgba(239,68,68,0.5)'}` }}>
+      style={{ background: ok ? '#5FA885' : '#EF4444', boxShadow: `0 8px 24px -6px ${ok ? 'rgba(34,197,94,0.5)' : 'rgba(239,68,68,0.5)'}` }}>
       <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 1" }}>{ok ? 'check_circle' : 'info'}</span>
       {msg}
     </div>
@@ -1481,7 +1481,7 @@ function PlanViewPage({ theme, toggleTheme }) {
 
   return (
     <DashboardLayout theme={theme} toggleTheme={toggleTheme}>
-      <div className="max-w-3xl mx-auto pb-20">
+      <div className="max-w-6xl mx-auto pb-20">
 
         {/* ── Topic Strip: Full Complete Plan Order Visible (No native scrollbar) ── */}
         <div className="flex items-center justify-between gap-3 mb-6">
@@ -1492,7 +1492,7 @@ function PlanViewPage({ theme, toggleTheme }) {
             {/* Completed count badge */}
             {completedSet.size > 0 && (
               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold shrink-0"
-                style={{ background: 'rgba(34,197,94,0.1)', color: '#22C55E', border: '1px solid rgba(34,197,94,0.2)' }}>
+                style={{ background: 'rgba(34,197,94,0.1)', color: '#5FA885', border: '1px solid rgba(34,197,94,0.2)' }}>
                 <span className="material-symbols-outlined" style={{ fontSize: '12px', fontVariationSettings: "'FILL' 1" }}>check_circle</span>
                 {completedSet.size} done
               </div>
@@ -1542,7 +1542,7 @@ function PlanViewPage({ theme, toggleTheme }) {
                   title={isLocked ? `Topic #${idx + 1} (${t.name}) is locked. Complete Topic #${currentIdx + 1} first.` : (isPast ? `Review #${idx + 1} (${t.name})` : t.name)}
                 >
                   {isPast ? (
-                    <span className="material-symbols-outlined text-xs" style={{ fontVariationSettings: "'FILL' 1", color: '#22C55E' }}>check_circle</span>
+                    <span className="material-symbols-outlined text-xs" style={{ fontVariationSettings: "'FILL' 1", color: '#5FA885' }}>check_circle</span>
                   ) : isLocked ? (
                     <span className="material-symbols-outlined text-xs opacity-70">lock</span>
                   ) : (
@@ -1701,7 +1701,7 @@ function PlanViewPage({ theme, toggleTheme }) {
               <h3 className="text-lg font-headline font-extrabold" style={{ color: textPri }}>Practice Problems</h3>
             </div>
             <span className="text-xs font-bold px-3 py-1.5 rounded-full transition-colors"
-              style={{ background: allCompDone ? 'rgba(34,197,94,0.1)' : (isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)'), color: allCompDone ? '#22C55E' : textSec, border: `1px solid ${allCompDone ? 'rgba(34,197,94,0.25)' : border}` }}>
+              style={{ background: allCompDone ? 'rgba(34,197,94,0.1)' : (isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)'), color: allCompDone ? '#5FA885' : textSec, border: `1px solid ${allCompDone ? 'rgba(34,197,94,0.25)' : border}` }}>
               {compDone}/{topic.compulsory.length} done
             </span>
           </div>
@@ -1944,7 +1944,7 @@ function PlanViewPage({ theme, toggleTheme }) {
                       onChange={(e) => setCatalogSearch(e.target.value)}
                       placeholder="Search 320+ topics (e.g., Red-Black Tree, Dijkstra, SOLID, LLD Uber, Trie)..."
                       className="w-full pl-9 pr-9 py-2 text-xs rounded-xl border outline-none transition-gpu focus:border-indigo-500"
-                      style={{ background: isDark ? '#1e1f23' : '#F8FAFC', borderColor: border, color: textPri }}
+                      style={{ background: isDark ? '#1e1f23' : '#EDEDEF', borderColor: border, color: textPri }}
                     />
                     {catalogSearch && (
                       <button

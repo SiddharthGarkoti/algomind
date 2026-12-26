@@ -870,7 +870,7 @@ function ChatbotPage({ theme, toggleTheme }) {
                   <div
                     className="absolute right-0 bottom-full mb-2 w-56 rounded-2xl p-2 border shadow-2xl backdrop-blur-xl z-50 text-left animate-in fade-in zoom-in-95 duration-150"
                     style={{
-                      background: isDark ? '#141419' : '#FFFFFF',
+                      background: isDark ? '#141416' : '#FFFFFF',
                       borderColor: isDark ? 'rgba(168, 85, 247, 0.3)' : 'rgba(0, 0, 0, 0.1)',
                     }}
                   >
@@ -944,7 +944,7 @@ function ChatbotPage({ theme, toggleTheme }) {
           <div
             className="w-full max-w-sm rounded-3xl p-6 relative border text-center shadow-2xl"
             style={{
-              background: '#141419',
+              background: '#141416',
               borderColor: 'rgba(168, 85, 247, 0.35)',
               boxShadow: '0 0 50px -10px rgba(147, 51, 234, 0.4)',
             }}

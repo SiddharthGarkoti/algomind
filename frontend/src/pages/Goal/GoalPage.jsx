@@ -42,7 +42,7 @@ function GoalPage({ isDark, toggleTheme }) {
     <div className="goal-page min-h-screen flex flex-col items-center justify-center font-body transition-colors duration-300"
       style={{ background: isDark
         ? 'radial-gradient(circle at 0% 0%, rgba(99,102,241,0.12) 0%, transparent 45%), radial-gradient(circle at 100% 100%, rgba(99,102,241,0.12) 0%, transparent 45%), radial-gradient(circle at 50% 50%, rgba(99,102,241,0.06) 0%, #0A0A0B 85%)'
-        : 'linear-gradient(180deg, #FAFAFF 0%, #F0EDFF 50%, #EDEDEF 100%)'
+        : 'linear-gradient(180deg, #F5F5F7 0%, #EDEDEF 50%, #EDEDEF 100%)'
       }}
     >
       <GoalNavbar isDark={isDark} toggleTheme={toggleTheme} />

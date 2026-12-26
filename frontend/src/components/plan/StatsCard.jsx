@@ -82,7 +82,7 @@ function CardFace({ pKey, platform, surfLow, border, textPri, textSec, isDark, o
   const diffBars = [
     { key: 'hard',   label: pKey === 'cf' ? 'Div. A' : 'Hard',   color: '#EF4444', solved: hard,   total: hardTotal   },
     { key: 'medium', label: pKey === 'cf' ? 'Div. B' : 'Medium', color: '#F59E0B', solved: medium, total: mediumTotal },
-    { key: 'easy',   label: pKey === 'cf' ? 'Div. C' : 'Easy',   color: '#22C55E', solved: easy,   total: easyTotal   },
+    { key: 'easy',   label: pKey === 'cf' ? 'Div. C' : 'Easy',   color: '#5FA885', solved: easy,   total: easyTotal   },
   ];
 
   const profileUrl = pKey === 'lc'

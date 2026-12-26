@@ -15,7 +15,7 @@ function timeAgo(dateStr) {
 
 const TYPE_META = {
   friend_request:  { color: '#6366F1', icon: 'person' },
-  friend_accepted: { color: '#22C55E', icon: 'how_to_reg' },
+  friend_accepted: { color: '#5FA885', icon: 'how_to_reg' },
   system:          { color: '#7C3AED', icon: 'notifications' },
   achievement:     { color: '#F59E0B', icon: 'military_tech' },
   message:         { color: '#06B6D4', icon: 'chat' },
@@ -170,7 +170,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
     
     if (onlineFriends.length > 0) {
       const name = onlineFriends[0].username;
-      items.push(<><span style={{ color: '#22C55E', fontWeight: 700 }}>{name}</span> is online tracking their goals 🟢</>);
+      items.push(<><span style={{ color: '#5FA885', fontWeight: 700 }}>{name}</span> is online tracking their goals 🟢</>);
     }
     
     // Add in the AI actionable tips (parsed for *keyword* colors)
@@ -294,7 +294,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
         }}
       >
         <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0"
-          style={{ background: 'linear-gradient(135deg,#22C55E,#16A34A)' }}>
+          style={{ background: 'linear-gradient(135deg,#5FA885,#16A34A)' }}>
           {getInitials(friendToast.username)}
         </div>
         <div className="flex-1 min-w-0">

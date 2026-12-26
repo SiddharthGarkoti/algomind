@@ -75,7 +75,7 @@ function SolvedDonut({ easy, medium, hard, surfLow, textPri, textSec }) {
 function AnalyticsPage({ theme, toggleTheme }) {
   const isDark  = theme === 'dark';
   const surface = isDark ? '#141416' : '#FFFFFF';
-  const surfLow = isDark ? '#1E1E22' : '#F8FAFC';
+  const surfLow = isDark ? '#1E1E22' : '#EDEDEF';
   const border  = isDark ? 'rgba(70,69,84,0.15)' : 'rgba(0,0,0,0.08)';
   const textPri = isDark ? '#e3e2e5' : '#0F172A';
   const textSec = isDark ? '#908fa0' : '#64748B';
@@ -222,7 +222,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
 
   return (
     <DashboardLayout theme={theme} toggleTheme={toggleTheme}>
-      <div className="space-y-5 max-w-6xl mx-auto pb-12">
+      <div className="space-y-5 w-full pb-12">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
@@ -343,7 +343,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
                 style={{ background: surface, border: `1px solid ${border}` }}>
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-xs font-bold uppercase tracking-wider" style={{ color: textSec }}>Ecosystem Sync</span>
-                  <span className="material-symbols-outlined text-sm" style={{ color: '#22C55E' }}>sync_saved_locally</span>
+                  <span className="material-symbols-outlined text-sm" style={{ color: '#5FA885' }}>sync_saved_locally</span>
                 </div>
                 <div className="flex items-baseline gap-1.5 my-1">
                   <span className="text-2xl font-headline font-extrabold tracking-tight" style={{ color: textPri }}>

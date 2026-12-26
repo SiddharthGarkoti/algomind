@@ -226,7 +226,7 @@ function ProfilePage({ theme, toggleTheme }) {
 
   return (
     <DashboardLayout theme={theme} toggleTheme={toggleTheme}>
-      <div className="space-y-6 max-w-4xl mx-auto pb-12">
+      <div className="space-y-6 w-full pb-12">
 
         {/* ── Profile Header Card ── */}
         <div className="rounded-2xl p-6 sm:p-8 relative overflow-hidden border backdrop-blur-xl"
@@ -455,7 +455,7 @@ function ProfilePage({ theme, toggleTheme }) {
                       style={{ borderColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)' }}>
                       {[
                         { label: 'Solved', val: s.problems_solved ?? 0, color: textPri },
-                        { label: 'Easy',   val: s.easy_solved ?? 0,     color: '#22C55E' },
+                        { label: 'Easy',   val: s.easy_solved ?? 0,     color: '#5FA885' },
                         { label: 'Medium', val: (s.medium_solved !== undefined && s.medium_solved !== null) ? s.medium_solved : Math.max(0, (s.problems_solved ?? 0) - (s.easy_solved ?? 0) - (s.hard_solved ?? 0)), color: '#F59E0B' },
                         { label: 'Hard',   val: s.hard_solved ?? 0,     color: '#EF4444' },
                       ].map(({ label, val, color }) => (

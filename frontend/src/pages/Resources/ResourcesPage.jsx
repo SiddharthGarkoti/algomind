@@ -4,7 +4,7 @@ const RESOURCES = [
   { category: 'Syntax Sheets', items: [
     { title: 'C++ STL Cheatsheet',        desc: 'All containers, iterators, algorithms with examples', icon: 'code', color: '#6366F1' },
     { title: 'Java Collections Guide',     desc: 'HashMap, TreeMap, PriorityQueue & more',             icon: 'coffee', color: '#F59E0B' },
-    { title: 'Python DSA Syntax',          desc: 'List, dict, heapq, deque — quick reference',         icon: 'terminal', color: '#22C55E' },
+    { title: 'Python DSA Syntax',          desc: 'List, dict, heapq, deque — quick reference',         icon: 'terminal', color: '#5FA885' },
   ]},
   { category: 'Algorithm Guides', items: [
     { title: 'Graph Algorithms PDF',       desc: 'BFS, DFS, Dijkstra, Bellman-Ford, Floyd-Warshall',   icon: 'account_tree', color: '#7C3AED' },
@@ -12,7 +12,7 @@ const RESOURCES = [
     { title: 'Binary Search Variants',     desc: 'All search space variations and templates',           icon: 'search', color: '#06B6D4' },
   ]},
   { category: 'Data Structures', items: [
-    { title: 'Tree Structures Deep Dive',  desc: 'BST, AVL, Segment Tree, Fenwick Tree',               icon: 'park', color: '#22C55E' },
+    { title: 'Tree Structures Deep Dive',  desc: 'BST, AVL, Segment Tree, Fenwick Tree',               icon: 'park', color: '#5FA885' },
     { title: 'Hash Tables Internals',      desc: 'Collision resolution, open addressing, load factor', icon: 'grid_4x4', color: '#F59E0B' },
     { title: 'Heap & Priority Queue',      desc: 'Min-heap, max-heap, heapify operations',             icon: 'layers', color: '#EF4444' },
   ]},
@@ -21,14 +21,14 @@ const RESOURCES = [
 function ResourcesPage({ theme, toggleTheme }) {
   const isDark  = theme === 'dark';
   const surface = isDark ? '#141416' : '#FFFFFF';
-  const surfLow = isDark ? '#1E1E22' : '#F8FAFC';
+  const surfLow = isDark ? '#1E1E22' : '#EDEDEF';
   const border  = isDark ? 'rgba(70,69,84,0.15)' : 'rgba(0,0,0,0.08)';
   const textPri = isDark ? '#e3e2e5' : '#0F172A';
   const textSec = isDark ? '#908fa0' : '#64748B';
 
   return (
     <DashboardLayout theme={theme} toggleTheme={toggleTheme}>
-      <div className="space-y-10 max-w-5xl mx-auto">
+      <div className="space-y-10 w-full">
 
         <div>
           <h1 className="text-3xl font-headline font-extrabold tracking-tight" style={{ color: textPri }}>Resources</h1>

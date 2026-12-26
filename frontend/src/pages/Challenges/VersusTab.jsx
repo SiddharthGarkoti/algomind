@@ -1169,7 +1169,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                         className="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-gpu disabled:opacity-60 cursor-pointer flex items-center gap-1 shrink-0"
                         style={{
                           background: isSent ? 'rgba(34, 197, 94, 0.15)' : '#7C3AED',
-                          color: isSent ? '#22C55E' : '#fff',
+                          color: isSent ? '#5FA885' : '#fff',
                           border: isSent ? '1px solid rgba(34, 197, 94, 0.3)' : 'none',
                         }}
                       >

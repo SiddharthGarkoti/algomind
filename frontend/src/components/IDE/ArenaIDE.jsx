@@ -519,7 +519,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                 {question.quiz && (
                   <div className="rounded-2xl p-5 border transition-gpu"
                     style={{
-                      background: isDark ? 'rgba(255, 255, 255, 0.02)' : '#F8FAFC',
+                      background: isDark ? 'rgba(255, 255, 255, 0.02)' : '#EDEDEF',
                       borderColor: border
                     }}>
                     <div className="flex items-center gap-2 mb-1.5">
@@ -548,7 +548,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                           if (isCorrect) {
                             btnBg = 'rgba(34,197,94,0.15)';
                             btnBorder = 'rgba(34,197,94,0.4)';
-                            btnColor = '#22C55E';
+                            btnColor = '#5FA885';
                           } else if (isSelected && !isCorrect) {
                             btnBg = 'rgba(239,68,68,0.15)';
                             btnBorder = 'rgba(239,68,68,0.4)';
@@ -583,7 +583,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                     </div>
 
                     {quizSubmitted && (
-                      <div className="mt-3 text-xs leading-relaxed" style={{ color: selectedQuizOpt === question.quiz.correctIndex ? '#22C55E' : '#EF4444' }}>
+                      <div className="mt-3 text-xs leading-relaxed" style={{ color: selectedQuizOpt === question.quiz.correctIndex ? '#5FA885' : '#EF4444' }}>
                         {selectedQuizOpt === question.quiz.correctIndex
                           ? `✓ Correct! ${question.quiz.explanation}`
                           : `✕ Not quite. Try again or check: ${question.quiz.explanation}`}

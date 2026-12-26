@@ -45,7 +45,7 @@ function PublicProfilePage({ theme, toggleTheme }) {
   const [friendActionMsg, setFriendActionMsg] = useState('');
 
   const surface = isDark ? '#141416' : '#FFFFFF';
-  const surfLow = isDark ? '#1C1D21' : '#F8FAFC';
+  const surfLow = isDark ? '#1C1D21' : '#EDEDEF';
   const border  = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0,0,0,0.08)';
   const textPri = isDark ? '#F4F4F6' : '#0F172A';
   const textSec = isDark ? '#8E8E93' : '#64748B';
@@ -137,7 +137,7 @@ function PublicProfilePage({ theme, toggleTheme }) {
 
   return (
     <DashboardLayout theme={theme} toggleTheme={toggleTheme}>
-      <div className="max-w-2xl mx-auto space-y-6 pb-12">
+      <div className="max-w-5xl mx-auto space-y-6 pb-12">
 
         {/* Back Link */}
         <div className="flex items-center justify-between">
@@ -273,7 +273,7 @@ function PublicProfilePage({ theme, toggleTheme }) {
                   ) : profile.friendship_status === 'friends' ? (
                     <div
                       className="w-full sm:w-auto px-4 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5"
-                      style={{ background: 'rgba(34,197,94,0.12)', color: '#22C55E', border: '1px solid rgba(34,197,94,0.25)' }}
+                      style={{ background: 'rgba(34,197,94,0.12)', color: '#5FA885', border: '1px solid rgba(34,197,94,0.25)' }}
                     >
                       <span className="material-symbols-outlined text-sm">how_to_reg</span>
                       Friends
@@ -394,7 +394,7 @@ function PublicProfilePage({ theme, toggleTheme }) {
                             <p className="text-xs uppercase tracking-wider mt-0.5 font-medium" style={{ color: textSec }}>Solved</p>
                           </div>
                           <div className="text-center p-2 rounded-xl min-w-0" style={{ background: surfLow }}>
-                            <p className="text-xs font-bold truncate" style={{ color: '#22C55E' }}>{easySolved}</p>
+                            <p className="text-xs font-bold truncate" style={{ color: '#5FA885' }}>{easySolved}</p>
                             <p className="text-xs uppercase tracking-wider mt-0.5 font-medium" style={{ color: textSec }}>Easy</p>
                           </div>
                           <div className="text-center p-2 rounded-xl min-w-0" style={{ background: surfLow }}>

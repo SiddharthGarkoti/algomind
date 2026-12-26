@@ -193,7 +193,7 @@ function PlanPage({ isDark, toggleTheme }) {
       style={{
         background: isDark
           ? 'radial-gradient(ellipse at 0% 0%, rgba(99,102,241,0.08) 0%, transparent 40%), #0A0A0B'
-          : 'linear-gradient(180deg, #FAFAFF 0%, #F0EDFF 50%, #EDEDEF 100%)',
+          : 'linear-gradient(180deg, #F5F5F7 0%, #EDEDEF 50%, #EDEDEF 100%)',
       }}
     >
       <PlanNavbar isDark={isDark} toggleTheme={toggleTheme} />

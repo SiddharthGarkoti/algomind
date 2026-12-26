@@ -7,7 +7,7 @@ import { ARENA_QUESTIONS } from '../../data/arenaQuestions.js';
 
 const TOPICS = ['All', 'Arrays', 'Strings', 'Stack', 'Linked List', 'DP', 'Binary Search', 'SQL', 'LLD'];
 const DIFFS  = ['All', 'Easy', 'Medium', 'Hard'];
-const DIFF_COLORS = { Easy: '#22C55E', Medium: '#F59E0B', Hard: '#EF4444' };
+const DIFF_COLORS = { Easy: '#5FA885', Medium: '#F59E0B', Hard: '#EF4444' };
 
 function ArenaPage({ theme, toggleTheme }) {
   const isDark = theme === 'dark';
@@ -57,7 +57,7 @@ function ArenaPage({ theme, toggleTheme }) {
   }, [isAuthenticated]);
 
   const surface  = isDark ? '#14141A' : '#FFFFFF';
-  const surfLow  = isDark ? '#1C1C24' : '#F8FAFC';
+  const surfLow  = isDark ? '#1C1C24' : '#EDEDEF';
   const border   = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0,0,0,0.08)';
   const textPri  = isDark ? '#F8FAFC' : '#0F172A';
   const textSec  = isDark ? '#94A3B8' : '#64748B';
@@ -84,7 +84,7 @@ function ArenaPage({ theme, toggleTheme }) {
 
   return (
     <DashboardLayout theme={theme} toggleTheme={toggleTheme}>
-      <div className="space-y-6 max-w-5xl mx-auto">
+      <div className="space-y-6 w-full">
 
         <div className="flex items-center justify-between">
           <div>
@@ -144,7 +144,7 @@ function ArenaPage({ theme, toggleTheme }) {
                     <h3 className="text-sm font-headline font-bold" style={{ color: textPri }}>{q.title}</h3>
                     {solvedSlugs.has(q.slug) && (
                       <span className="text-xs font-bold px-2 py-0.5 rounded-full"
-                        style={{ background: 'rgba(34,197,94,0.12)', color: '#22C55E' }}>
+                        style={{ background: 'rgba(34,197,94,0.12)', color: '#5FA885' }}>
                         ✓ Solved
                       </span>
                     )}

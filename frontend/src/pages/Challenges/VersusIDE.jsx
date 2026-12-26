@@ -4,9 +4,9 @@ import api from '../../utils/api.js';
 
 export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange }) {
   // Theme colors
-  const bg = isDark ? '#0A0A0C' : '#F8FAFC';
-  const panelBg = isDark ? '#111116' : '#FFFFFF';
-  const headerBg = isDark ? '#14141B' : '#F1F5F9';
+  const bg = isDark ? '#09090B' : '#EDEDEF';
+  const panelBg = isDark ? '#111113' : '#FFFFFF';
+  const headerBg = isDark ? '#141416' : '#F1F5F9';
   const border = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)';
   const textPri = isDark ? '#F8FAFC' : '#0F172A';
   const textSec = isDark ? '#94A3B8' : '#64748B';
@@ -435,7 +435,7 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
               <span className="text-xs font-semibold px-2 py-0.5 rounded-md"
                 style={{
                   background: question.diff === 'Hard' ? 'rgba(239, 68, 68, 0.1)' : question.diff === 'Medium' ? 'rgba(245, 158, 11, 0.1)' : 'rgba(34, 197, 94, 0.1)',
-                  color: question.diff === 'Hard' ? '#EF4444' : question.diff === 'Medium' ? '#F59E0B' : '#22C55E',
+                  color: question.diff === 'Hard' ? '#EF4444' : question.diff === 'Medium' ? '#F59E0B' : '#5FA885',
                   border: `1px solid ${border}`
                 }}>
                 {question.diff || 'Medium'}
@@ -641,7 +641,7 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
                   disabled={running || submitting}
                   onClick={handleSubmit}
                   className="px-4 py-1.5 rounded-xl text-xs font-semibold transition-gpu hover:opacity-90 disabled:opacity-50 cursor-pointer flex items-center gap-1.5 shadow-sm text-white"
-                  style={{ background: 'linear-gradient(135deg, #22C55E, #16A34A)' }}
+                  style={{ background: 'linear-gradient(135deg, #5FA885, #16A34A)' }}
                 >
                   <span className="material-symbols-outlined text-xs">task_alt</span>
                   <span>{submitting ? 'Submitting...' : 'Submit Solution'}</span>
@@ -687,7 +687,7 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
                         <span className="font-semibold text-xs"
-                          style={{ color: runResult.status === 'Passed' ? '#22C55E' : '#EF4444' }}>
+                          style={{ color: runResult.status === 'Passed' ? '#5FA885' : '#EF4444' }}>
                           {runResult.status}
                         </span>
                         <div className="flex items-center gap-3 text-xs" style={{ color: textSec }}>
