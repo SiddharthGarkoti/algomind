@@ -265,21 +265,21 @@
   to   { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 @keyframes cornerGlintPulse {
-  0%, 100% { opacity: 0.22; transform: scale3d(0.92, 0.92, 1); }
-  50%      { opacity: 1;    transform: scale3d(1.06, 1.06, 1); }
+  0%, 100% { opacity: 0.52; transform: scale3d(0.96, 0.96, 1); }
+  50%      { opacity: 1;    transform: scale3d(1.04, 1.04, 1); }
 }
 @keyframes cornerGlowPulse {
-  0%, 100% { opacity: 0.16; transform: scale3d(0.82, 0.82, 1); }
-  50%      { opacity: 0.62; transform: scale3d(1.18, 1.18, 1); }
+  0%, 100% { opacity: 0.34; transform: scale3d(0.92, 0.92, 1); }
+  50%      { opacity: 0.72; transform: scale3d(1.10, 1.10, 1); }
 }
 
 .corner-glint {
-  animation: cornerGlintPulse 3.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  animation: cornerGlintPulse 6.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
   transform-origin: center;
   will-change: transform, opacity;
 }
 .star-glow {
-  animation: cornerGlowPulse 3.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  animation: cornerGlowPulse 6.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
   transform-origin: center;
   will-change: transform, opacity;
 }

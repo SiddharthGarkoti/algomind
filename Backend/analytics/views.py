@@ -449,3 +449,44 @@ class VerifySolvedView(APIView):
             })
 
         return Response({'verified': False, 'detail': 'Submission not found on platform.'})
+
+
+class SolvedSlugsView(APIView):
+    """
+    GET /api/analytics/solved-slugs/
+    Returns ALL known solved slugs for the authenticated user in ONE request
+    (combines local VerifiedProblem DB records + a single cached LeetCode fetch
+    with 10-minute TTL instead of calling LeetCode once per question).
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        from django.core.cache import cache
+        from .models import VerifiedProblem
+
+        refresh = request.query_params.get('refresh') == '1'
+        slugs = set(
+            VerifiedProblem.objects.filter(user=request.user)
+            .values_list('slug', flat=True)
+        )
+
+        # Single cached fetch from LeetCode (if connected)
+        lc_profile = PlatformProfile.objects.filter(
+            user=request.user, platform_name='leetcode'
+        ).first()
+        fetched_remote = False
+        if lc_profile and lc_profile.handle:
+            cache_key = f'lc_accepted_slugs:{lc_profile.handle.lower()}'
+            cached = None if refresh else cache.get(cache_key)
+            if cached is None:
+                from challenges.views import _lc_accepted_slugs
+                cached = list(_lc_accepted_slugs(lc_profile.handle, limit=100))
+                cache.set(cache_key, cached, timeout=600)  # 10-min TTL
+                fetched_remote = True
+            slugs.update(cached)
+
+        return Response({
+            'slugs': sorted(slugs),
+            'count': len(slugs),
+            'fetched_remote': fetched_remote,
+        })

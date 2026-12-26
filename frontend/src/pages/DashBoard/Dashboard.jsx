@@ -531,57 +531,41 @@ function Dashboard({ theme, toggleTheme }) {
                     aria-hidden="true"
                   />
 
-                  {/* Minimal corner glint: one horizontal + one vertical hairline that dims & shines */}
+                  {/* Minimal corner glint: 1 horizontal + 1 vertical thin rectangle fading outward from center (no dot) */}
                   <div
-                    className="corner-glint pointer-events-none absolute top-4 right-5 w-10 h-10 flex items-center justify-center"
+                    className="corner-glint pointer-events-none absolute top-3 right-4 w-16 h-16 flex items-center justify-center"
                     aria-hidden="true"
                   >
-                    {/* Horizontal hairline */}
+                    {/* Horizontal thin rectangle: bright at center, fades outward */}
                     <span
-                      className="absolute h-[1.5px] w-10 rounded-full"
+                      className="absolute h-[1.5px] w-16"
                       style={{
                         background: isDark
-                          ? 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.92) 50%, transparent 100%)'
-                          : 'linear-gradient(90deg, transparent 0%, rgba(9,9,11,0.72) 50%, transparent 100%)',
+                          ? 'linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.28) 28%, rgba(255,255,255,0.95) 50%, rgba(255,255,255,0.28) 72%, rgba(255,255,255,0) 100%)'
+                          : 'linear-gradient(90deg, rgba(9,9,11,0) 0%, rgba(9,9,11,0.22) 28%, rgba(9,9,11,0.78) 50%, rgba(9,9,11,0.22) 72%, rgba(9,9,11,0) 100%)',
                       }}
                     />
-                    {/* Vertical hairline */}
+                    {/* Vertical thin rectangle: bright at center, fades outward */}
                     <span
-                      className="absolute w-[1.5px] h-10 rounded-full"
+                      className="absolute w-[1.5px] h-16"
                       style={{
                         background: isDark
-                          ? 'linear-gradient(180deg, transparent 0%, rgba(255,255,255,0.92) 50%, transparent 100%)'
-                          : 'linear-gradient(180deg, transparent 0%, rgba(9,9,11,0.72) 50%, transparent 100%)',
-                      }}
-                    />
-                    {/* Tiny crisp core point */}
-                    <span
-                      className="absolute w-1.5 h-1.5 rounded-full"
-                      style={{
-                        background: isDark ? '#FFFFFF' : '#18181B',
-                        boxShadow: isDark
-                          ? '0 0 10px 2px rgba(255,255,255,0.65)'
-                          : '0 0 8px 1px rgba(9,9,11,0.35)',
+                          ? 'linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.28) 28%, rgba(255,255,255,0.95) 50%, rgba(255,255,255,0.28) 72%, rgba(255,255,255,0) 100%)'
+                          : 'linear-gradient(180deg, rgba(9,9,11,0) 0%, rgba(9,9,11,0.22) 28%, rgba(9,9,11,0.78) 50%, rgba(9,9,11,0.22) 72%, rgba(9,9,11,0) 100%)',
                       }}
                     />
                   </div>
 
-                  <div className="relative z-[1] flex flex-col sm:flex-row sm:items-end justify-between gap-4 pr-8">
+                  <div className="relative z-[1] flex flex-col sm:flex-row sm:items-end justify-between gap-4 pr-10">
                     <div className="min-w-0">
-                      <span
-                        className="text-xs font-medium uppercase tracking-[0.12em]"
-                        style={{ color: isDark ? '#A1A1AA' : '#52525B' }}
-                      >
-                        Priority Area
-                      </span>
                       {loading ? (
-                        <div className="mt-2 space-y-2">
+                        <div className="mt-1 space-y-2">
                           <div className="h-5 w-48 rounded shimmer" />
                           <div className="h-3.5 w-72 rounded shimmer" />
                         </div>
                       ) : (
                         <>
-                          <h2 className="font-semibold tracking-tight mt-1.5" style={{ color: textPri }}>
+                          <h2 className="font-semibold tracking-tight" style={{ color: textPri }}>
                             {hasWeak
                               ? topWeak.topic_name
                               : platforms.length === 0
@@ -844,8 +828,8 @@ function Dashboard({ theme, toggleTheme }) {
                           </span>
                           <div className="flex flex-wrap items-center gap-2.5 mt-1">
                             <h3
-                              className={`font-semibold truncate${dailyDone ? ' line-through' : ''}`}
-                              style={{ color: dailyDone ? textSec : textPri }}
+                              className="font-semibold truncate"
+                              style={{ color: textPri }}
                             >
                               {dailyQuestion.title}
                             </h3>

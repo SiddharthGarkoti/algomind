@@ -11,7 +11,7 @@ const DIFF_COLORS = { Easy: '#5FA885', Medium: '#F59E0B', Hard: '#EF4444' };
 
 function ArenaPage({ theme, toggleTheme }) {
   const isDark = theme === 'dark';
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const [topicFilter, setTopicFilter] = useState('All');
   const [diffFilter,  setDiffFilter]  = useState('All');
   const [search,      setSearch]      = useState('');
@@ -26,7 +26,16 @@ function ArenaPage({ theme, toggleTheme }) {
   const [showIDE,     setShowIDE]     = useState(() => {
     return sessionStorage.getItem('algomind_arena_show_ide') === 'true';
   });
-  const [solvedSlugs, setSolvedSlugs] = useState(new Set());
+  const cacheKey = `algomind_arena_solved_${user?.id || 'guest'}`;
+  const [solvedSlugs, setSolvedSlugs] = useState(() => {
+    try {
+      const cached = JSON.parse(localStorage.getItem(`algomind_arena_solved_${user?.id || 'guest'}`) || 'null');
+      const localDone = JSON.parse(localStorage.getItem('algomind_completed_questions') || '[]');
+      return new Set([...(cached?.slugs || []), ...localDone]);
+    } catch {
+      return new Set();
+    }
+  });
 
   const handleSetShowIDE = (val) => {
     setShowIDE(val);
@@ -38,23 +47,38 @@ function ArenaPage({ theme, toggleTheme }) {
     if (q?.id) sessionStorage.setItem('algomind_arena_selected_id', String(q.id));
   };
 
-  // Fetch verified solved statuses
+  // Load solved slugs from local cache first; hit backend ONCE per 10-min TTL instead of 12 parallel calls
   useEffect(() => {
+    const localDone = (() => {
+      try { return JSON.parse(localStorage.getItem('algomind_completed_questions') || '[]'); } catch { return []; }
+    })();
+
+    let cached = null;
+    try { cached = JSON.parse(localStorage.getItem(cacheKey) || 'null'); } catch {}
+
+    if (cached?.slugs) {
+      setSolvedSlugs(new Set([...cached.slugs, ...localDone]));
+    } else if (localDone.length > 0) {
+      setSolvedSlugs(new Set(localDone));
+    }
+
     if (!isAuthenticated) return;
-    Promise.all(
-      ARENA_QUESTIONS.map(q =>
-        api.post('/analytics/verify-solved/', {
-          platform: 'leetcode',
-          slug: q.slug,
-          difficulty: q.difficulty?.toLowerCase?.() || 'easy',
-        })
-          .then(r => r.verified ? q.slug : null)
-          .catch(() => null)
-      )
-    ).then(results => {
-      setSolvedSlugs(new Set(results.filter(Boolean)));
-    });
-  }, [isAuthenticated]);
+
+    const TTL_MS = 10 * 60 * 1000; // 10 minutes
+    const isFresh = cached?.ts && (Date.now() - cached.ts < TTL_MS);
+    if (isFresh) return;
+
+    api.get('/analytics/solved-slugs/')
+      .then(res => {
+        const fetched = Array.isArray(res?.slugs) ? res.slugs : [];
+        const merged = [...new Set([...fetched, ...localDone])];
+        setSolvedSlugs(new Set(merged));
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify({ slugs: merged, ts: Date.now() }));
+        } catch {}
+      })
+      .catch(() => {});
+  }, [isAuthenticated, cacheKey]);
 
   const surface  = isDark ? '#111113' : '#F5F5F7';
   const surfLow  = isDark ? '#18181B' : '#EAEAEF';

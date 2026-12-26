@@ -29,6 +29,12 @@ function SignInModal({ isOpen, onClose, onSuccess }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [password2,setPassword2]= useState('');
+  const [age,      setAge]      = useState('');
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [parentConsent, setParentConsent] = useState(false);
+
+  const parsedAge = age === '' ? null : Number(age);
+  const isMinor = parsedAge !== null && !Number.isNaN(parsedAge) && parsedAge > 0 && parsedAge < 18;
 
   // Register OTP sub-flow
   const [otpStep,  setOtpStep]  = useState('form');  // 'form' -> 'otp'
@@ -59,6 +65,7 @@ function SignInModal({ isOpen, onClose, onSuccess }) {
       setShowEmailForm(false);
       setEmailMode('login');
       setEmail(''); setUsername(''); setPassword(''); setPassword2('');
+      setAge(''); setAcceptedTerms(false); setParentConsent(false);
       setOtpStep('form'); setOtp(''); setOtpSent(false); setOtpTimer(0);
       setForgotStep('form'); setForgotOtp(''); setForgotNewPass(''); setForgotNewPass2(''); setForgotTimer(0);
       setError(''); setInfo('');
@@ -125,6 +132,18 @@ function SignInModal({ isOpen, onClose, onSuccess }) {
     if (!username.trim()) { setError('Please enter a username first.'); return; }
     if (!password || password.length < 8) { setError('Password must be at least 8 characters.'); return; }
     if (password !== password2) { setError('Passwords do not match.'); return; }
+    if (parsedAge === null || Number.isNaN(parsedAge) || parsedAge < 5 || parsedAge > 120) {
+      setError('Please enter a valid age.');
+      return;
+    }
+    if (!acceptedTerms) {
+      setError('Please accept the Privacy Policy and Terms to continue.');
+      return;
+    }
+    if (isMinor && !parentConsent) {
+      setError('Parent or guardian consent is required for users under 18.');
+      return;
+    }
 
     setBusy(true);
     try {
@@ -263,6 +282,18 @@ function SignInModal({ isOpen, onClose, onSuccess }) {
         loggedUser = await login(email, password);
       } else {
         loggedUser = await register(username, email, password, password2, otp);
+        try {
+          localStorage.setItem(
+            `algomind_consent_${loggedUser?.id || email.trim().toLowerCase()}`,
+            JSON.stringify({
+              age: parsedAge,
+              acceptedTerms: true,
+              isMinor,
+              parentConsent: isMinor ? parentConsent : false,
+              acceptedAt: new Date().toISOString(),
+            })
+          );
+        } catch {}
       }
       onClose();
       if (onSuccess) { onSuccess(loggedUser); } else { navigate('/dashboard'); }
@@ -705,15 +736,69 @@ function SignInModal({ isOpen, onClose, onSuccess }) {
 
                       {/* Confirm Password — register only */}
                       {emailMode === 'register' && (
-                        <input
-                          type="password"
-                          placeholder="Confirm password"
-                          required
-                          value={password2}
-                          onChange={e => setPassword2(e.target.value)}
-                          autoComplete="new-password"
-                          className={inputCls}
-                        />
+                        <>
+                          <input
+                            type="password"
+                            placeholder="Confirm password"
+                            required
+                            value={password2}
+                            onChange={e => setPassword2(e.target.value)}
+                            autoComplete="new-password"
+                            className={inputCls}
+                          />
+
+                          {/* Age */}
+                          <input
+                            type="number"
+                            min={5}
+                            max={120}
+                            placeholder="Age"
+                            required
+                            value={age}
+                            onChange={e => {
+                              setAge(e.target.value);
+                              if (Number(e.target.value) >= 18) setParentConsent(false);
+                            }}
+                            className={inputCls}
+                          />
+
+                          {/* Privacy & Terms Consent */}
+                          <label className="flex items-start gap-2.5 text-xs text-gray-600 dark:text-gray-400 cursor-pointer select-none leading-relaxed">
+                            <input
+                              type="checkbox"
+                              checked={acceptedTerms}
+                              onChange={e => setAcceptedTerms(e.target.checked)}
+                              className="mt-0.5 h-4 w-4 rounded border-gray-300 dark:border-white/20 accent-indigo-600 shrink-0 cursor-pointer"
+                            />
+                            <span>
+                              I accept the{' '}
+                              <a
+                                href="/privacy"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="underline text-gray-900 dark:text-white hover:opacity-80"
+                              >
+                                Privacy Policy &amp; Terms
+                              </a>
+                              .
+                            </span>
+                          </label>
+
+                          {/* Under-18 Parental Consent */}
+                          {isMinor && (
+                            <label className="flex items-start gap-2.5 p-2.5 rounded-xl bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10 text-xs text-gray-700 dark:text-gray-300 cursor-pointer select-none leading-relaxed">
+                              <input
+                                type="checkbox"
+                                checked={parentConsent}
+                                onChange={e => setParentConsent(e.target.checked)}
+                                className="mt-0.5 h-4 w-4 rounded border-gray-300 dark:border-white/20 accent-indigo-600 shrink-0 cursor-pointer"
+                              />
+                              <span>
+                                I confirm that I am under 18 and have my parent or guardian&apos;s consent to create an account and use AlgoMind.
+                              </span>
+                            </label>
+                          )}
+                        </>
                       )}
 
                       {/* Feedback */}

@@ -8,6 +8,7 @@ from .views import (
     RecentSubmissionsView,
     PreviewStatsView,
     VerifySolvedView,
+    SolvedSlugsView,
     SyncPlatformsView,
 )
 
@@ -21,4 +22,5 @@ urlpatterns = [
     path('validate/<str:platform>/<str:handle>/', ValidateHandleView.as_view(), name='validate_handle'),
     path('preview/<str:platform>/<str:handle>/', PreviewStatsView.as_view(),  name='preview_stats'),
     path('verify-solved/',                  VerifySolvedView.as_view(),       name='verify_solved'),
+    path('solved-slugs/',                   SolvedSlugsView.as_view(),        name='solved_slugs'),
 ]

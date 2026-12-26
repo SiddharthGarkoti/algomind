@@ -267,6 +267,12 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
         }
         localStorage.setItem('algomind_completed_questions', JSON.stringify(completed));
         localStorage.setItem('algomind_just_completed', JSON.stringify(justDone));
+        // Also append to the per-user Arena solved cache so ArenaPage never needs to re-fetch
+        const arenaCacheKey = `algomind_arena_solved_${user?.id || 'guest'}`;
+        const existingCache = JSON.parse(localStorage.getItem(arenaCacheKey) || '{"slugs":[],"ts":0}');
+        const nextSlugs = Array.isArray(existingCache?.slugs) ? existingCache.slugs : [];
+        if (keySlug && !nextSlugs.includes(keySlug)) nextSlugs.push(keySlug);
+        localStorage.setItem(arenaCacheKey, JSON.stringify({ slugs: nextSlugs, ts: existingCache?.ts || Date.now() }));
       } catch {}
 
       // Award Elo rating in backend
