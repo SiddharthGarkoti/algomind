@@ -476,12 +476,17 @@ class SolvedSlugsView(APIView):
         ).first()
         fetched_remote = False
         if lc_profile and lc_profile.handle:
-            cache_key = f'lc_accepted_slugs:{lc_profile.handle.lower()}'
-            cached = None if refresh else cache.get(cache_key)
-            if cached is None:
+            handle_key = lc_profile.handle.lower()
+            cache_key = f'lc_accepted_slugs:{handle_key}'
+            cooldown_key = f'lc_refresh_cd:{handle_key}'
+            cached = cache.get(cache_key)
+            # Allow forced refresh only once every 30s per handle to protect LeetCode rate limits
+            can_refresh = refresh and not cache.get(cooldown_key)
+            if cached is None or can_refresh:
                 from challenges.views import _lc_accepted_slugs
                 cached = list(_lc_accepted_slugs(lc_profile.handle, limit=100))
-                cache.set(cache_key, cached, timeout=600)  # 10-min TTL
+                cache.set(cache_key, cached, timeout=600)   # 10-min TTL
+                cache.set(cooldown_key, 1, timeout=30)      # 30s anti-spam cooldown
                 fetched_remote = True
             slugs.update(cached)
 

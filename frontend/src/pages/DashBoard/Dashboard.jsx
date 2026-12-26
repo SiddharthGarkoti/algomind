@@ -233,7 +233,13 @@ function Dashboard({ theme, toggleTheme }) {
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [planQuestions, setPlanQuestions] = useState([]);
+  const [verifyingCheck, setVerifyingCheck] = useState(false);
+  const [flippingKeys, setFlippingKeys] = useState(() => new Set());
+  const [slidingDownKeys, setSlidingDownKeys] = useState(() => new Set());
+  const [shiftingUpActive, setShiftingUpActive] = useState(false);
+  const [heldTopOrderIds, setHeldTopOrderIds] = useState(null);
   const planModRef = useRef(null);
+  const lastAutoCheckRef = useRef(0);
   const userId = user?.id ?? 'guest';
   const [completedKeys, setCompletedKeys] = useState(() => {
     try {
@@ -278,7 +284,14 @@ function Dashboard({ theme, toggleTheme }) {
 
     syncCompletedState();
     const onVisibility = () => {
-      if (document.visibilityState === 'visible') syncCompletedState();
+      if (document.visibilityState === 'visible') {
+        syncCompletedState();
+        checkSolvedOnReturn(true);
+      }
+    };
+    const onFocus = () => {
+      syncCompletedState();
+      checkSolvedOnReturn(true);
     };
     const onPlanUpdated = () => {
       if (planModRef.current) {
@@ -293,12 +306,12 @@ function Dashboard({ theme, toggleTheme }) {
         onPlanUpdated();
       }
     };
-    window.addEventListener('focus', syncCompletedState);
+    window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('algomind:plan-updated', onPlanUpdated);
     window.addEventListener('storage', onStorage);
     return () => {
-      window.removeEventListener('focus', syncCompletedState);
+      window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('algomind:plan-updated', onPlanUpdated);
       window.removeEventListener('storage', onStorage);
@@ -434,41 +447,103 @@ function Dashboard({ theme, toggleTheme }) {
     return justCompletedKeys.has(k) || (match ? justCompletedKeys.has(normalizeKey(match.slug)) : false);
   };
 
-  const toggleQuestionComplete = (itemOrTitle) => {
-    const isPlanObj = typeof itemOrTitle === 'object' && itemOrTitle !== null && itemOrTitle.id;
-    const title = typeof itemOrTitle === 'object' ? itemOrTitle?.title : itemOrTitle;
-    const k = normalizeKey(title);
-    if (!k) return;
+  const urlToSlug = (url) => {
+    const m = String(url || '').match(/leetcode\.com\/problems\/([^/?#]+)/i);
+    if (m) return m[1].toLowerCase();
+    const cf = String(url || '').match(/codeforces\.com\/problemset\/problem\/(\d+)\/([A-Za-z0-9]+)/i);
+    if (cf) return `${cf[1]}-${cf[2]}`.toLowerCase();
+    return '';
+  };
 
-    // Persist directly in PlanViewPage's storage key when toggling a real plan question
-    let markingDone = !isQuestionDone(itemOrTitle);
-    if (isPlanObj && planModRef.current) {
-      markingDone = planModRef.current.toggleDashboardPlanDone(userId, itemOrTitle.id, weakAreas);
-      setPlanQuestions(planModRef.current.getDashboardPlanQuestions(userId, weakAreas, 3));
+  /* 2-phase animation: (1) flip number/circle -> green tick, (2) slide completed row down & renumber remaining */
+  const triggerVerifiedSequence = (newlyDonePlanIds, newlyDoneKeys, currentRows) => {
+    if (newlyDonePlanIds.length > 0 && currentRows.length > 0) {
+      setHeldTopOrderIds(currentRows.map((r) => r.id));
     }
+    setFlippingKeys((prev) => new Set([...prev, ...newlyDoneKeys]));
+    setJustCompletedKeys((prev) => new Set([...prev, ...newlyDoneKeys]));
 
-    setCompletedKeys((prev) => {
-      const next = new Set(prev);
-      if (markingDone) {
-        next.add(k);
-        if (isPlanObj && itemOrTitle.slug) next.add(normalizeKey(itemOrTitle.slug));
-        setJustCompletedKeys((jc) => new Set([...jc, k]));
-        setTimeout(() => {
-          setJustCompletedKeys((jc) => {
-            const copy = new Set(jc);
-            copy.delete(k);
-            return copy;
-          });
-        }, 900);
-      } else {
-        next.delete(k);
-        if (isPlanObj && itemOrTitle.slug) next.delete(normalizeKey(itemOrTitle.slug));
+    setTimeout(() => {
+      if (newlyDonePlanIds.length > 0) {
+        setHeldTopOrderIds(null);
+        setSlidingDownKeys(new Set(newlyDoneKeys));
+        setShiftingUpActive(true);
       }
-      try {
-        localStorage.setItem('algomind_completed_questions', JSON.stringify([...next]));
-      } catch { }
-      return next;
-    });
+      setTimeout(() => {
+        setFlippingKeys(new Set());
+        setSlidingDownKeys(new Set());
+        setShiftingUpActive(false);
+        setJustCompletedKeys(new Set());
+      }, 650);
+    }, 480);
+  };
+
+  /* Auto-check backend ONCE on return from solving (no manual ticking allowed on Dashboard) */
+  const checkSolvedOnReturn = async (forceRefresh = false) => {
+    if (!user?.id) return;
+    let pending = null;
+    try { pending = JSON.parse(localStorage.getItem('algomind_pending_solve') || 'null'); } catch { }
+    if (!pending) return;
+
+    const nowMs = Date.now();
+    if (nowMs - lastAutoCheckRef.current < 30_000) return;
+    lastAutoCheckRef.current = nowMs;
+
+    setVerifyingCheck(true);
+    try {
+      const qs = forceRefresh ? '?refresh=1' : '';
+      const res = await api.get(`/analytics/solved-slugs/${qs}`);
+      const remoteSlugs = new Set((res?.slugs || []).map((s) => String(s).toLowerCase()));
+      if (remoteSlugs.size === 0) return;
+
+      const currentRows = planModRef.current
+        ? planModRef.current.getDashboardPlanQuestions(userId, weakAreas, 3)
+        : planQuestions;
+
+      const newlyDonePlanIds = [];
+      const newlyDoneKeys = [];
+
+      for (const row of currentRows) {
+        const s = normalizeKey(row.slug || urlToSlug(row.href));
+        if (s && remoteSlugs.has(s) && !isQuestionDone(row)) {
+          newlyDonePlanIds.push(row.id);
+          newlyDoneKeys.push(normalizeKey(row.title), s);
+        }
+      }
+
+      if (dailyQuestion) {
+        const ds = normalizeKey(urlToSlug(dailyQuestion.url));
+        if (ds && remoteSlugs.has(ds) && !isQuestionDone(dailyQuestion.title)) {
+          newlyDoneKeys.push(normalizeKey(dailyQuestion.title), ds);
+        }
+      }
+
+      if (newlyDoneKeys.length > 0) {
+        if (newlyDonePlanIds.length > 0 && planModRef.current?.markDashboardPlanVerified) {
+          planModRef.current.markDashboardPlanVerified(userId, newlyDonePlanIds, weakAreas);
+          setPlanQuestions(planModRef.current.getDashboardPlanQuestions(userId, weakAreas, 3));
+        }
+
+        setCompletedKeys((prev) => {
+          const next = new Set([...prev, ...newlyDoneKeys]);
+          try {
+            localStorage.setItem('algomind_completed_questions', JSON.stringify([...next]));
+          } catch { }
+          return next;
+        });
+
+        triggerVerifiedSequence(newlyDonePlanIds, newlyDoneKeys, currentRows);
+
+        const pendingSlug = normalizeKey(urlToSlug(pending.url) || pending.slug);
+        if ((pendingSlug && remoteSlugs.has(pendingSlug)) || newlyDoneKeys.includes(normalizeKey(pending.title))) {
+          try { localStorage.removeItem('algomind_pending_solve'); } catch { }
+        }
+      }
+    } catch {
+      // Keep cached state on transient failure
+    } finally {
+      setVerifyingCheck(false);
+    }
   };
 
   /* Redirect to LeetCode/Codeforces in a new tab; optionally move Dashboard -> Plan */
@@ -476,9 +551,15 @@ function Dashboard({ theme, toggleTheme }) {
     try {
       localStorage.setItem(
         'algomind_pending_solve',
-        JSON.stringify({ title: normalizeKey(title), url, ts: Date.now() })
+        JSON.stringify({
+          title: normalizeKey(title),
+          slug: urlToSlug(url),
+          url,
+          ts: Date.now(),
+        })
       );
     } catch { }
+    lastAutoCheckRef.current = 0;
     window.open(url, '_blank', 'noopener,noreferrer');
     if (navigateToPlan) navigate('/plan-view');
   };
@@ -550,11 +631,13 @@ function Dashboard({ theme, toggleTheme }) {
   /* Use REAL questions from PlanViewPage (persistent across days, never random weak-area placeholders) */
   const rawPlanTasks = planQuestions.length > 0 ? planQuestions : [];
   const planTitles = new Set(rawPlanTasks.map((t) => t.title.toLowerCase()));
-  // Visually move completed items down to the bottom of the table
-  const planTasks = [
-    ...rawPlanTasks.filter((t) => !isQuestionDone(t)),
-    ...rawPlanTasks.filter((t) => isQuestionDone(t)),
-  ];
+  // Hold original order during the flip phase before sliding completed rows down
+  const planTasks = heldTopOrderIds
+    ? heldTopOrderIds.map((id) => rawPlanTasks.find((t) => t.id === id)).filter(Boolean)
+    : [
+      ...rawPlanTasks.filter((t) => !isQuestionDone(t)),
+      ...rawPlanTasks.filter((t) => isQuestionDone(t)),
+    ];
   const dailyPool = Object.entries(TOPIC_PROBLEMS).flatMap(([slug, items]) =>
     items.map((item) => ({
       ...item,
@@ -767,6 +850,7 @@ function Dashboard({ theme, toggleTheme }) {
                       <h3 className="font-semibold" style={{ color: textPri }}>Current Plan</h3>
                       <p className="text-xs mt-0.5" style={{ color: textSec }}>
                         {planTasks[0]?.category ? `Active topic: ${planTasks[0].category}` : 'Next 3 problems from your practice plan'}
+                        {verifyingCheck ? ' · Checking status...' : ''}
                       </p>
                     </div>
                     <button
@@ -808,14 +892,19 @@ function Dashboard({ theme, toggleTheme }) {
                               task.difficulty.charAt(0).toUpperCase() + task.difficulty.slice(1);
                             const done = isQuestionDone(task);
                             const justDone = isQuestionJustDone(task.title);
-                            const arenaMatch = findArenaMatch(task.title);
+                            const isSlidingDown = slidingDownKeys.has(normalizeKey(task.title)) || slidingDownKeys.has(normalizeKey(task.slug));
+                            const shouldShiftUp = shiftingUpActive && !done;
+                            const isFlipping = flippingKeys.has(normalizeKey(task.title)) || flippingKeys.has(normalizeKey(task.slug));
+                            const unsolvedNumber = done
+                              ? idx + 1
+                              : planTasks.slice(0, idx + 1).filter((r) => !isQuestionDone(r)).length;
                             return (
                               <tr
                                 key={task.id || task.title}
-                                className={`dash-row-anim${justDone ? ' question-slide-down' : ''}`}
+                                className={`dash-row-anim${isSlidingDown ? ' plan-row-slide-bottom' : ''}${shouldShiftUp ? ' plan-row-shift-up' : ''}`}
                                 style={{
                                   borderBottom: idx < planTasks.length - 1 ? `1px solid ${border}` : 'none',
-                                  opacity: done ? 0.68 : 1,
+                                  opacity: done && !isFlipping ? 0.72 : 1,
                                 }}
                                 onMouseEnter={(e) => {
                                   e.currentTarget.style.background = isDark
@@ -827,46 +916,44 @@ function Dashboard({ theme, toggleTheme }) {
                                 }}
                               >
                                 <td className="py-3.5 pl-5 pr-3 w-12">
-                                  <button
-                                    type="button"
-                                    onClick={() => toggleQuestionComplete(task)}
-                                    title={done ? 'Completed — click to undo' : 'Mark as completed'}
-                                    aria-label={done ? `Mark ${task.title} incomplete` : `Mark ${task.title} completed`}
-                                    className="w-6 h-6 rounded-full flex items-center justify-center cursor-pointer"
-                                    style={
-                                      done
-                                        ? {
-                                          background: isDark ? 'rgba(95, 168, 133, 0.16)' : 'rgba(47, 133, 90, 0.12)',
-                                          border: `1px solid ${isDark ? '#5FA885' : '#2F855A'}`,
-                                        }
-                                        : {
+                                  {/* Non-clickable 3D flip indicator: number -> green tick */}
+                                  <div
+                                    className={`flip-badge${done ? ' is-done' : ''}`}
+                                    aria-label={done ? 'Verified solved' : `Problem ${unsolvedNumber}`}
+                                  >
+                                    <div className="flip-badge-inner">
+                                      <div
+                                        className="flip-face"
+                                        style={{
                                           background: 'transparent',
                                           border: `1px solid ${border}`,
                                           color: textSec,
-                                        }
-                                    }
-                                  >
-                                    {done ? (
-                                      <svg
-                                        className="w-3.5 h-3.5 tick-badge-pop"
-                                        viewBox="0 0 20 20"
-                                        fill="none"
+                                        }}
                                       >
-                                        <path
-                                          className={justDone ? 'tick-path-draw' : ''}
-                                          d="M4.5 10.5L8.2 14.2L15.5 6.8"
-                                          stroke={isDark ? '#6BBF97' : '#2F855A'}
-                                          strokeWidth="2.2"
-                                          strokeLinecap="round"
-                                          strokeLinejoin="round"
-                                        />
-                                      </svg>
-                                    ) : (
-                                      <span className="text-[10px] font-mono leading-none">
-                                        {String(idx + 1).padStart(2, '0')}
-                                      </span>
-                                    )}
-                                  </button>
+                                        <span className="text-[10px] font-mono leading-none">
+                                          {String(unsolvedNumber).padStart(2, '0')}
+                                        </span>
+                                      </div>
+                                      <div
+                                        className="flip-face flip-face-back"
+                                        style={{
+                                          background: isDark ? 'rgba(95, 168, 133, 0.16)' : 'rgba(47, 133, 90, 0.12)',
+                                          border: `1px solid ${isDark ? '#5FA885' : '#2F855A'}`,
+                                        }}
+                                      >
+                                        <svg className="w-3.5 h-3.5" viewBox="0 0 20 20" fill="none">
+                                          <path
+                                            className={justDone || isFlipping ? 'tick-path-draw' : ''}
+                                            d="M4.5 10.5L8.2 14.2L15.5 6.8"
+                                            stroke={isDark ? '#6BBF97' : '#2F855A'}
+                                            strokeWidth="2.2"
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                          />
+                                        </svg>
+                                      </div>
+                                    </div>
+                                  </div>
                                 </td>
                                 <td
                                   className={`py-3.5 px-3 text-sm font-medium max-w-[230px] truncate${done ? ' line-through' : ''}`}
@@ -945,37 +1032,39 @@ function Dashboard({ theme, toggleTheme }) {
                       style={{ background: cardBg, border: `1px solid ${border}` }}
                     >
                       <div className="flex items-start gap-3 min-w-0">
-                        <button
-                          type="button"
-                          onClick={() => toggleQuestionComplete(dailyQuestion.title)}
-                          title={dailyDone ? 'Completed — click to undo' : 'Mark as completed'}
-                          aria-label={dailyDone ? `Mark ${dailyQuestion.title} incomplete` : `Mark ${dailyQuestion.title} completed`}
-                          className="mt-0.5 w-6 h-6 rounded-full shrink-0 flex items-center justify-center cursor-pointer"
-                          style={
-                            dailyDone
-                              ? {
-                                background: isDark ? 'rgba(95, 168, 133, 0.16)' : 'rgba(47, 133, 90, 0.12)',
-                                border: `1px solid ${isDark ? '#5FA885' : '#2F855A'}`,
-                              }
-                              : {
+                        {/* Non-clickable 3D flip indicator: circle -> green tick */}
+                        <div
+                          className={`mt-0.5 flip-badge${dailyDone ? ' is-done' : ''}`}
+                          aria-label={dailyDone ? 'Daily question verified solved' : 'Daily question pending'}
+                        >
+                          <div className="flip-badge-inner">
+                            <div
+                              className="flip-face"
+                              style={{
                                 background: 'transparent',
                                 border: `1px solid ${border}`,
-                              }
-                          }
-                        >
-                          {dailyDone && (
-                            <svg className="w-3.5 h-3.5 tick-badge-pop" viewBox="0 0 20 20" fill="none">
-                              <path
-                                className={dailyJustDone ? 'tick-path-draw' : ''}
-                                d="M4.5 10.5L8.2 14.2L15.5 6.8"
-                                stroke={isDark ? '#6BBF97' : '#2F855A'}
-                                strokeWidth="2.2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                              />
-                            </svg>
-                          )}
-                        </button>
+                              }}
+                            />
+                            <div
+                              className="flip-face flip-face-back"
+                              style={{
+                                background: isDark ? 'rgba(95, 168, 133, 0.16)' : 'rgba(47, 133, 90, 0.12)',
+                                border: `1px solid ${isDark ? '#5FA885' : '#2F855A'}`,
+                              }}
+                            >
+                              <svg className="w-3.5 h-3.5" viewBox="0 0 20 20" fill="none">
+                                <path
+                                  className={dailyJustDone ? 'tick-path-draw' : ''}
+                                  d="M4.5 10.5L8.2 14.2L15.5 6.8"
+                                  stroke={isDark ? '#6BBF97' : '#2F855A'}
+                                  strokeWidth="2.2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
+                              </svg>
+                            </div>
+                          </div>
+                        </div>
                         <div className="min-w-0">
                           <span
                             className="text-xs font-medium uppercase tracking-[0.1em]"

@@ -1031,6 +1031,36 @@ export function toggleDashboardPlanDone(userId, problemId, weakAreas = []) {
   return markingDone;
 }
 
+/* ── Persist auto-verified problem IDs from backend check (updates both verified & done) ── */
+export function markDashboardPlanVerified(userId, problemIds = [], weakAreas = []) {
+  if (!Array.isArray(problemIds) || problemIds.length === 0) return false;
+  const saved = loadProgress(userId) ?? {
+    queue: weakAreas.length > 0 ? buildQueue(weakAreas) : DEFAULT_QUEUE,
+    currentIdx: 0,
+    completed: [],
+    done: [],
+    verified: [],
+  };
+  const doneSet = new Set(saved.done ?? []);
+  const verifiedSet = new Set(saved.verified ?? []);
+  let changed = false;
+
+  for (const id of problemIds) {
+    if (!id) continue;
+    if (!doneSet.has(id)) { doneSet.add(id); changed = true; }
+    if (!verifiedSet.has(id)) { verifiedSet.add(id); changed = true; }
+  }
+
+  if (changed) {
+    saveProgress(userId, {
+      ...saved,
+      done: [...doneSet],
+      verified: [...verifiedSet],
+    });
+  }
+  return changed;
+}
+
 /* ── Extend queue when running low (add advanced versions) ── */
 function extendQueue(queue, completedSet) {
   const extra = [];

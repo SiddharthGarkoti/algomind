@@ -324,7 +324,59 @@
 .tick-path-draw {
   stroke-dasharray: 22;
   stroke-dashoffset: 0;
-  animation: tickDraw 340ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+  animation: tickDraw 340ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
+}
+
+/* 60fps 3D flip: empty circle / row number -> green checkmark tick */
+.flip-badge {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  perspective: 220px;
+  flex-shrink: 0;
+}
+.flip-badge-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 440ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  will-change: transform;
+}
+.flip-badge.is-done .flip-badge-inner {
+  transform: rotateY(180deg);
+}
+.flip-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.flip-face-back {
+  transform: rotateY(180deg);
+}
+
+/* 2-phase row reorder animation when a plan question is verified */
+@keyframes planSlideDown {
+  0%   { opacity: 0.92; transform: translate3d(0, -48px, 0); }
+  70%  { opacity: 1;    transform: translate3d(0, 5px, 0); }
+  100% { opacity: 0.72; transform: translate3d(0, 0, 0); }
+}
+@keyframes planShiftUp {
+  0%   { transform: translate3d(0, 42px, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+.plan-row-slide-bottom {
+  animation: planSlideDown 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+.plan-row-shift-up {
+  animation: planShiftUp 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
 }
 
 /* Tactile 60fps shrink-on-press + spring bounce-back (uses `scale` so it never overrides `transform`) */
