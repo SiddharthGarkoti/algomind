@@ -368,6 +368,21 @@
   isolation: isolate;
   animation: scaleIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+/* Social pill avatar spread animation (GPU-composited transform) */
+.social-pill .social-avatar {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.social-pill:hover .social-avatar[data-idx="0"] { transform: translate3d(-4px, 0, 0); }
+.social-pill:hover .social-avatar[data-idx="1"] { transform: translate3d(4px, 0, 0); }
+.social-pill:hover .social-avatar[data-idx="2"] { transform: translate3d(12px, 0, 0); }
+.social-pill .social-label {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.social-pill:hover .social-label {
+  transform: translate3d(4px, 0, 0);
+}
 .icon-container {
   width: 52px;
   height: 40px;

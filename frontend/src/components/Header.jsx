@@ -336,42 +336,52 @@ function Header({ theme, toggleTheme, onOpenChat }) {
         </button>
       </div>
     )}
-    <header className="w-full px-6 pt-6 pb-2 flex justify-end items-center shrink-0">
+    <header className="w-full px-6 pt-6 pb-6 flex justify-end items-center shrink-0">
       <div className="flex items-center gap-3">
 
         <button
-          className="p-2.5 rounded-xl flex items-center gap-3 cursor-pointer transition-gpu hover:scale-[1.02]"
+          type="button"
+          className="social-pill px-3.5 h-11 rounded-xl flex items-center gap-3 cursor-pointer transition-gpu"
           style={{ background: surface, border: `1px solid ${border}` }}
           onClick={() => navigate('/friends')}
         >
-          <div className="flex -space-x-2">
+          <div className="flex items-center -space-x-2">
             {onlineFriends.length > 0
               ? onlineFriends.slice(0, 3).map((f, i) => (
-                <div key={f.id ?? i} className="relative">
+                <div key={f.id ?? i} data-idx={i} className="social-avatar relative">
                   {f.avatar
                     ? <img src={f.avatar} className="w-6 h-6 rounded-full object-cover border-2"
-                        style={{ borderColor: isDark ? '#121315' : '#fff' }} alt="" />
-                    : <div className="w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs font-bold text-white"
-                        style={{ borderColor: isDark ? '#121315' : '#fff', background: ['#2f3aa3','#62259b','#22C55E'][i % 3] }}>
+                        style={{ borderColor: isDark ? '#111113' : '#FFFFFF' }} alt="" />
+                    : <div className="w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs font-semibold"
+                        style={{
+                          borderColor: isDark ? '#111113' : '#FFFFFF',
+                          background: isDark ? ['#27272A', '#3F3F46', '#52525B'][i % 3] : ['#D4D4D8', '#E4E4E7', '#A1A1AA'][i % 3],
+                          color: isDark ? '#F4F4F5' : '#18181B',
+                        }}>
                         {getInitials(f.username)}
                       </div>
                   }
                 </div>
               ))
-              : ['#2f3aa3','#62259b'].map((bg, i) => (
-                <div key={i} className="w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs font-bold"
-                  style={{ borderColor: isDark ? '#121315' : '#fff', background: bg, color: '#fff' }}>
-                  {['JD','SK'][i]}
+              : [0, 1].map((i) => (
+                <div
+                  key={i}
+                  data-idx={i}
+                  className="social-avatar w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs font-semibold"
+                  style={{
+                    borderColor: isDark ? '#111113' : '#FFFFFF',
+                    background: isDark ? (i === 0 ? '#27272A' : '#3F3F46') : (i === 0 ? '#D4D4D8' : '#E4E4E7'),
+                    color: isDark ? '#E4E4E7' : '#18181B',
+                  }}
+                >
+                  <span className="material-symbols-outlined !text-[13px]">person</span>
                 </div>
               ))
             }
           </div>
-          <div>
-            <p className="text-xs uppercase font-label leading-none mb-0.5" style={{ color: textSec }}>
-              {onlineFriends.length > 0 ? `${onlineFriends.length} Online` : 'Social'}
-            </p>
-            <p className="text-xs font-bold" style={{ color: textPri }}>Friends</p>
-          </div>
+          <span className="social-label text-xs font-semibold uppercase tracking-wider" style={{ color: textPri }}>
+            Social
+          </span>
         </button>
 
         {/* Notification Banner */}
