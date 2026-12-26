@@ -251,7 +251,7 @@ function Dashboard({ theme, toggleTheme }) {
       }
       const rows = planModRef.current.getDashboardPlanQuestions(userId, areas, 3);
       setPlanQuestions(rows);
-    } catch {}
+    } catch { }
   };
 
   useEffect(() => {
@@ -269,7 +269,7 @@ function Dashboard({ theme, toggleTheme }) {
           localStorage.removeItem('algomind_just_completed');
           setTimeout(() => setJustCompletedKeys(new Set()), 1100);
         }
-      } catch {}
+      } catch { }
       // Always re-read persistent PlanView progress when returning to Dashboard
       if (planModRef.current) {
         setPlanQuestions(planModRef.current.getDashboardPlanQuestions(userId, weakAreas, 3));
@@ -280,13 +280,30 @@ function Dashboard({ theme, toggleTheme }) {
     const onVisibility = () => {
       if (document.visibilityState === 'visible') syncCompletedState();
     };
+    const onPlanUpdated = () => {
+      if (planModRef.current) {
+        setPlanQuestions(planModRef.current.getDashboardPlanQuestions(userId, weakAreas, 3));
+      } else {
+        loadPlanQuestions(weakAreas);
+      }
+    };
+    const onStorage = (e) => {
+      if (!e.key || e.key.startsWith('algomind_plan_v2_') || e.key === 'algomind_completed_questions') {
+        syncCompletedState();
+        onPlanUpdated();
+      }
+    };
     window.addEventListener('focus', syncCompletedState);
     document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('algomind:plan-updated', onPlanUpdated);
+    window.addEventListener('storage', onStorage);
     return () => {
       window.removeEventListener('focus', syncCompletedState);
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('algomind:plan-updated', onPlanUpdated);
+      window.removeEventListener('storage', onStorage);
     };
-  }, [userId, weakAreas]);
+  }, [userId, weakAreas]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const fetchAll = async () => {
@@ -449,7 +466,7 @@ function Dashboard({ theme, toggleTheme }) {
       }
       try {
         localStorage.setItem('algomind_completed_questions', JSON.stringify([...next]));
-      } catch {}
+      } catch { }
       return next;
     });
   };
@@ -461,7 +478,7 @@ function Dashboard({ theme, toggleTheme }) {
         'algomind_pending_solve',
         JSON.stringify({ title: normalizeKey(title), url, ts: Date.now() })
       );
-    } catch {}
+    } catch { }
     window.open(url, '_blank', 'noopener,noreferrer');
     if (navigateToPlan) navigate('/plan-view');
   };
@@ -526,7 +543,7 @@ function Dashboard({ theme, toggleTheme }) {
         sessionStorage.setItem('algomind_arena_selected_id', customQuestion.id);
         sessionStorage.setItem('algomind_arena_show_ide', 'true');
       }
-    } catch {}
+    } catch { }
     navigate('/arena');
   };
 
@@ -628,20 +645,20 @@ function Dashboard({ theme, toggleTheme }) {
                   {/* Low-density uniformly spread ambient light stars */}
                   <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
                     {[
-                      { top: '16%', left: '8%',  size: 2,   delay: '0s',   dur: '5.8s' },
+                      { top: '16%', left: '8%', size: 2, delay: '0s', dur: '5.8s' },
                       { top: '20%', left: '26%', size: 1.5, delay: '1.4s', dur: '7.1s' },
-                      { top: '14%', left: '44%', size: 2,   delay: '2.8s', dur: '6.3s' },
+                      { top: '14%', left: '44%', size: 2, delay: '2.8s', dur: '6.3s' },
                       { top: '22%', left: '62%', size: 1.5, delay: '0.7s', dur: '6.8s' },
-                      { top: '18%', left: '78%', size: 2,   delay: '3.6s', dur: '5.5s' },
+                      { top: '18%', left: '78%', size: 2, delay: '3.6s', dur: '5.5s' },
                       { top: '52%', left: '14%', size: 1.5, delay: '2.1s', dur: '6.9s' },
-                      { top: '48%', left: '34%', size: 2,   delay: '4.2s', dur: '5.9s' },
+                      { top: '48%', left: '34%', size: 2, delay: '4.2s', dur: '5.9s' },
                       { top: '54%', left: '53%', size: 1.5, delay: '1.1s', dur: '7.4s' },
                       { top: '46%', left: '71%', size: 1.5, delay: '3.0s', dur: '6.2s' },
-                      { top: '56%', left: '89%', size: 2,   delay: '0.4s', dur: '6.6s' },
+                      { top: '56%', left: '89%', size: 2, delay: '0.4s', dur: '6.6s' },
                       { top: '82%', left: '10%', size: 1.5, delay: '3.3s', dur: '6.4s' },
-                      { top: '86%', left: '29%', size: 2,   delay: '0.9s', dur: '7.2s' },
+                      { top: '86%', left: '29%', size: 2, delay: '0.9s', dur: '7.2s' },
                       { top: '80%', left: '48%', size: 1.5, delay: '2.5s', dur: '5.7s' },
-                      { top: '84%', left: '66%', size: 2,   delay: '4.0s', dur: '6.5s' },
+                      { top: '84%', left: '66%', size: 2, delay: '4.0s', dur: '6.5s' },
                       { top: '79%', left: '84%', size: 1.5, delay: '1.8s', dur: '7.0s' },
                     ].map((s, i) => (
                       <span
@@ -819,14 +836,14 @@ function Dashboard({ theme, toggleTheme }) {
                                     style={
                                       done
                                         ? {
-                                            background: isDark ? 'rgba(95, 168, 133, 0.16)' : 'rgba(47, 133, 90, 0.12)',
-                                            border: `1px solid ${isDark ? '#5FA885' : '#2F855A'}`,
-                                          }
+                                          background: isDark ? 'rgba(95, 168, 133, 0.16)' : 'rgba(47, 133, 90, 0.12)',
+                                          border: `1px solid ${isDark ? '#5FA885' : '#2F855A'}`,
+                                        }
                                         : {
-                                            background: 'transparent',
-                                            border: `1px solid ${border}`,
-                                            color: textSec,
-                                          }
+                                          background: 'transparent',
+                                          border: `1px solid ${border}`,
+                                          color: textSec,
+                                        }
                                     }
                                   >
                                     {done ? (
@@ -891,15 +908,15 @@ function Dashboard({ theme, toggleTheme }) {
                                       style={
                                         done
                                           ? {
-                                              background: isDark ? 'rgba(95, 168, 133, 0.12)' : 'rgba(47, 133, 90, 0.10)',
-                                              color: isDark ? '#6BBF97' : '#2F855A',
-                                              border: `1px solid ${isDark ? 'rgba(95, 168, 133, 0.35)' : 'rgba(47, 133, 90, 0.28)'}`,
-                                            }
+                                            background: isDark ? 'rgba(95, 168, 133, 0.12)' : 'rgba(47, 133, 90, 0.10)',
+                                            color: isDark ? '#6BBF97' : '#2F855A',
+                                            border: `1px solid ${isDark ? 'rgba(95, 168, 133, 0.35)' : 'rgba(47, 133, 90, 0.28)'}`,
+                                          }
                                           : {
-                                              background: surfaceLo,
-                                              color: textPri,
-                                              border: `1px solid ${border}`,
-                                            }
+                                            background: surfaceLo,
+                                            color: textPri,
+                                            border: `1px solid ${border}`,
+                                          }
                                       }
                                     >
                                       {done ? 'Solved' : 'Solve'}
@@ -937,13 +954,13 @@ function Dashboard({ theme, toggleTheme }) {
                           style={
                             dailyDone
                               ? {
-                                  background: isDark ? 'rgba(95, 168, 133, 0.16)' : 'rgba(47, 133, 90, 0.12)',
-                                  border: `1px solid ${isDark ? '#5FA885' : '#2F855A'}`,
-                                }
+                                background: isDark ? 'rgba(95, 168, 133, 0.16)' : 'rgba(47, 133, 90, 0.12)',
+                                border: `1px solid ${isDark ? '#5FA885' : '#2F855A'}`,
+                              }
                               : {
-                                  background: 'transparent',
-                                  border: `1px solid ${border}`,
-                                }
+                                background: 'transparent',
+                                border: `1px solid ${border}`,
+                              }
                           }
                         >
                           {dailyDone && (
@@ -1007,14 +1024,14 @@ function Dashboard({ theme, toggleTheme }) {
                           style={
                             dailyDone
                               ? {
-                                  background: isDark ? 'rgba(95, 168, 133, 0.14)' : 'rgba(47, 133, 90, 0.12)',
-                                  color: isDark ? '#6BBF97' : '#2F855A',
-                                  border: `1px solid ${isDark ? 'rgba(95, 168, 133, 0.38)' : 'rgba(47, 133, 90, 0.30)'}`,
-                                }
+                                background: isDark ? 'rgba(95, 168, 133, 0.14)' : 'rgba(47, 133, 90, 0.12)',
+                                color: isDark ? '#6BBF97' : '#2F855A',
+                                border: `1px solid ${isDark ? 'rgba(95, 168, 133, 0.38)' : 'rgba(47, 133, 90, 0.30)'}`,
+                              }
                               : {
-                                  background: isDark ? '#F4F4F5' : '#09090B',
-                                  color: isDark ? '#09090B' : '#FFFFFF',
-                                }
+                                background: isDark ? '#F4F4F5' : '#09090B',
+                                color: isDark ? '#09090B' : '#FFFFFF',
+                              }
                           }
                         >
                           {dailyDone ? 'Solved' : 'Solve Today'}

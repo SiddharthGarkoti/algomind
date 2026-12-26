@@ -824,8 +824,8 @@ const SLUG_TO_MASTER_II = {
   'segment-tree':          'trees-2',
 };
 
-/* Default queue if backend has no weak areas */
-const DEFAULT_QUEUE = ['dp-1', 'arrays-1', 'graphs-1', 'bsearch-1', 'twoptr-1', 'hash-1', 'trees-1', 'backtrack-1', 'bits-1', 'greedy-1', 'stack-1', 'sort-1', 'll-1'];
+/* Default queue if backend has no weak areas (Arrays first) */
+const DEFAULT_QUEUE = ['arrays-1', 'dp-1', 'graphs-1', 'bsearch-1', 'twoptr-1', 'hash-1', 'trees-1', 'backtrack-1', 'bits-1', 'greedy-1', 'stack-1', 'sort-1', 'll-1'];
 
 const COMBINED_ALL_TOPICS = [
   ...ALL_TOPICS,
@@ -904,11 +904,31 @@ function autoReformQueue(queue) {
 export function loadProgress(userId) {
   try {
     const raw = localStorage.getItem(`algomind_plan_v2_${userId}`);
-    return raw ? JSON.parse(raw) : null;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+
+    // One-time switch to make Arrays & Prefix Sum the active starting topic (preserves all solved progress)
+    const migKey = `algomind_arrays_default_v1_${userId}`;
+    if (!localStorage.getItem(migKey) && parsed && Array.isArray(parsed.queue)) {
+      const rest = parsed.queue.filter((id) => id !== 'arrays-1');
+      const next = {
+        ...parsed,
+        queue: ['arrays-1', ...rest],
+        currentIdx: 0,
+      };
+      localStorage.setItem(migKey, 'true');
+      localStorage.setItem(`algomind_plan_v2_${userId}`, JSON.stringify(next));
+      return next;
+    }
+
+    return parsed;
   } catch { return null; }
 }
 export function saveProgress(userId, data) {
-  try { localStorage.setItem(`algomind_plan_v2_${userId}`, JSON.stringify(data)); } catch {}
+  try {
+    localStorage.setItem(`algomind_plan_v2_${userId}`, JSON.stringify(data));
+    window.dispatchEvent(new CustomEvent('algomind:plan-updated', { detail: { userId, data } }));
+  } catch {}
 }
 
 /* ── Build initial topic queue from weak areas ── */
@@ -933,12 +953,18 @@ export function buildQueue(weakAreas = []) {
 /* ── Read the real next 3 active Practice/Plan questions persistently ── */
 export function getDashboardPlanQuestions(userId, weakAreas = [], limit = 3) {
   const saved = loadProgress(userId);
-  const queue = (saved?.queue && saved.queue.length > 0)
+  const migKey = `algomind_arrays_default_v1_${userId}`;
+  const rawQueue = (saved?.queue && saved.queue.length > 0)
     ? saved.queue
     : (weakAreas.length > 0 ? buildQueue(weakAreas) : DEFAULT_QUEUE);
 
-  // Persist initial queue once so Dashboard and PlanView share the exact same queue
-  if (!saved && weakAreas.length > 0) {
+  const queue = !saved
+    ? ['arrays-1', ...rawQueue.filter((id) => id !== 'arrays-1')]
+    : rawQueue;
+
+  // Persist initial queue once (with Arrays active) so Dashboard and PlanView share the exact same state
+  if (!saved) {
+    try { localStorage.setItem(migKey, 'true'); } catch {}
     saveProgress(userId, { queue, currentIdx: 0, completed: [], done: [], verified: [] });
   }
 
@@ -1275,6 +1301,8 @@ function PlanViewPage({ theme, toggleTheme }) {
           if (areas.length > 0) queue = buildQueue(areas);
         } catch { /* keep default */ }
       }
+      queue = ['arrays-1', ...queue.filter((id) => id !== 'arrays-1')];
+      try { localStorage.setItem(`algomind_arrays_default_v1_${userId}`, 'true'); } catch {}
       setTopicQueue(queue);
       setCurrentIdx(0);
       setLoadingTopics(false);
