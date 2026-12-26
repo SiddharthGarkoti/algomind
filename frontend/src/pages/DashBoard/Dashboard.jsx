@@ -410,8 +410,8 @@ function Dashboard({ theme, toggleTheme }) {
     });
   };
 
-  /* Redirect to LeetCode/Codeforces in a new tab AND move Dashboard -> Plan automatically */
-  const handleSolveExternal = (title, url) => {
+  /* Redirect to LeetCode/Codeforces in a new tab; optionally move Dashboard -> Plan */
+  const handleSolveExternal = (title, url, { navigateToPlan = true } = {}) => {
     try {
       localStorage.setItem(
         'algomind_pending_solve',
@@ -419,7 +419,7 @@ function Dashboard({ theme, toggleTheme }) {
       );
     } catch {}
     window.open(url, '_blank', 'noopener,noreferrer');
-    navigate('/plan-view');
+    if (navigateToPlan) navigate('/plan-view');
   };
 
   /* Open ANY problem inside built-in Arena IDE (even if not in local question bank) */
@@ -920,7 +920,7 @@ function Dashboard({ theme, toggleTheme }) {
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleSolveExternal(dailyQuestion.title, dailyQuestion.url)}
+                          onClick={() => handleSolveExternal(dailyQuestion.title, dailyQuestion.url, { navigateToPlan: false })}
                           title={dailyDone ? `Solved — click to open on ${dailyQuestion.platform === 'codeforces' ? 'Codeforces' : 'LeetCode'}` : `Solve on ${dailyQuestion.platform === 'codeforces' ? 'Codeforces' : 'LeetCode'}`}
                           className="inline-flex items-center px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer"
                           style={
