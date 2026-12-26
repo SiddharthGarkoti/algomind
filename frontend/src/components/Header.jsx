@@ -160,45 +160,65 @@ function Header({ theme, toggleTheme, onOpenChat }) {
   }, [user, streak]);
 
   // ── Banner notifications ──────────────────────────────────────────
-  // Mix real-time state with the AI-generated actionable insights
+  // Mix real-time state with the AI-generated actionable insights (monotone neutral styling)
+  const emphColor = isDark ? '#FFFFFF' : '#09090B';
+  const bodyColor = isDark ? '#A1A1AA' : '#52525B';
+
   const BANNER_NOTIFS = (() => {
     const items = [];
-    
+
     if (streakAtRisk) {
-      items.push(<><span style={{ color: '#EF4444', fontWeight: 700 }}>Solve 1 more question</span> to maintain your daily streak</>);
+      items.push(
+        <span style={{ color: bodyColor }}>
+          <span style={{ color: isDark ? '#D97777' : '#B83232', fontWeight: 600 }}>Action needed:</span>{' '}
+          solve 1 question to keep your streak
+        </span>
+      );
     }
-    
+
     if (onlineFriends.length > 0) {
       const name = onlineFriends[0].username;
-      items.push(<><span style={{ color: '#5FA885', fontWeight: 700 }}>{name}</span> is online tracking their goals 🟢</>);
+      items.push(
+        <span style={{ color: bodyColor }}>
+          <span style={{ color: isDark ? '#6BBF97' : '#2F855A', fontWeight: 600 }}>{name}</span>{' '}
+          is online practicing
+        </span>
+      );
     }
-    
-    // Add in the AI actionable tips (parsed for *keyword* colors)
+
+    // Add in the actionable tips (parsed for *keyword* emphasis in crisp neutral contrast)
     aiInsights.forEach(text => {
       if (text !== 'Loading insights...' || items.length === 0) {
-         // split by * to colorize emphasis
-         const parts = text.split('*').map((part, i) => 
-            i % 2 === 1 
-              ? <span key={i} style={{ color: '#F59E0B', fontWeight: 700 }}>{part}</span> 
-              : part
-         );
-         items.push(<span style={{ color: isDark ? '#c7c4d7' : '#475569' }}>{parts}</span>);
+        const cleanText = String(text).replace(/\s*[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]\s*/gu, ' ').trim();
+        const parts = cleanText.split('*').map((part, i) =>
+          i % 2 === 1
+            ? <span key={i} style={{ color: emphColor, fontWeight: 600 }}>{part}</span>
+            : part
+        );
+        items.push(<span style={{ color: bodyColor }}>{parts}</span>);
       }
     });
 
     return items;
   })();
 
-  // Rotate banner
+  // Rotate banner (60fps GPU-composited transform & opacity only)
   useEffect(() => {
     if (BANNER_NOTIFS.length <= 1) return;
     const id = setInterval(() => {
       const el = notifRef.current;
-      if (el) { el.style.opacity = '0'; el.style.transform = 'translateY(-5px)'; el.style.transition = 'all 0.3s ease'; }
+      if (el) {
+        el.style.transition = 'opacity 220ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1)';
+        el.style.opacity = '0';
+        el.style.transform = 'translate3d(0, -6px, 0)';
+      }
       setTimeout(() => {
         setNotifIndex(p => (p + 1) % BANNER_NOTIFS.length);
-        if (el) { el.style.opacity = '1'; el.style.transform = 'translateY(0)'; }
-      }, 300);
+        if (el) {
+          el.style.opacity = '1';
+          el.style.transform = 'translate3d(0, 0, 0)';
+        }
+      }, 240);
     }, 5000);
     return () => clearInterval(id);
   }, [BANNER_NOTIFS.length]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -284,26 +304,31 @@ function Header({ theme, toggleTheme, onOpenChat }) {
     {/* Friend went online toast */}
     {friendToast && (
       <div
-        className="fixed bottom-6 left-6 z-[400] flex items-center gap-3 px-4 py-3 rounded-2xl shadow-2xl"
+        className="fixed bottom-6 left-6 z-[400] flex items-center gap-3 px-4 py-3 rounded-2xl notification-fade-in"
         style={{
-          background: isDark ? '#141416' : '#FFFFFF',
-          border: '1px solid rgba(34,197,94,0.3)',
-          boxShadow: '0 8px 32px -8px rgba(34,197,94,0.3)',
-          maxWidth: '260px',
-          animation: 'notification-slide-in 0.3s ease',
+          background: isDark ? '#141416' : '#F5F5F7',
+          border: `1px solid ${border}`,
+          boxShadow: isDark ? '0 14px 32px -12px rgba(0,0,0,0.75)' : '0 14px 32px -12px rgba(9,9,11,0.16)',
+          maxWidth: '268px',
         }}
       >
-        <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0"
-          style={{ background: 'linear-gradient(135deg,#5FA885,#16A34A)' }}>
+        <div
+          className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold shrink-0"
+          style={{
+            background: isDark ? 'rgba(95,168,133,0.16)' : 'rgba(47,133,90,0.12)',
+            color: isDark ? '#6BBF97' : '#2F855A',
+            border: `1px solid ${isDark ? 'rgba(95,168,133,0.35)' : 'rgba(47,133,90,0.28)'}`,
+          }}
+        >
           {getInitials(friendToast.username)}
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-xs font-bold" style={{ color: isDark ? '#e3e2e5' : '#0F172A' }}>
+          <p className="text-[12.5px] font-semibold leading-snug truncate" style={{ color: textPri }}>
             {friendToast.username} is online
           </p>
-          <p className="text-xs" style={{ color: isDark ? '#908fa0' : '#64748B' }}>Just joined AlgoMind</p>
+          <p className="text-[11px] leading-snug" style={{ color: textSec }}>Active on AlgoMind</p>
         </div>
-        <button onClick={() => setFriendToast(null)} className="shrink-0 opacity-50 hover:opacity-100" style={{ color: isDark ? '#908fa0' : '#64748B' }}>
+        <button onClick={() => setFriendToast(null)} className="shrink-0 opacity-60 hover:opacity-100 cursor-pointer" style={{ color: textSec }}>
           <span className="material-symbols-outlined text-sm">close</span>
         </button>
       </div>
@@ -311,28 +336,33 @@ function Header({ theme, toggleTheme, onOpenChat }) {
     {/* Chat message popup toast */}
     {chatPopup && (
       <div
-        className="fixed bottom-6 right-6 z-[400] flex items-start gap-3 px-4 py-3 rounded-2xl shadow-2xl"
+        className="fixed bottom-6 right-6 z-[400] flex items-start gap-3 px-4 py-3 rounded-2xl notification-fade-in"
         style={{
-          background: isDark ? '#141416' : '#FFFFFF',
-          border: '1px solid rgba(99,102,241,0.25)',
-          boxShadow: '0 8px 32px -8px rgba(99,102,241,0.35)',
+          background: isDark ? '#141416' : '#F5F5F7',
+          border: `1px solid ${border}`,
+          boxShadow: isDark ? '0 14px 32px -12px rgba(0,0,0,0.75)' : '0 14px 32px -12px rgba(9,9,11,0.16)',
           maxWidth: '300px',
-          animation: 'notification-slide-in 0.3s ease',
         }}
       >
-        <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0"
-          style={{ background: 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)' }}>
+        <div
+          className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold shrink-0"
+          style={{
+            background: isDark ? '#27272A' : '#E4E4E7',
+            color: textPri,
+            border: `1px solid ${border}`,
+          }}
+        >
           {getInitials(chatPopup.sender)}
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-xs font-bold mb-0.5" style={{ color: isDark ? '#e3e2e5' : '#0F172A' }}>
+          <p className="text-[12.5px] font-semibold leading-snug mb-0.5 truncate" style={{ color: textPri }}>
             {chatPopup.sender}
           </p>
-          <p className="text-xs truncate" style={{ color: isDark ? '#908fa0' : '#64748B' }}>
+          <p className="text-[11.5px] leading-snug truncate" style={{ color: textSec }}>
             {chatPopup.text}
           </p>
         </div>
-        <button onClick={() => setChatPopup(null)} className="shrink-0 opacity-50 hover:opacity-100" style={{ color: isDark ? '#908fa0' : '#64748B' }}>
+        <button onClick={() => setChatPopup(null)} className="shrink-0 opacity-60 hover:opacity-100 cursor-pointer" style={{ color: textSec }}>
           <span className="material-symbols-outlined text-sm">close</span>
         </button>
       </div>
@@ -382,11 +412,22 @@ function Header({ theme, toggleTheme, onOpenChat }) {
         </button>
 
         {/* Notification Banner */}
-        <div className="rounded-xl px-4 py-2.5 flex flex-col justify-center min-w-[210px] h-[48px]"
-          style={{ background: surface, border: `1px solid ${border}` }}>
-          <p className="text-xs uppercase tracking-[0.1em] font-label leading-none mb-0.5" style={{ color: textSec }}>Notification</p>
-          <div className="h-[14px] overflow-hidden">
-            <p ref={notifRef} className="text-xs font-medium whitespace-nowrap notification-fade-in" style={{ color: isDark ? '#c7c4d7' : '#475569' }}>
+        <div
+          className="rounded-xl px-4 py-2 flex flex-col justify-center min-w-[230px] max-w-[340px] h-[48px]"
+          style={{ background: surface, border: `1px solid ${border}` }}
+        >
+          <p
+            className="text-[10px] font-semibold uppercase tracking-[0.12em] leading-none mb-1"
+            style={{ color: isDark ? '#71717A' : '#71717A' }}
+          >
+            Notification
+          </p>
+          <div className="h-[18px] overflow-hidden flex items-center">
+            <p
+              ref={notifRef}
+              className="text-[12.5px] font-medium leading-[18px] whitespace-nowrap truncate notification-fade-in"
+              style={{ color: bodyColor }}
+            >
               {BANNER_NOTIFS[notifIndex % BANNER_NOTIFS.length]}
             </p>
           </div>
