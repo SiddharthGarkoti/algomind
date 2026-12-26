@@ -255,6 +255,20 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
       setSubmissionHistory(prev => [newSub, ...prev]);
       setShowSubmitModal(true);
 
+      // Persist completion so Dashboard slides the row down with a tick on return
+      try {
+        const keyTitle = (question.title || '').trim().toLowerCase();
+        const keySlug = (question.slug || '').trim().toLowerCase();
+        const completed = JSON.parse(localStorage.getItem('algomind_completed_questions') || '[]');
+        const justDone = JSON.parse(localStorage.getItem('algomind_just_completed') || '[]');
+        for (const k of [keyTitle, keySlug]) {
+          if (k && !completed.includes(k)) completed.push(k);
+          if (k && !justDone.includes(k)) justDone.push(k);
+        }
+        localStorage.setItem('algomind_completed_questions', JSON.stringify(completed));
+        localStorage.setItem('algomind_just_completed', JSON.stringify(justDone));
+      } catch {}
+
       // Award Elo rating in backend
       api.post('/auth/award-rating/', { points: 10 }).catch(() => {});
     } finally {

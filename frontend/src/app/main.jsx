@@ -21,6 +21,27 @@ try {
   sessionStorage.removeItem('algomind_app_streak');
 } catch {}
 
+// Global 60fps tactile shrink & bounce-back for buttons (passive, zero React re-renders)
+let activePressEl = null;
+const releasePressBounce = () => {
+  if (!activePressEl) return;
+  const el = activePressEl;
+  activePressEl = null;
+  if (el.disabled || el.getAttribute?.('aria-disabled') === 'true') return;
+  el.classList.remove('btn-bounce-return');
+  void el.offsetWidth;
+  el.classList.add('btn-bounce-return');
+  el.addEventListener('animationend', () => el.classList.remove('btn-bounce-return'), { once: true });
+};
+document.addEventListener('pointerdown', (e) => {
+  const target = e.target?.closest?.('button, [role="button"], .btn-press');
+  if (target && !target.disabled && target.getAttribute?.('aria-disabled') !== 'true') {
+    activePressEl = target;
+  }
+}, { passive: true });
+document.addEventListener('pointerup', releasePressBounce, { passive: true });
+document.addEventListener('pointercancel', releasePressBounce, { passive: true });
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>

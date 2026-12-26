@@ -6,6 +6,7 @@ import Header from '../../components/Header.jsx';
 import ChatDrawer from '../../components/chat/ChatDrawer.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import api from '../../utils/api.js';
+import { ARENA_QUESTIONS } from '../../data/arenaQuestions.js';
 
 /* ── Curated LeetCode problems per topic slug ─────────────────────── */
 const TOPIC_PROBLEMS = {
@@ -231,6 +232,40 @@ function Dashboard({ theme, toggleTheme }) {
   const [platforms, setPlatforms] = useState([]);
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [completedKeys, setCompletedKeys] = useState(() => {
+    try {
+      return new Set(JSON.parse(localStorage.getItem('algomind_completed_questions') || '[]'));
+    } catch {
+      return new Set();
+    }
+  });
+  const [justCompletedKeys, setJustCompletedKeys] = useState(() => new Set());
+
+  useEffect(() => {
+    const syncCompletedState = () => {
+      try {
+        const stored = JSON.parse(localStorage.getItem('algomind_completed_questions') || '[]');
+        setCompletedKeys(new Set(stored));
+        const justDone = JSON.parse(localStorage.getItem('algomind_just_completed') || '[]');
+        if (justDone.length > 0) {
+          setJustCompletedKeys(new Set(justDone));
+          localStorage.removeItem('algomind_just_completed');
+          setTimeout(() => setJustCompletedKeys(new Set()), 1100);
+        }
+      } catch {}
+    };
+
+    syncCompletedState();
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') syncCompletedState();
+    };
+    window.addEventListener('focus', syncCompletedState);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('focus', syncCompletedState);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
 
   useEffect(() => {
     const fetchAll = async () => {
@@ -312,20 +347,103 @@ function Dashboard({ theme, toggleTheme }) {
     ? 'linear-gradient(135deg, #27272A 0%, #1B1B1F 34%, #121215 70%, #0B0B0D 100%)'
     : 'linear-gradient(135deg, #FFFFFF 0%, #F3F3F6 44%, #E8E8ED 100%)';
 
-  /* Current target / milestone calculation */
+  /* Current target / milestone calculation (percentage out of nextTarget, e.g. 411/500 = 82%) */
   const totalSolved =
     summary?.total_problems_solved ??
     platforms.reduce((sum, p) => sum + (p.stats?.problems_solved ?? 0), 0);
   const milestones = [10, 25, 50, 100, 200, 300, 500, 750, 1000, 1500, 2000];
   const nextTarget = milestones.find((m) => m > totalSolved) ?? totalSolved + 250;
-  const prevTarget = [...milestones].reverse().find((m) => m <= totalSolved) ?? 0;
-  const span = Math.max(1, nextTarget - prevTarget);
-  const progressPct = Math.min(100, Math.max(0, Math.round(((totalSolved - prevTarget) / span) * 100)));
+  const progressPct = nextTarget > 0
+    ? Math.min(100, Math.max(0, Math.round((totalSolved / nextTarget) * 100)))
+    : 0;
   const remaining = Math.max(0, nextTarget - totalSolved);
 
+  /* Helpers for matching Arena IDE problems & tracking completion */
+  const normalizeKey = (str) => (str || '').trim().toLowerCase();
+  const findArenaMatch = (title) => {
+    const clean = normalizeKey(title);
+    if (!clean) return null;
+    return (
+      ARENA_QUESTIONS.find((q) => normalizeKey(q.title) === clean) ||
+      ARENA_QUESTIONS.find(
+        (q) => normalizeKey(q.title).includes(clean) || clean.includes(normalizeKey(q.title))
+      ) ||
+      null
+    );
+  };
+
+  const isQuestionDone = (title) => {
+    const k = normalizeKey(title);
+    const match = findArenaMatch(title);
+    return completedKeys.has(k) || (match ? completedKeys.has(normalizeKey(match.slug)) : false);
+  };
+
+  const isQuestionJustDone = (title) => {
+    const k = normalizeKey(title);
+    const match = findArenaMatch(title);
+    return justCompletedKeys.has(k) || (match ? justCompletedKeys.has(normalizeKey(match.slug)) : false);
+  };
+
+  const toggleQuestionComplete = (title) => {
+    const k = normalizeKey(title);
+    if (!k) return;
+    setCompletedKeys((prev) => {
+      const next = new Set(prev);
+      const markingDone = !next.has(k);
+      if (markingDone) {
+        next.add(k);
+        setJustCompletedKeys((jc) => new Set([...jc, k]));
+        setTimeout(() => {
+          setJustCompletedKeys((jc) => {
+            const copy = new Set(jc);
+            copy.delete(k);
+            return copy;
+          });
+        }, 900);
+      } else {
+        next.delete(k);
+      }
+      try {
+        localStorage.setItem('algomind_completed_questions', JSON.stringify([...next]));
+      } catch {}
+      return next;
+    });
+  };
+
+  /* Redirect to LeetCode/Codeforces in a new tab AND move Dashboard -> Plan automatically */
+  const handleSolveExternal = (title, url) => {
+    try {
+      localStorage.setItem(
+        'algomind_pending_solve',
+        JSON.stringify({ title: normalizeKey(title), url, ts: Date.now() })
+      );
+    } catch {}
+    window.open(url, '_blank', 'noopener,noreferrer');
+    navigate('/plan-view');
+  };
+
+  /* Open problem inside built-in Arena IDE */
+  const handleSolveInIDE = (title) => {
+    const match = findArenaMatch(title);
+    try {
+      if (match) {
+        sessionStorage.setItem('algomind_arena_selected_id', String(match.id));
+        sessionStorage.setItem('algomind_arena_show_ide', 'true');
+      } else {
+        sessionStorage.setItem('algomind_arena_show_ide', 'false');
+      }
+    } catch {}
+    navigate('/arena');
+  };
+
   /* Deterministic Daily Question picked from curated pool (avoids duplicating plan rows) */
-  const planTasks = recommendedTasks.slice(0, 3);
-  const planTitles = new Set(planTasks.map((t) => t.title.toLowerCase()));
+  const rawPlanTasks = recommendedTasks.slice(0, 3);
+  const planTitles = new Set(rawPlanTasks.map((t) => t.title.toLowerCase()));
+  // Visually move completed items down to the bottom of the table
+  const planTasks = [
+    ...rawPlanTasks.filter((t) => !isQuestionDone(t.title)),
+    ...rawPlanTasks.filter((t) => isQuestionDone(t.title)),
+  ];
   const dailyPool = Object.entries(TOPIC_PROBLEMS).flatMap(([slug, items]) =>
     items.map((item) => ({
       ...item,
@@ -391,9 +509,9 @@ function Dashboard({ theme, toggleTheme }) {
               {/* Left Column: Priority Area -> 3-Question Plan Table -> Daily Question */}
               <div className="lg:col-span-8 flex flex-col gap-4 min-w-0">
 
-                {/* Priority Area Card (Black & Grey Mixed Gradient + Single Shining Star) */}
+                {/* Priority Area Card (Black & Grey Mixed Gradient + Radiant Shining Star) */}
                 <section
-                  className="relative overflow-hidden rounded-2xl p-6 task-card-anim stagger-1"
+                  className="relative overflow-hidden rounded-2xl p-6 task-card-anim stagger-1 dash-card-hover"
                   style={{
                     background: priorityBg,
                     border: `1px solid ${isDark ? 'rgba(255,255,255,0.12)' : 'rgba(9,9,11,0.12)'}`,
@@ -402,26 +520,40 @@ function Dashboard({ theme, toggleTheme }) {
                       : '0 12px 30px -18px rgba(9,9,11,0.16)',
                   }}
                 >
-                  {/* Subtle ambient grey highlight */}
+                  {/* Ambient radial light behind star */}
                   <div
-                    className="pointer-events-none absolute -top-16 -right-12 w-56 h-56 rounded-full"
+                    className="star-glow pointer-events-none absolute -top-12 -right-8 w-44 h-44 rounded-full"
                     style={{
                       background: isDark
-                        ? 'radial-gradient(circle, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.03) 42%, transparent 72%)'
-                        : 'radial-gradient(circle, rgba(9,9,11,0.07) 0%, transparent 70%)',
+                        ? 'radial-gradient(circle, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.04) 40%, transparent 72%)'
+                        : 'radial-gradient(circle, rgba(9,9,11,0.09) 0%, rgba(9,9,11,0.02) 45%, transparent 72%)',
                     }}
                     aria-hidden="true"
                   />
 
-                  {/* Single shining star */}
-                  <svg
-                    className="star-shine pointer-events-none absolute top-5 right-6 w-6 h-6"
-                    viewBox="0 0 24 24"
-                    fill={isDark ? '#F4F4F5' : '#27272A'}
+                  {/* Classic radiant shining star (halo + rotating glint rays + crisp 5-point star core) */}
+                  <div
+                    className="pointer-events-none absolute top-4 right-5 w-11 h-11 flex items-center justify-center"
                     aria-hidden="true"
                   >
-                    <path d="M12 1.5C12.5 7.4 16.6 11.5 22.5 12C16.6 12.5 12.5 16.6 12 22.5C11.5 16.6 7.4 12.5 1.5 12C7.4 11.5 11.5 7.4 12 1.5Z" />
-                  </svg>
+                    <svg
+                      className="star-rays absolute inset-0 w-full h-full"
+                      viewBox="0 0 44 44"
+                      fill="none"
+                    >
+                      <line x1="22" y1="2" x2="22" y2="42" stroke={isDark ? 'rgba(244,244,245,0.48)' : 'rgba(39,39,42,0.28)'} strokeWidth="1" strokeLinecap="round" />
+                      <line x1="2" y1="22" x2="42" y2="22" stroke={isDark ? 'rgba(244,244,245,0.48)' : 'rgba(39,39,42,0.28)'} strokeWidth="1" strokeLinecap="round" />
+                      <line x1="9" y1="9" x2="35" y2="35" stroke={isDark ? 'rgba(244,244,245,0.28)' : 'rgba(39,39,42,0.16)'} strokeWidth="0.9" strokeLinecap="round" />
+                      <line x1="35" y1="9" x2="9" y2="35" stroke={isDark ? 'rgba(244,244,245,0.28)' : 'rgba(39,39,42,0.16)'} strokeWidth="0.9" strokeLinecap="round" />
+                    </svg>
+                    <svg
+                      className="star-core relative w-6 h-6"
+                      viewBox="0 0 24 24"
+                      fill={isDark ? '#F4F4F5' : '#27272A'}
+                    >
+                      <path d="M12 2.2L14.95 8.18L21.55 9.14L16.77 13.79L17.9 20.36L12 17.26L6.1 20.36L7.23 13.79L2.45 9.14L9.05 8.18L12 2.2Z" />
+                    </svg>
+                  </div>
 
                   <div className="relative z-[1] flex flex-col sm:flex-row sm:items-end justify-between gap-4 pr-8">
                     <div className="min-w-0">
@@ -486,7 +618,7 @@ function Dashboard({ theme, toggleTheme }) {
 
                 {/* Current Plan Table (3 Questions) */}
                 <section
-                  className="rounded-2xl overflow-hidden task-card-anim stagger-2"
+                  className="rounded-2xl overflow-hidden task-card-anim stagger-2 dash-card-hover"
                   style={{ background: cardBg, border: `1px solid ${border}` }}
                 >
                   <div className="flex items-center justify-between px-5 py-3.5">
@@ -531,12 +663,16 @@ function Dashboard({ theme, toggleTheme }) {
                             const ds = getDiffStyle(task.difficulty);
                             const diffLabel =
                               task.difficulty.charAt(0).toUpperCase() + task.difficulty.slice(1);
+                            const done = isQuestionDone(task.title);
+                            const justDone = isQuestionJustDone(task.title);
+                            const arenaMatch = findArenaMatch(task.title);
                             return (
                               <tr
-                                key={`${task.title}-${idx}`}
-                                className="transition-colors"
+                                key={task.title}
+                                className={`dash-row-anim${justDone ? ' question-slide-down' : ''}`}
                                 style={{
                                   borderBottom: idx < planTasks.length - 1 ? `1px solid ${border}` : 'none',
+                                  opacity: done ? 0.68 : 1,
                                 }}
                                 onMouseEnter={(e) => {
                                   e.currentTarget.style.background = isDark
@@ -547,10 +683,52 @@ function Dashboard({ theme, toggleTheme }) {
                                   e.currentTarget.style.background = 'transparent';
                                 }}
                               >
-                                <td className="py-3.5 pl-5 pr-3 text-xs font-mono" style={{ color: textSec }}>
-                                  {String(idx + 1).padStart(2, '0')}
+                                <td className="py-3.5 pl-5 pr-3 w-12">
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleQuestionComplete(task.title)}
+                                    title={done ? 'Completed — click to undo' : 'Mark as completed'}
+                                    aria-label={done ? `Mark ${task.title} incomplete` : `Mark ${task.title} completed`}
+                                    className="w-6 h-6 rounded-full flex items-center justify-center cursor-pointer"
+                                    style={
+                                      done
+                                        ? {
+                                            background: isDark ? 'rgba(95, 168, 133, 0.16)' : 'rgba(47, 133, 90, 0.12)',
+                                            border: `1px solid ${isDark ? '#5FA885' : '#2F855A'}`,
+                                          }
+                                        : {
+                                            background: 'transparent',
+                                            border: `1px solid ${border}`,
+                                            color: textSec,
+                                          }
+                                    }
+                                  >
+                                    {done ? (
+                                      <svg
+                                        className="w-3.5 h-3.5 tick-badge-pop"
+                                        viewBox="0 0 20 20"
+                                        fill="none"
+                                      >
+                                        <path
+                                          className={justDone ? 'tick-path-draw' : ''}
+                                          d="M4.5 10.5L8.2 14.2L15.5 6.8"
+                                          stroke={isDark ? '#6BBF97' : '#2F855A'}
+                                          strokeWidth="2.2"
+                                          strokeLinecap="round"
+                                          strokeLinejoin="round"
+                                        />
+                                      </svg>
+                                    ) : (
+                                      <span className="text-[10px] font-mono leading-none">
+                                        {String(idx + 1).padStart(2, '0')}
+                                      </span>
+                                    )}
+                                  </button>
                                 </td>
-                                <td className="py-3.5 px-3 text-sm font-medium max-w-[260px] truncate" style={{ color: textPri }}>
+                                <td
+                                  className={`py-3.5 px-3 text-sm font-medium max-w-[230px] truncate${done ? ' line-through' : ''}`}
+                                  style={{ color: done ? textSec : textPri }}
+                                >
                                   {task.title}
                                 </td>
                                 <td className="py-3.5 px-3 text-xs hidden sm:table-cell" style={{ color: textSec }}>
@@ -565,19 +743,33 @@ function Dashboard({ theme, toggleTheme }) {
                                   </span>
                                 </td>
                                 <td className="py-3.5 pl-3 pr-5 text-right">
-                                  <a
-                                    href={task.href}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-medium transition-gpu"
-                                    style={{
-                                      background: surfaceLo,
-                                      color: textPri,
-                                      border: `1px solid ${border}`,
-                                    }}
-                                  >
-                                    Solve
-                                  </a>
+                                  <div className="inline-flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleSolveInIDE(task.title)}
+                                      title={arenaMatch ? 'Open in built-in Arena IDE' : 'Open Arena IDE'}
+                                      className="inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer"
+                                      style={{
+                                        background: 'transparent',
+                                        color: textSec,
+                                        border: `1px solid ${border}`,
+                                      }}
+                                    >
+                                      IDE
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleSolveExternal(task.title, task.href)}
+                                      className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer"
+                                      style={{
+                                        background: done ? 'transparent' : surfaceLo,
+                                        color: textPri,
+                                        border: `1px solid ${border}`,
+                                      }}
+                                    >
+                                      {done ? 'Review' : 'Solve'}
+                                    </button>
+                                  </div>
                                 </td>
                               </tr>
                             );
@@ -593,47 +785,96 @@ function Dashboard({ theme, toggleTheme }) {
                   const ds = getDiffStyle(dailyQuestion.difficulty);
                   const diffLabel =
                     dailyQuestion.difficulty.charAt(0).toUpperCase() + dailyQuestion.difficulty.slice(1);
+                  const dailyDone = isQuestionDone(dailyQuestion.title);
+                  const dailyJustDone = isQuestionJustDone(dailyQuestion.title);
                   return (
                     <section
-                      className="rounded-2xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 task-card-anim stagger-3"
+                      className={`rounded-2xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 task-card-anim stagger-3 dash-card-hover${dailyJustDone ? ' question-slide-down' : ''}`}
                       style={{ background: cardBg, border: `1px solid ${border}` }}
                     >
-                      <div className="min-w-0">
-                        <span
-                          className="text-xs font-medium uppercase tracking-[0.1em]"
-                          style={{ color: textSec }}
+                      <div className="flex items-start gap-3 min-w-0">
+                        <button
+                          type="button"
+                          onClick={() => toggleQuestionComplete(dailyQuestion.title)}
+                          title={dailyDone ? 'Completed — click to undo' : 'Mark as completed'}
+                          aria-label={dailyDone ? `Mark ${dailyQuestion.title} incomplete` : `Mark ${dailyQuestion.title} completed`}
+                          className="mt-0.5 w-6 h-6 rounded-full shrink-0 flex items-center justify-center cursor-pointer"
+                          style={
+                            dailyDone
+                              ? {
+                                  background: isDark ? 'rgba(95, 168, 133, 0.16)' : 'rgba(47, 133, 90, 0.12)',
+                                  border: `1px solid ${isDark ? '#5FA885' : '#2F855A'}`,
+                                }
+                              : {
+                                  background: 'transparent',
+                                  border: `1px solid ${border}`,
+                                }
+                          }
                         >
-                          Daily Question
-                        </span>
-                        <div className="flex flex-wrap items-center gap-2.5 mt-1">
-                          <h3 className="font-semibold truncate" style={{ color: textPri }}>
-                            {dailyQuestion.title}
-                          </h3>
+                          {dailyDone && (
+                            <svg className="w-3.5 h-3.5 tick-badge-pop" viewBox="0 0 20 20" fill="none">
+                              <path
+                                className={dailyJustDone ? 'tick-path-draw' : ''}
+                                d="M4.5 10.5L8.2 14.2L15.5 6.8"
+                                stroke={isDark ? '#6BBF97' : '#2F855A'}
+                                strokeWidth="2.2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                            </svg>
+                          )}
+                        </button>
+                        <div className="min-w-0">
                           <span
-                            className="inline-block px-2 py-0.5 rounded-md text-xs font-medium shrink-0"
-                            style={{ color: ds.color, background: ds.bg }}
+                            className="text-xs font-medium uppercase tracking-[0.1em]"
+                            style={{ color: textSec }}
                           >
-                            {diffLabel}
+                            Daily Question
                           </span>
+                          <div className="flex flex-wrap items-center gap-2.5 mt-1">
+                            <h3
+                              className={`font-semibold truncate${dailyDone ? ' line-through' : ''}`}
+                              style={{ color: dailyDone ? textSec : textPri }}
+                            >
+                              {dailyQuestion.title}
+                            </h3>
+                            <span
+                              className="inline-block px-2 py-0.5 rounded-md text-xs font-medium shrink-0"
+                              style={{ color: ds.color, background: ds.bg }}
+                            >
+                              {diffLabel}
+                            </span>
+                          </div>
+                          <p className="text-xs mt-1" style={{ color: textSec }}>
+                            {dailyQuestion.topic} · {dailyQuestion.platform === 'codeforces' ? 'Codeforces' : 'LeetCode'}
+                          </p>
                         </div>
-                        <p className="text-xs mt-1" style={{ color: textSec }}>
-                          {dailyQuestion.topic} · {dailyQuestion.platform === 'codeforces' ? 'Codeforces' : 'LeetCode'}
-                        </p>
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
-                        <a
-                          href={dailyQuestion.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center px-4 py-2 rounded-lg text-xs font-semibold transition-gpu"
+                        <button
+                          type="button"
+                          onClick={() => handleSolveInIDE(dailyQuestion.title)}
+                          className="inline-flex items-center px-3 py-2 rounded-lg text-xs font-medium cursor-pointer"
+                          style={{
+                            background: 'transparent',
+                            color: textPri,
+                            border: `1px solid ${border}`,
+                          }}
+                        >
+                          Open in IDE
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleSolveExternal(dailyQuestion.title, dailyQuestion.url)}
+                          className="inline-flex items-center px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer"
                           style={{
                             background: isDark ? '#F4F4F5' : '#09090B',
                             color: isDark ? '#09090B' : '#FFFFFF',
                           }}
                         >
                           Solve Today
-                        </a>
+                        </button>
                       </div>
                     </section>
                   );
@@ -643,7 +884,7 @@ function Dashboard({ theme, toggleTheme }) {
               {/* Right Column: Current Target & Where You Are Bar */}
               <div className="lg:col-span-4 flex flex-col gap-4 min-w-0">
                 <section
-                  className="rounded-2xl p-5 flex flex-col gap-4 task-card-anim stagger-2"
+                  className="rounded-2xl p-5 flex flex-col gap-4 task-card-anim stagger-2 dash-card-hover"
                   style={{ background: cardBg, border: `1px solid ${border}` }}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -693,7 +934,7 @@ function Dashboard({ theme, toggleTheme }) {
                           />
                         </div>
                         <div className="flex items-center justify-between mt-2 text-xs font-mono" style={{ color: textSec }}>
-                          <span>{prevTarget}</span>
+                          <span>0</span>
                           <span style={{ color: textPri }}>{totalSolved} solved</span>
                           <span>{nextTarget}</span>
                         </div>
