@@ -17,6 +17,15 @@ function ArenaPage({ theme, toggleTheme }) {
   const [search,      setSearch]      = useState('');
   const [selected,    setSelected]    = useState(() => {
     const savedId = sessionStorage.getItem('algomind_arena_selected_id');
+    if (savedId && savedId.startsWith('custom-')) {
+      try {
+        const customRaw = sessionStorage.getItem('algomind_arena_custom_question');
+        if (customRaw) {
+          const parsed = JSON.parse(customRaw);
+          if (parsed && String(parsed.id) === savedId) return parsed;
+        }
+      } catch {}
+    }
     if (savedId) {
       const q = ARENA_QUESTIONS.find(item => String(item.id) === String(savedId));
       if (q) return q;
@@ -44,7 +53,12 @@ function ArenaPage({ theme, toggleTheme }) {
 
   const handleSetSelected = (q) => {
     setSelected(q);
-    if (q?.id) sessionStorage.setItem('algomind_arena_selected_id', String(q.id));
+    if (q?.id) {
+      if (!String(q.id).startsWith('custom-')) {
+        sessionStorage.removeItem('algomind_arena_custom_question');
+      }
+      sessionStorage.setItem('algomind_arena_selected_id', String(q.id));
+    }
   };
 
   // Load solved slugs from local cache first; hit backend ONCE per 10-min TTL instead of 12 parallel calls

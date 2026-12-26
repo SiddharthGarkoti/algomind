@@ -422,15 +422,65 @@ function Dashboard({ theme, toggleTheme }) {
     navigate('/plan-view');
   };
 
-  /* Open problem inside built-in Arena IDE */
-  const handleSolveInIDE = (title) => {
+  /* Open ANY problem inside built-in Arena IDE (even if not in local question bank) */
+  const handleSolveInIDE = (problem) => {
+    const title = problem?.title || '';
     const match = findArenaMatch(title);
     try {
       if (match) {
+        sessionStorage.removeItem('algomind_arena_custom_question');
         sessionStorage.setItem('algomind_arena_selected_id', String(match.id));
         sessionStorage.setItem('algomind_arena_show_ide', 'true');
       } else {
-        sessionStorage.setItem('algomind_arena_show_ide', 'false');
+        const slug = title
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '') || 'custom-problem';
+        const diffRaw = (problem?.difficulty || 'medium').toLowerCase();
+        const diffLabel = diffRaw.charAt(0).toUpperCase() + diffRaw.slice(1);
+        const topicLabel = problem?.category || problem?.topic || 'DSA';
+        const platLabel = problem?.platform === 'codeforces' ? 'Codeforces' : 'LeetCode';
+        const customQuestion = {
+          id: `custom-${slug}`,
+          number: 'Ext',
+          title,
+          slug,
+          diff: diffLabel,
+          topic: topicLabel,
+          tags: [topicLabel, platLabel],
+          companies: [],
+          externalUrl: problem?.href || problem?.url || `https://leetcode.com/problems/${slug}/`,
+          platform: problem?.platform || 'leetcode',
+          statement: `This problem is not yet bundled in the local Arena database.\n\nYou can write, run, and test your solution here in the IDE and use MILO for hints, or open the full problem statement on ${platLabel}.`,
+          hints: ['Break the problem into smaller subproblems and verify edge cases.', 'Check time and space complexity before optimizing.'],
+          examples: [],
+          constraints: [],
+          starterCode: {
+            cpp: `// ${title}\n#include <bits/stdc++.h>\nusing namespace std;\n\nclass Solution {\npublic:\n    void solve() {\n        // Write your solution here\n    }\n};\n`,
+            python: `# ${title}\nclass Solution:\n    def solve(self):\n        # Write your solution here\n        pass\n`,
+            java: `// ${title}\nclass Solution {\n    public void solve() {\n        // Write your solution here\n    }\n}\n`,
+            javascript: `// ${title}\nfunction solve() {\n    // Write your solution here\n}\n`,
+          },
+          testCases: [
+            {
+              id: 1,
+              label: 'Case 1',
+              paramName: 'stdin',
+              inputValue: '',
+              expectedOutput: '',
+              rawStdin: '',
+            },
+          ],
+          solution: {
+            approach: 'External Problem',
+            timeComplexity: '-',
+            spaceComplexity: '-',
+            explanation: `No bundled editorial yet. Open ${title} on ${platLabel} or ask MILO for guided hints.`,
+          },
+        };
+        sessionStorage.setItem('algomind_arena_custom_question', JSON.stringify(customQuestion));
+        sessionStorage.setItem('algomind_arena_selected_id', customQuestion.id);
+        sessionStorage.setItem('algomind_arena_show_ide', 'true');
       }
     } catch {}
     navigate('/arena');
@@ -741,8 +791,8 @@ function Dashboard({ theme, toggleTheme }) {
                                   <div className="inline-flex items-center gap-1.5">
                                     <button
                                       type="button"
-                                      onClick={() => handleSolveInIDE(task.title)}
-                                      title={arenaMatch ? 'Open in built-in Arena IDE' : 'Open Arena IDE'}
+                                      onClick={() => handleSolveInIDE(task)}
+                                      title="Open in built-in Arena IDE"
                                       className="inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer"
                                       style={{
                                         background: 'transparent',
@@ -849,7 +899,7 @@ function Dashboard({ theme, toggleTheme }) {
                       <div className="flex items-center gap-2 shrink-0">
                         <button
                           type="button"
-                          onClick={() => handleSolveInIDE(dailyQuestion.title)}
+                          onClick={() => handleSolveInIDE(dailyQuestion)}
                           className="inline-flex items-center px-3 py-2 rounded-lg text-xs font-medium cursor-pointer"
                           style={{
                             background: 'transparent',

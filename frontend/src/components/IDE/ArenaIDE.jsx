@@ -508,6 +508,25 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                   {question.statement}
                 </div>
 
+                {/* External link for problems opened directly from Dashboard/Plan */}
+                {question.externalUrl && (
+                  <div>
+                    <a
+                      href={question.externalUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-press inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-gpu"
+                      style={{
+                        background: isDark ? '#F4F4F5' : '#09090B',
+                        color: isDark ? '#09090B' : '#FFFFFF',
+                      }}
+                    >
+                      <span>Open on {question.platform === 'codeforces' ? 'Codeforces' : 'LeetCode'}</span>
+                      <span className="material-symbols-outlined text-[15px]">open_in_new</span>
+                    </a>
+                  </div>
+                )}
+
                 {/* Examples */}
                 <div className="space-y-5">
                   {question.examples?.map((ex, idx) => (
