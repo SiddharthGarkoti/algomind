@@ -49,8 +49,8 @@ function ChatDrawer({ friend, onClose, isDark }) {
   const inputRef       = useRef(null);
   const pollRef        = useRef(null);
 
-  const surface  = isDark ? '#1F2022' : '#FFFFFF';
-  const surfLow  = isDark ? '#292a2c' : '#F8FAFC';
+  const surface  = isDark ? '#141416' : '#FFFFFF';
+  const surfLow  = isDark ? '#1E1E22' : '#F8FAFC';
   const border   = isDark ? 'rgba(70,69,84,0.2)' : 'rgba(0,0,0,0.08)';
   const textPri  = isDark ? '#e3e2e5' : '#0F172A';
   const textSec  = isDark ? '#908fa0' : '#64748B';
@@ -134,7 +134,7 @@ function ChatDrawer({ friend, onClose, isDark }) {
   /* Derive initials for friend avatar */
   const friendName    = friend?.username ?? friend?.name ?? '??';
   const friendInitial = getInitials(friendName);
-  const COLOURS = ['#6366F1','#A855F7','#22C55E','#F59E0B','#EF4444','#06B6D4'];
+  const COLOURS = ['#6366F1','#7C3AED','#22C55E','#F59E0B','#EF4444','#06B6D4'];
   const friendColor = friend?.avatar_color ?? COLOURS[(friend?.id ?? 0) % COLOURS.length];
 
   return (

@@ -188,7 +188,7 @@ function CardFace({ pKey, platform, surfLow, border, textPri, textSec, isDark, o
 function StatsCard({ platform, onSwitch, isDark, lcStats, cfStats, loading, onSaveAccount }) {
   const isFlipped = platform === 'cf';
 
-  const surface = isDark ? '#1b1c1e' : '#FFFFFF';
+  const surface = isDark ? '#141416' : '#FFFFFF';
   const surfLow = isDark ? '#222326' : '#F4F4F8';
   const border  = isDark ? 'rgba(70,69,84,0.2)' : 'rgba(0,0,0,0.07)';
   const textPri = isDark ? '#e3e2e5' : '#0F172A';

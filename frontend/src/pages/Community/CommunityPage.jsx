@@ -43,8 +43,8 @@ function CommunityPage({ theme, toggleTheme }) {
   const [newPost,      setNewPost]      = useState({ post_type: 'update', title: '', body: '', tags: '' });
   const [creating,     setCreating]     = useState(false);
 
-  const surface  = isDark ? '#1b1c1e' : '#FFFFFF';
-  const surfLow  = isDark ? '#292a2c' : '#F8FAFC';
+  const surface  = isDark ? '#141416' : '#FFFFFF';
+  const surfLow  = isDark ? '#1E1E22' : '#F8FAFC';
   const border   = isDark ? 'rgba(70,69,84,0.15)' : 'rgba(0,0,0,0.08)';
   const textPri  = isDark ? '#e3e2e5' : '#0F172A';
   const textSec  = isDark ? '#908fa0' : '#64748B';

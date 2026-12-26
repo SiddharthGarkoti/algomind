@@ -348,7 +348,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
             style={{
               background: 'linear-gradient(135deg, rgba(99,102,241,0.18), rgba(168,85,247,0.18))',
               borderColor: 'rgba(99,102,241,0.3)',
-              color: '#A855F7'
+              color: '#7C3AED'
             }}
           >
             <img src="/milo.png" alt="MILO" className="w-4 h-4 rounded-full object-cover" />
@@ -614,7 +614,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                     Time: {question.solution?.timeComplexity}
                   </span>
                   <span className="text-xs px-2.5 py-1 rounded-lg border font-mono font-semibold"
-                    style={{ background: 'rgba(168,85,247,0.1)', color: '#A855F7', borderColor: 'rgba(168,85,247,0.2)' }}>
+                    style={{ background: 'rgba(168,85,247,0.1)', color: '#7C3AED', borderColor: 'rgba(168,85,247,0.2)' }}>
                     Space: {question.solution?.spaceComplexity}
                   </span>
                 </div>

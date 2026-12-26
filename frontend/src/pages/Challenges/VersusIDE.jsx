@@ -335,7 +335,7 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
             <div className="flex items-center gap-2 px-3 py-1 rounded-xl text-xs"
               style={{ background: panelBg, border: `1px solid ${border}` }}>
               <div className="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold text-white shrink-0"
-                style={{ background: 'linear-gradient(135deg, #EC4899, #8B5CF6)' }}>
+                style={{ background: 'linear-gradient(135deg, #EC4899, #7C3AED)' }}>
                 {opponent.avatar ? <img src={opponent.avatar} alt={opponent.username} className="w-full h-full object-cover rounded-lg" /> : opponent.username[0].toUpperCase()}
               </div>
               <span className="font-semibold truncate max-w-28" style={{ color: textPri }}>

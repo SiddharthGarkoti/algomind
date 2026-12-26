@@ -7,7 +7,9 @@ function DashboardLayout({ children, theme, toggleTheme, hideHeader = false, noP
   const isDark = theme === 'dark';
   const [chatFriend, setChatFriend] = useState(null);
 
-  const bg = isDark ? '#09090B' : '#EDEDEF';
+  const bg = isDark
+    ? 'linear-gradient(160deg, #0E0E10 0%, #09090B 55%, #060607 100%)'
+    : 'linear-gradient(160deg, #F4F4F6 0%, #EDEDEF 55%, #E7E7EA 100%)';
 
   /* Listen for custom event from any child page (e.g. Friends) */
   useEffect(() => {

@@ -193,7 +193,7 @@ function PlanPage({ isDark, toggleTheme }) {
       style={{
         background: isDark
           ? 'radial-gradient(ellipse at 0% 0%, rgba(99,102,241,0.08) 0%, transparent 40%), #0A0A0B'
-          : 'linear-gradient(180deg, #FAFAFF 0%, #F0EDFF 50%, #F5F3FF 100%)',
+          : 'linear-gradient(180deg, #FAFAFF 0%, #F0EDFF 50%, #EDEDEF 100%)',
       }}
     >
       <PlanNavbar isDark={isDark} toggleTheme={toggleTheme} />
@@ -211,7 +211,7 @@ function PlanPage({ isDark, toggleTheme }) {
           onClick={() => setShowUsePlanModal(false)}
         >
           <div
-            className="bg-white dark:bg-[#1b1c1e] rounded-2xl shadow-2xl w-full max-w-sm mx-4 overflow-hidden border border-gray-200 dark:border-white/10 p-8"
+            className="bg-white dark:bg-[#141416] rounded-2xl shadow-2xl w-full max-w-sm mx-4 overflow-hidden border border-gray-200 dark:border-white/10 p-8"
             onClick={e => e.stopPropagation()}
           >
             {/* Header */}

@@ -59,8 +59,8 @@ function PrivacyPage({ isDark, toggleTheme }) {
 
   const bg      = isDark
     ? 'radial-gradient(circle at 0% 0%, rgba(99,102,241,0.1) 0%, transparent 40%), #0A0A0B'
-    : 'linear-gradient(180deg, #FAFAFF 0%, #F5F3FF 100%)';
-  const surface = isDark ? '#1b1c1e' : '#FFFFFF';
+    : 'linear-gradient(180deg, #FAFAFF 0%, #EDEDEF 100%)';
+  const surface = isDark ? '#141416' : '#FFFFFF';
   const border  = isDark ? 'rgba(70,69,84,0.2)' : 'rgba(0,0,0,0.08)';
   const textPri = isDark ? '#e3e2e5' : '#0F172A';
   const textSec = isDark ? '#908fa0' : '#475569';
@@ -86,7 +86,7 @@ function PrivacyPage({ isDark, toggleTheme }) {
           </button>
           <button onClick={toggleTheme}
             className="p-2 rounded-xl transition-gpu hover:opacity-70"
-            style={{ background: isDark ? '#292a2c' : '#F1F5F9', border: `1px solid ${border}`, color: textPri }}>
+            style={{ background: isDark ? '#1E1E22' : '#F1F5F9', border: `1px solid ${border}`, color: textPri }}>
             <span className="material-symbols-outlined text-lg">{isDark ? 'dark_mode' : 'light_mode'}</span>
           </button>
         </div>

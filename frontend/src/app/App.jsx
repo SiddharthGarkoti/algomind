@@ -33,7 +33,7 @@ const ConnectPlatformsPage = lazy(() => import('../pages/ConnectPlatforms/Connec
 // Minimal inline spinner — matches theme background to avoid harsh blink
 function PageSpinner() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F5F3FF] dark:bg-[#0A0A0B]">
+    <div className="min-h-screen flex items-center justify-center bg-[#EDEDEF] dark:bg-[#0A0A0B]">
       <div className="w-7 h-7 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
     </div>
   );

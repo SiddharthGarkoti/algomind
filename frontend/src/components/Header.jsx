@@ -16,7 +16,7 @@ function timeAgo(dateStr) {
 const TYPE_META = {
   friend_request:  { color: '#6366F1', icon: 'person' },
   friend_accepted: { color: '#22C55E', icon: 'how_to_reg' },
-  system:          { color: '#A855F7', icon: 'notifications' },
+  system:          { color: '#7C3AED', icon: 'notifications' },
   achievement:     { color: '#F59E0B', icon: 'military_tech' },
   message:         { color: '#06B6D4', icon: 'chat' },
   party_invite:    { color: '#e63946', icon: 'group_add' },
@@ -286,7 +286,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
       <div
         className="fixed bottom-6 left-6 z-[400] flex items-center gap-3 px-4 py-3 rounded-2xl shadow-2xl"
         style={{
-          background: isDark ? '#1F2022' : '#FFFFFF',
+          background: isDark ? '#141416' : '#FFFFFF',
           border: '1px solid rgba(34,197,94,0.3)',
           boxShadow: '0 8px 32px -8px rgba(34,197,94,0.3)',
           maxWidth: '260px',
@@ -313,7 +313,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
       <div
         className="fixed bottom-6 right-6 z-[400] flex items-start gap-3 px-4 py-3 rounded-2xl shadow-2xl"
         style={{
-          background: isDark ? '#1F2022' : '#FFFFFF',
+          background: isDark ? '#141416' : '#FFFFFF',
           border: '1px solid rgba(99,102,241,0.25)',
           boxShadow: '0 8px 32px -8px rgba(99,102,241,0.35)',
           maxWidth: '300px',

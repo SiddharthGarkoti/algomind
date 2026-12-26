@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import api from '../../utils/api.js';
 import { getInitials } from '../../utils/initials.js';
 
-const COLOURS = ['#6366F1','#A855F7','#22C55E','#F59E0B','#EF4444','#06B6D4','#EC4899','#8B5CF6'];
+const COLOURS = ['#6366F1','#7C3AED','#22C55E','#F59E0B','#EF4444','#06B6D4','#EC4899','#7C3AED'];
 const colourFor = (id) => COLOURS[(id ?? 0) % COLOURS.length];
 const initials  = (name) => getInitials(name);
 
@@ -27,8 +27,8 @@ function FriendsPage({ theme, toggleTheme }) {
   const [loading,        setLoading]        = useState(true);
   const [actionId,       setActionId]       = useState(null);
 
-  const surface = isDark ? '#1b1c1e' : '#FFFFFF';
-  const surfLow = isDark ? '#292a2c' : '#F8FAFC';
+  const surface = isDark ? '#141416' : '#FFFFFF';
+  const surfLow = isDark ? '#1E1E22' : '#F8FAFC';
   const border  = isDark ? 'rgba(70,69,84,0.15)' : 'rgba(0,0,0,0.08)';
   const textPri = isDark ? '#e3e2e5' : '#0F172A';
   const textSec = isDark ? '#908fa0' : '#64748B';

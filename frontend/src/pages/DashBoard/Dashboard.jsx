@@ -184,7 +184,7 @@ const DIFF_ICON = { easy: 'account_tree', medium: 'route', hard: 'psychology' };
 const DIFF_COLOR = { easy: '#22C55E', medium: '#6366F1', hard: '#EF4444' };
 
 function getTimeOfDayGreeting(username) {
-  let displayName = 'Engineer';
+  let displayName = 'User';
   if (username) {
     const raw = username.split('_')[0].split('.')[0];
     displayName = raw.charAt(0).toUpperCase() + raw.slice(1);
@@ -297,7 +297,9 @@ function Dashboard({ theme, toggleTheme }) {
     return tasks;
   })();
 
-  const bg = isDark ? '#09090B' : '#EDEDEF';
+  const bg = isDark
+    ? 'linear-gradient(160deg, #0E0E10 0%, #09090B 55%, #060607 100%)'
+    : 'linear-gradient(160deg, #F4F4F6 0%, #EDEDEF 55%, #E7E7EA 100%)';
   const surface = isDark ? '#111113' : '#F5F5F7';
   const surfaceLo = isDark ? '#18181B' : '#E7E7EB';
   const border = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(9, 9, 11, 0.10)';
@@ -316,10 +318,34 @@ function Dashboard({ theme, toggleTheme }) {
 
           <main className="w-full px-6 py-5 flex gap-6 flex-grow page-enter">
 
-            {/* Left Column - empty card shells */}
+            {/* Left Column - greeting + empty card shells */}
             <div className="flex-grow flex flex-col gap-6 min-w-0">
-              <section className="rounded-2xl p-6 sm:p-7 shrink-0 min-h-[160px]" style={{ background: surface, border: `1px solid ${border}` }} />
-              <div className="rounded-2xl p-6 flex-grow min-h-[320px]" style={{ background: surface, border: `1px solid ${border}` }} />
+              <div className="pt-1 pb-1">
+                <h1 className="font-bold font-headline tracking-tight" style={{ color: textPri }}>
+                  {greeting.title}
+                </h1>
+                <blockquote className="quote-hang text-sm font-normal mt-1.5 leading-relaxed" style={{ color: textSec }}>
+                  {greeting.quote}
+                </blockquote>
+              </div>
+              <section
+                className="rounded-2xl p-6 sm:p-7 shrink-0 min-h-[160px] task-card-anim stagger-1"
+                style={{
+                  background: isDark
+                    ? 'linear-gradient(145deg, #161619 0%, #121215 48%, #0E0E10 100%)'
+                    : 'linear-gradient(145deg, #FFFFFF 0%, #F7F7F9 52%, #F1F1F4 100%)',
+                  border: `1px solid ${border}`,
+                }}
+              />
+              <div
+                className="rounded-2xl p-6 flex-grow min-h-[320px] task-card-anim stagger-2"
+                style={{
+                  background: isDark
+                    ? 'linear-gradient(145deg, #161619 0%, #121215 48%, #0E0E10 100%)'
+                    : 'linear-gradient(145deg, #FFFFFF 0%, #F7F7F9 52%, #F1F1F4 100%)',
+                  border: `1px solid ${border}`,
+                }}
+              />
             </div>
             <RightPanel isDark={isDark} />
           </main>

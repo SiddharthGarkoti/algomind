@@ -416,7 +416,7 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
   const planTier = (user?.plan_tier || 'basic').toLowerCase();
   const planLabel = planTier === 'pro' ? 'Pro Member' : planTier === 'starter' ? 'Plus Member' : 'Free Tier';
   const planBadgeBg = planTier === 'pro' ? 'rgba(168,85,247,0.12)' : planTier === 'starter' ? 'rgba(59,130,246,0.12)' : 'rgba(34,197,94,0.12)';
-  const planBadgeColor = planTier === 'pro' ? '#A855F7' : planTier === 'starter' ? '#3B82F6' : '#22C55E';
+  const planBadgeColor = planTier === 'pro' ? '#7C3AED' : planTier === 'starter' ? '#3B82F6' : '#22C55E';
 
   // Navigation Items
   const navTabs = [

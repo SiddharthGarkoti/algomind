@@ -45,7 +45,7 @@ export function AuthOnlyRoute({ children }) {
       <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-[#0A0A0B] px-4">
         <div
           className="max-w-sm w-full rounded-2xl p-10 text-center shadow-2xl border"
-          style={{ background: 'var(--surface, #1b1c1e)', borderColor: 'rgba(99,102,241,0.2)' }}
+          style={{ background: 'var(--surface, #141416)', borderColor: 'rgba(99,102,241,0.2)' }}
         >
           <div
             className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-lg"

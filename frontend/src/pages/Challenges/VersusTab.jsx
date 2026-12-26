@@ -608,7 +608,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                 {opponentMember ? (
                   <>
                     <div className="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center font-bold text-white text-base shadow-sm"
-                      style={{ background: 'linear-gradient(135deg, #EC4899, #8B5CF6)' }}>
+                      style={{ background: 'linear-gradient(135deg, #EC4899, #7C3AED)' }}>
                       {opponentMember.username[0].toUpperCase()}
                     </div>
                     <div>

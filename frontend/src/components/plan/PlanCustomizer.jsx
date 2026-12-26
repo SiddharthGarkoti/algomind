@@ -69,8 +69,8 @@ function PlanCustomizer({
             </div>
             {aiLoading ? (
               <div className="space-y-2 flex-grow">
-                <div className="h-3 rounded-full w-3/4 animate-pulse" style={{ background: isDark ? '#292a2c' : '#E2E8F0' }} />
-                <div className="h-3 rounded-full w-1/2 animate-pulse" style={{ background: isDark ? '#292a2c' : '#E2E8F0' }} />
+                <div className="h-3 rounded-full w-3/4 animate-pulse" style={{ background: isDark ? '#1E1E22' : '#E2E8F0' }} />
+                <div className="h-3 rounded-full w-1/2 animate-pulse" style={{ background: isDark ? '#1E1E22' : '#E2E8F0' }} />
               </div>
             ) : (
               <div className="flex-grow">

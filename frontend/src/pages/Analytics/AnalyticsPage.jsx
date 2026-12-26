@@ -31,7 +31,7 @@ const CURRICULUM_CATALOG = [
 /* ── Helper to determine mastery tier ── */
 function getMasteryTier(solved) {
   if (solved >= 40) return { key: 'mastered', label: 'Mastered', color: '#C084FC', bg: 'rgba(192,132,252,0.12)', border: 'rgba(192,132,252,0.25)', next: null };
-  if (solved >= 20) return { key: 'proficient', label: 'Proficient', color: '#A855F7', bg: 'rgba(168,85,247,0.12)', border: 'rgba(168,85,247,0.25)', next: 40 };
+  if (solved >= 20) return { key: 'proficient', label: 'Proficient', color: '#7C3AED', bg: 'rgba(168,85,247,0.12)', border: 'rgba(168,85,247,0.25)', next: 40 };
   if (solved >= 5)  return { key: 'intermediate', label: 'Intermediate', color: '#818CF8', bg: 'rgba(99,102,241,0.12)', border: 'rgba(99,102,241,0.25)', next: 20 };
   return { key: 'novice', label: 'Novice', color: '#94A3B8', bg: 'rgba(148,163,184,0.12)', border: 'rgba(148,163,184,0.25)', next: 5 };
 }
@@ -55,7 +55,7 @@ function SolvedDonut({ easy, medium, hard, surfLow, textPri, textSec }) {
             strokeDasharray={`${easyLen} ${circ}`} strokeLinecap="round" />
         )}
         {medLen > 0 && (
-          <circle cx="50" cy="50" r={R} fill="none" stroke="#A855F7" strokeWidth="10"
+          <circle cx="50" cy="50" r={R} fill="none" stroke="#7C3AED" strokeWidth="10"
             strokeDasharray={`${medLen} ${circ}`} strokeDashoffset={`-${easyLen}`} strokeLinecap="round" />
         )}
         {hardLen > 0 && (
@@ -74,8 +74,8 @@ function SolvedDonut({ easy, medium, hard, surfLow, textPri, textSec }) {
 /* ── Main page ── */
 function AnalyticsPage({ theme, toggleTheme }) {
   const isDark  = theme === 'dark';
-  const surface = isDark ? '#1b1c1e' : '#FFFFFF';
-  const surfLow = isDark ? '#292a2c' : '#F8FAFC';
+  const surface = isDark ? '#141416' : '#FFFFFF';
+  const surfLow = isDark ? '#1E1E22' : '#F8FAFC';
   const border  = isDark ? 'rgba(70,69,84,0.15)' : 'rgba(0,0,0,0.08)';
   const textPri = isDark ? '#e3e2e5' : '#0F172A';
   const textSec = isDark ? '#908fa0' : '#64748B';
@@ -297,7 +297,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
                 </div>
                 <div className="flex items-center gap-1.5 text-xs font-medium" style={{ color: textSec }}>
                   <span style={{ color: '#6366F1' }}>{currentStats.easy}E</span> ·
-                  <span style={{ color: '#A855F7' }}>{currentStats.medium}M</span> ·
+                  <span style={{ color: '#7C3AED' }}>{currentStats.medium}M</span> ·
                   <span style={{ color: '#C084FC' }}>{currentStats.hard}H</span>
                 </div>
               </div>
@@ -327,7 +327,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
                 style={{ background: surface, border: `1px solid ${border}` }}>
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-xs font-bold uppercase tracking-wider" style={{ color: textSec }}>Contest Standing</span>
-                  <span className="material-symbols-outlined text-sm" style={{ color: '#A855F7' }}>military_tech</span>
+                  <span className="material-symbols-outlined text-sm" style={{ color: '#7C3AED' }}>military_tech</span>
                 </div>
                 <div className="flex items-baseline gap-1.5 my-1">
                   <span className="text-2xl font-headline font-extrabold tracking-tight" style={{ color: textPri }}>
@@ -386,7 +386,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
                   <div className="flex-grow space-y-2.5">
                     {[
                       { label: 'Easy',   val: currentStats.easy,   color: '#6366F1' },
-                      { label: 'Medium', val: currentStats.medium, color: '#A855F7' },
+                      { label: 'Medium', val: currentStats.medium, color: '#7C3AED' },
                       { label: 'Hard',   val: currentStats.hard,   color: '#C084FC' },
                     ].map(({ label, val, color }) => (
                       <div key={label}>
@@ -833,7 +833,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
                     className="px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-gpu hover:opacity-90 active:scale-95 cursor-pointer shadow-lg"
                     style={{
                       background: isMastered
-                        ? 'linear-gradient(135deg, #7C3AED, #A855F7)'
+                        ? 'linear-gradient(135deg, #7C3AED, #7C3AED)'
                         : 'linear-gradient(135deg, #6366F1, #818CF8)',
                       color: '#FFFFFF'
                     }}>

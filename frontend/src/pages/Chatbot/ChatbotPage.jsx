@@ -633,7 +633,7 @@ function ChatbotPage({ theme, toggleTheme }) {
                           className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5 border"
                           style={{
                             background: chat.model === 'sage'
-                              ? 'linear-gradient(135deg, #A855F7, #EC4899)'
+                              ? 'linear-gradient(135deg, #7C3AED, #EC4899)'
                               : 'linear-gradient(135deg, #6366F1, #818CF8)',
                             borderColor: 'rgba(255, 255, 255, 0.2)',
                           }}
@@ -703,7 +703,7 @@ function ChatbotPage({ theme, toggleTheme }) {
                     <div className="w-8 h-8 rounded-full overflow-hidden p-0.5 border flex items-center justify-center shrink-0 mt-1 shadow-md"
                       style={{
                         background: msg.botVersion === 'sage'
-                          ? 'linear-gradient(135deg, #A855F7, #EC4899)'
+                          ? 'linear-gradient(135deg, #7C3AED, #EC4899)'
                           : 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)',
                         borderColor: 'rgba(255,255,255,0.2)',
                       }}>
@@ -757,7 +757,7 @@ function ChatbotPage({ theme, toggleTheme }) {
                   <div className="w-8 h-8 rounded-full overflow-hidden p-0.5 border flex items-center justify-center shrink-0 mt-1 shadow-md"
                     style={{
                       background: selectedBot === 'sage'
-                        ? 'linear-gradient(135deg, #A855F7, #EC4899)'
+                        ? 'linear-gradient(135deg, #7C3AED, #EC4899)'
                         : 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)',
                       borderColor: 'rgba(255,255,255,0.2)',
                     }}>
@@ -901,7 +901,7 @@ function ChatbotPage({ theme, toggleTheme }) {
                       }}
                     >
                       <div className="w-6 h-6 rounded-full overflow-hidden p-0.5 border shrink-0 mt-0.5"
-                        style={{ background: 'linear-gradient(135deg, #A855F7, #EC4899)', borderColor: 'rgba(255,255,255,0.2)' }}>
+                        style={{ background: 'linear-gradient(135deg, #7C3AED, #EC4899)', borderColor: 'rgba(255,255,255,0.2)' }}>
                         <img src="/milo.png" alt="Sage Milo" className="w-full h-full rounded-full object-cover bg-black" />
                       </div>
                       <div className="flex-1 min-w-0">
@@ -959,7 +959,7 @@ function ChatbotPage({ theme, toggleTheme }) {
 
             <div className="w-14 h-14 mx-auto rounded-2xl flex items-center justify-center mb-4 border"
               style={{
-                background: 'linear-gradient(135deg, #A855F7, #EC4899)',
+                background: 'linear-gradient(135deg, #7C3AED, #EC4899)',
                 borderColor: 'rgba(255, 255, 255, 0.25)',
                 boxShadow: '0 0 25px rgba(168, 85, 247, 0.4)',
               }}>

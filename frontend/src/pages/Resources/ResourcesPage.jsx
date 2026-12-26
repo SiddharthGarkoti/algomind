@@ -7,7 +7,7 @@ const RESOURCES = [
     { title: 'Python DSA Syntax',          desc: 'List, dict, heapq, deque — quick reference',         icon: 'terminal', color: '#22C55E' },
   ]},
   { category: 'Algorithm Guides', items: [
-    { title: 'Graph Algorithms PDF',       desc: 'BFS, DFS, Dijkstra, Bellman-Ford, Floyd-Warshall',   icon: 'account_tree', color: '#8B5CF6' },
+    { title: 'Graph Algorithms PDF',       desc: 'BFS, DFS, Dijkstra, Bellman-Ford, Floyd-Warshall',   icon: 'account_tree', color: '#7C3AED' },
     { title: 'Dynamic Programming Patterns', desc: '15 DP patterns with examples & code',              icon: 'psychology', color: '#EC4899' },
     { title: 'Binary Search Variants',     desc: 'All search space variations and templates',           icon: 'search', color: '#06B6D4' },
   ]},
@@ -20,8 +20,8 @@ const RESOURCES = [
 
 function ResourcesPage({ theme, toggleTheme }) {
   const isDark  = theme === 'dark';
-  const surface = isDark ? '#1b1c1e' : '#FFFFFF';
-  const surfLow = isDark ? '#292a2c' : '#F8FAFC';
+  const surface = isDark ? '#141416' : '#FFFFFF';
+  const surfLow = isDark ? '#1E1E22' : '#F8FAFC';
   const border  = isDark ? 'rgba(70,69,84,0.15)' : 'rgba(0,0,0,0.08)';
   const textPri = isDark ? '#e3e2e5' : '#0F172A';
   const textSec = isDark ? '#908fa0' : '#64748B';

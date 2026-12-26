@@ -120,12 +120,12 @@ function ContestTab({ isDark }) {
             <p className="text-xs" style={{ color: t.textSec }}>Last Sunday of month · 3 hours · 6 problems</p>
           </div>
           <div className="ml-auto px-3 py-1 rounded-full text-xs font-bold"
-            style={{ background: 'rgba(168,85,247,0.12)', color: '#A855F7' }}>
+            style={{ background: 'rgba(168,85,247,0.12)', color: '#7C3AED' }}>
             Coming Soon
           </div>
         </div>
         <div className="rounded-2xl p-6 text-center" style={{ background: t.surfLow, border: `1px solid ${t.border}` }}>
-          <span className="material-symbols-outlined text-4xl mb-3 block" style={{ color: '#A855F7', opacity: 0.4 }}>workspace_premium</span>
+          <span className="material-symbols-outlined text-4xl mb-3 block" style={{ color: '#7C3AED', opacity: 0.4 }}>workspace_premium</span>
           <p className="text-sm font-semibold mb-1" style={{ color: t.textPri }}>No active monthly contest</p>
           <p className="text-xs" style={{ color: t.textSec }}>Monthly Grand Prix launches soon. Earn exclusive badges and climb the global leaderboard.</p>
         </div>
@@ -539,7 +539,7 @@ function PartyLobby({ party, me, isDark, onStart, onShuffleFilter, onAddQuestion
               <div className="flex gap-2">
                 <button onClick={() => setShowShuffle(true)}
                   className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-gpu hover:opacity-90"
-                  style={{ background: 'rgba(168,85,247,0.15)', color: '#A855F7' }}>
+                  style={{ background: 'rgba(168,85,247,0.15)', color: '#7C3AED' }}>
                   <span className="material-symbols-outlined text-sm">auto_awesome</span>
                   AI Shuffle
                 </button>
@@ -1321,7 +1321,7 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
                                 className="h-full rounded-full transition-gpu duration-700"
                                 style={{
                                   width: `${totalQ > 0 ? (m.completed_count / totalQ) * 100 : 0}%`,
-                                  background: m.username === me ? '#6366F1' : '#A855F7',
+                                  background: m.username === me ? '#6366F1' : '#7C3AED',
                                 }}
                               />
                             </div>
@@ -2095,7 +2095,7 @@ function PartyTab({ isDark, isRankedView = false, onActiveMatchChange }) {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {[
               { icon: 'add_circle', color: '#6366F1', title: 'Host Creates', desc: 'Set duration, question count, and mode (manual or AI shuffle).' },
-              { icon: 'groups', color: '#A855F7', title: 'Friends Join', desc: 'Share the party code or link. Everyone joins the lobby.' },
+              { icon: 'groups', color: '#7C3AED', title: 'Friends Join', desc: 'Share the party code or link. Everyone joins the lobby.' },
               { icon: 'emoji_events', color: '#22C55E', title: 'First Wins!', desc: 'Solve problems on LeetCode/CF. Click "I solved it" to verify. First to clear all wins.' },
             ].map(({ icon, color, title, desc }) => (
               <GlassCard key={title} isDark={isDark} className="p-6 text-center">
@@ -2387,11 +2387,11 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
                     background: opts.question_mode === 'shuffle'
                       ? (isDark ? 'rgba(168,85,247,0.12)' : 'rgba(168,85,247,0.06)')
                       : (isDark ? '#1C1D21' : '#F8FAFC'),
-                    borderColor: opts.question_mode === 'shuffle' ? '#A855F7' : (isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)'),
+                    borderColor: opts.question_mode === 'shuffle' ? '#7C3AED' : (isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)'),
                   }}
                 >
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="material-symbols-outlined text-lg" style={{ color: opts.question_mode === 'shuffle' ? '#A855F7' : t.textSec }}>
+                    <span className="material-symbols-outlined text-lg" style={{ color: opts.question_mode === 'shuffle' ? '#7C3AED' : t.textSec }}>
                       auto_awesome
                     </span>
                     <span className="text-sm font-bold" style={{ color: opts.question_mode === 'shuffle' ? t.textPri : t.textSec }}>
@@ -2410,11 +2410,11 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
                     background: opts.question_mode === 'manual'
                       ? (isDark ? 'rgba(168,85,247,0.12)' : 'rgba(168,85,247,0.06)')
                       : (isDark ? '#1C1D21' : '#F8FAFC'),
-                    borderColor: opts.question_mode === 'manual' ? '#A855F7' : (isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)'),
+                    borderColor: opts.question_mode === 'manual' ? '#7C3AED' : (isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)'),
                   }}
                 >
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="material-symbols-outlined text-lg" style={{ color: opts.question_mode === 'manual' ? '#A855F7' : t.textSec }}>
+                    <span className="material-symbols-outlined text-lg" style={{ color: opts.question_mode === 'manual' ? '#7C3AED' : t.textSec }}>
                       playlist_add
                     </span>
                     <span className="text-sm font-bold" style={{ color: opts.question_mode === 'manual' ? t.textPri : t.textSec }}>

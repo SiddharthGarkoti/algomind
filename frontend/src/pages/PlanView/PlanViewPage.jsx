@@ -1462,7 +1462,7 @@ function PlanViewPage({ theme, toggleTheme }) {
   const textPri = isDark ? '#e3e2e5' : '#0F172A';
   const textSec = isDark ? '#908fa0' : '#64748B';
   const border  = isDark ? 'rgba(70,69,84,0.18)' : 'rgba(0,0,0,0.07)';
-  const surface = isDark ? '#1b1c1e' : '#FFFFFF';
+  const surface = isDark ? '#141416' : '#FFFFFF';
 
   /* ── Loading state ── */
   if (loadingTopics || !topic) {
@@ -1529,7 +1529,7 @@ function PlanViewPage({ theme, toggleTheme }) {
                   className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-gpu shrink-0"
                   style={{
                     background: isActive
-                      ? (isMaster2 ? 'linear-gradient(135deg, #7C3AED, #A855F7)' : '#6366F1')
+                      ? (isMaster2 ? 'linear-gradient(135deg, #7C3AED, #7C3AED)' : '#6366F1')
                       : isPast
                         ? (isDark ? 'rgba(99,102,241,0.12)' : 'rgba(99,102,241,0.08)')
                         : (isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)'),
@@ -1644,7 +1644,7 @@ function PlanViewPage({ theme, toggleTheme }) {
                   {isMasterII ? 'Master II Advanced Core' : 'Core Concept'}
                 </p>
                 <span className="text-xs px-2 py-0.5 rounded-full font-bold"
-                  style={{ background: topic.level === 'Foundation' ? 'rgba(99,102,241,0.1)' : topic.level === 'Expert' ? 'rgba(239,68,68,0.1)' : 'rgba(168,85,247,0.1)', color: topic.level === 'Foundation' ? '#6366F1' : topic.level === 'Expert' ? '#EF4444' : '#A855F7' }}>
+                  style={{ background: topic.level === 'Foundation' ? 'rgba(99,102,241,0.1)' : topic.level === 'Expert' ? 'rgba(239,68,68,0.1)' : 'rgba(168,85,247,0.1)', color: topic.level === 'Foundation' ? '#6366F1' : topic.level === 'Expert' ? '#EF4444' : '#7C3AED' }}>
                   {topic.level}
                 </span>
                 {isMasterII && (
@@ -1880,7 +1880,7 @@ function PlanViewPage({ theme, toggleTheme }) {
                                     : t.level === 'Advanced' ? 'rgba(168,85,247,0.15)'
                                     : 'rgba(59,130,246,0.15)',
                                   color: t.level === 'Expert' ? '#EF4444'
-                                    : t.level === 'Advanced' ? '#A855F7'
+                                    : t.level === 'Advanced' ? '#7C3AED'
                                     : '#3B82F6'
                                 }}
                               >
@@ -2018,7 +2018,7 @@ function PlanViewPage({ theme, toggleTheme }) {
                                   : t.level === 'Advanced' ? 'rgba(168,85,247,0.15)'
                                   : 'rgba(59,130,246,0.15)',
                                 color: t.level === 'Expert' ? '#EF4444'
-                                  : t.level === 'Advanced' ? '#A855F7'
+                                  : t.level === 'Advanced' ? '#7C3AED'
                                   : '#3B82F6'
                               }}
                             >

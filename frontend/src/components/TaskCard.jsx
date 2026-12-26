@@ -18,7 +18,7 @@ function TaskCard({ title, difficulty, category, icon, iconColor, diffBg, diffCo
 
   const diffNormalized = (difficulty || '').toLowerCase();
   const badgeColor = diffNormalized === 'easy' ? '#818CF8'
-    : diffNormalized === 'medium' ? '#A855F7'
+    : diffNormalized === 'medium' ? '#7C3AED'
     : diffNormalized === 'hard' ? '#C084FC'
     : '#818CF8';
   const badgeBg = diffNormalized === 'easy' ? 'rgba(99, 102, 241, 0.12)'

@@ -111,7 +111,7 @@ function LoginPage({ isDark, toggleTheme }) {
 
   return (
     <div
-      className="login-page min-h-screen flex flex-col font-body overflow-x-hidden selection:bg-purple-500/30 bg-[#F8F9FE] dark:bg-[#000000] text-gray-900 dark:text-gray-200 transition-colors duration-300 relative"
+      className="login-page min-h-screen flex flex-col font-body overflow-x-hidden selection:bg-purple-500/30 bg-[#EDEDEF] dark:bg-[#000000] text-gray-900 dark:text-gray-200 transition-colors duration-300 relative"
       style={{ backgroundColor: isDark ? '#000000' : undefined }}
     >
 
