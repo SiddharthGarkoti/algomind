@@ -520,7 +520,7 @@ function Dashboard({ theme, toggleTheme }) {
                       : '0 12px 30px -18px rgba(9,9,11,0.16)',
                   }}
                 >
-                  {/* Ambient radial light behind star */}
+                  {/* Ambient radial light behind corner glint */}
                   <div
                     className="star-glow pointer-events-none absolute -top-12 -right-8 w-44 h-44 rounded-full"
                     style={{
@@ -531,28 +531,39 @@ function Dashboard({ theme, toggleTheme }) {
                     aria-hidden="true"
                   />
 
-                  {/* Classic radiant shining star (halo + rotating glint rays + crisp 5-point star core) */}
+                  {/* Minimal corner glint: one horizontal + one vertical hairline that dims & shines */}
                   <div
-                    className="pointer-events-none absolute top-4 right-5 w-11 h-11 flex items-center justify-center"
+                    className="corner-glint pointer-events-none absolute top-4 right-5 w-10 h-10 flex items-center justify-center"
                     aria-hidden="true"
                   >
-                    <svg
-                      className="star-rays absolute inset-0 w-full h-full"
-                      viewBox="0 0 44 44"
-                      fill="none"
-                    >
-                      <line x1="22" y1="2" x2="22" y2="42" stroke={isDark ? 'rgba(244,244,245,0.48)' : 'rgba(39,39,42,0.28)'} strokeWidth="1" strokeLinecap="round" />
-                      <line x1="2" y1="22" x2="42" y2="22" stroke={isDark ? 'rgba(244,244,245,0.48)' : 'rgba(39,39,42,0.28)'} strokeWidth="1" strokeLinecap="round" />
-                      <line x1="9" y1="9" x2="35" y2="35" stroke={isDark ? 'rgba(244,244,245,0.28)' : 'rgba(39,39,42,0.16)'} strokeWidth="0.9" strokeLinecap="round" />
-                      <line x1="35" y1="9" x2="9" y2="35" stroke={isDark ? 'rgba(244,244,245,0.28)' : 'rgba(39,39,42,0.16)'} strokeWidth="0.9" strokeLinecap="round" />
-                    </svg>
-                    <svg
-                      className="star-core relative w-6 h-6"
-                      viewBox="0 0 24 24"
-                      fill={isDark ? '#F4F4F5' : '#27272A'}
-                    >
-                      <path d="M12 2.2L14.95 8.18L21.55 9.14L16.77 13.79L17.9 20.36L12 17.26L6.1 20.36L7.23 13.79L2.45 9.14L9.05 8.18L12 2.2Z" />
-                    </svg>
+                    {/* Horizontal hairline */}
+                    <span
+                      className="absolute h-[1.5px] w-10 rounded-full"
+                      style={{
+                        background: isDark
+                          ? 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.92) 50%, transparent 100%)'
+                          : 'linear-gradient(90deg, transparent 0%, rgba(9,9,11,0.72) 50%, transparent 100%)',
+                      }}
+                    />
+                    {/* Vertical hairline */}
+                    <span
+                      className="absolute w-[1.5px] h-10 rounded-full"
+                      style={{
+                        background: isDark
+                          ? 'linear-gradient(180deg, transparent 0%, rgba(255,255,255,0.92) 50%, transparent 100%)'
+                          : 'linear-gradient(180deg, transparent 0%, rgba(9,9,11,0.72) 50%, transparent 100%)',
+                      }}
+                    />
+                    {/* Tiny crisp core point */}
+                    <span
+                      className="absolute w-1.5 h-1.5 rounded-full"
+                      style={{
+                        background: isDark ? '#FFFFFF' : '#18181B',
+                        boxShadow: isDark
+                          ? '0 0 10px 2px rgba(255,255,255,0.65)'
+                          : '0 0 8px 1px rgba(9,9,11,0.35)',
+                      }}
+                    />
                   </div>
 
                   <div className="relative z-[1] flex flex-col sm:flex-row sm:items-end justify-between gap-4 pr-8">

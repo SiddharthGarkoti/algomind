@@ -264,19 +264,24 @@
   from { opacity: 0; transform: translate3d(0, 14px, 0); }
   to   { opacity: 1; transform: translate3d(0, 0, 0); }
 }
-@keyframes starTwinkleCore {
-  0%, 100% { opacity: 0.72; transform: scale3d(0.9, 0.9, 1); }
-  45%      { opacity: 1;    transform: scale3d(1.12, 1.12, 1); }
-  70%      { opacity: 0.85; transform: scale3d(0.97, 0.97, 1); }
+@keyframes cornerGlintPulse {
+  0%, 100% { opacity: 0.22; transform: scale3d(0.92, 0.92, 1); }
+  50%      { opacity: 1;    transform: scale3d(1.06, 1.06, 1); }
 }
-@keyframes starRaySpin {
-  0%   { transform: rotate(0deg) scale3d(0.95, 0.95, 1); opacity: 0.36; }
-  50%  { transform: rotate(45deg) scale3d(1.08, 1.08, 1); opacity: 0.82; }
-  100% { transform: rotate(90deg) scale3d(0.95, 0.95, 1); opacity: 0.36; }
+@keyframes cornerGlowPulse {
+  0%, 100% { opacity: 0.16; transform: scale3d(0.82, 0.82, 1); }
+  50%      { opacity: 0.62; transform: scale3d(1.18, 1.18, 1); }
 }
-@keyframes starGlowPulse {
-  0%, 100% { opacity: 0.32; transform: scale3d(0.84, 0.84, 1); }
-  50%      { opacity: 0.78; transform: scale3d(1.22, 1.22, 1); }
+
+.corner-glint {
+  animation: cornerGlintPulse 3.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+.star-glow {
+  animation: cornerGlowPulse 3.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  transform-origin: center;
+  will-change: transform, opacity;
 }
 @keyframes questionSlideDown {
   0%   { opacity: 0.55; transform: translate3d(0, -34px, 0); }
@@ -299,21 +304,6 @@
   100% { scale: 1; }
 }
 
-.star-core {
-  animation: starTwinkleCore 2.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-  transform-origin: center;
-  will-change: transform, opacity;
-}
-.star-rays {
-  animation: starRaySpin 7.2s ease-in-out infinite;
-  transform-origin: center;
-  will-change: transform, opacity;
-}
-.star-glow {
-  animation: starGlowPulse 2.8s ease-in-out infinite;
-  transform-origin: center;
-  will-change: transform, opacity;
-}
 .question-slide-down {
   animation: questionSlideDown 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
   will-change: transform, opacity;
