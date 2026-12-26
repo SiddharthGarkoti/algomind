@@ -924,10 +924,54 @@ export function loadProgress(userId) {
     return parsed;
   } catch { return null; }
 }
+/* ── Write a tiny 3-row snapshot so Dashboard renders in 0ms without importing this 615KB chunk ── */
+function writeDashboardSnapshot(userId, data) {
+  try {
+    const queue = Array.isArray(data?.queue) && data.queue.length > 0 ? data.queue : DEFAULT_QUEUE;
+    const startIdx = Math.min(Math.max(0, data?.currentIdx ?? 0), Math.max(0, queue.length - 1));
+    const doneSet = new Set(data?.done ?? []);
+    const verifiedSet = new Set(data?.verified ?? []);
+    const rows = [];
+    const seenIds = new Set();
+
+    const appendFromTopic = (tId) => {
+      const t = TOPIC_MAP[tId];
+      if (!t || !Array.isArray(t.compulsory)) return;
+      for (const p of t.compulsory) {
+        if (rows.length >= 3) return;
+        if (!p || !p.title || seenIds.has(p.id)) continue;
+        seenIds.add(p.id);
+        rows.push({
+          id: p.id,
+          topicId: t.id,
+          title: p.title,
+          difficulty: (p.difficulty || 'Medium').toLowerCase(),
+          category: t.name,
+          slug: p.slug || '',
+          href: p.link || `https://leetcode.com/problems/${p.slug}/`,
+          platform: (p.platform || 'LeetCode').toLowerCase(),
+          isDone: doneSet.has(p.id) || verifiedSet.has(p.id),
+          isVerified: verifiedSet.has(p.id),
+        });
+      }
+    };
+
+    if (queue[startIdx]) appendFromTopic(queue[startIdx]);
+    for (let i = startIdx + 1; i < queue.length && rows.length < 3; i++) appendFromTopic(queue[i]);
+    for (let i = 0; i < DEFAULT_QUEUE.length && rows.length < 3; i++) appendFromTopic(DEFAULT_QUEUE[i]);
+
+    localStorage.setItem(`algomind_dashboard_plan_cache_${userId}`, JSON.stringify(rows));
+    return rows;
+  } catch {
+    return [];
+  }
+}
+
 export function saveProgress(userId, data) {
   try {
     localStorage.setItem(`algomind_plan_v2_${userId}`, JSON.stringify(data));
-    window.dispatchEvent(new CustomEvent('algomind:plan-updated', { detail: { userId, data } }));
+    const snapshot = writeDashboardSnapshot(userId, data);
+    window.dispatchEvent(new CustomEvent('algomind:plan-updated', { detail: { userId, data, snapshot } }));
   } catch {}
 }
 

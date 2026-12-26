@@ -221,18 +221,83 @@ function getTimeOfDayGreeting(username) {
   };
 }
 
+/* Instant Frame-0 seed matching PlanViewPage's default Arrays & Prefix Sum topic (zero 615KB import) */
+const DEFAULT_ARRAYS_PLAN = [
+  {
+    id: 'arr-1-a',
+    topicId: 'arrays-1',
+    title: 'Maximum Subarray',
+    difficulty: 'medium',
+    category: 'Arrays & Prefix Sum',
+    slug: 'maximum-subarray',
+    href: 'https://leetcode.com/problems/maximum-subarray/',
+    platform: 'leetcode',
+    isDone: false,
+    isVerified: false,
+  },
+  {
+    id: 'arr-1-b',
+    topicId: 'arrays-1',
+    title: 'Product of Array Except Self',
+    difficulty: 'medium',
+    category: 'Arrays & Prefix Sum',
+    slug: 'product-of-array-except-self',
+    href: 'https://leetcode.com/problems/product-of-array-except-self/',
+    platform: 'leetcode',
+    isDone: false,
+    isVerified: false,
+  },
+  {
+    id: 'arr-1-c',
+    topicId: 'arrays-1',
+    title: 'Subarray Sum Equals K',
+    difficulty: 'medium',
+    category: 'Arrays & Prefix Sum',
+    slug: 'subarray-sum-equals-k',
+    href: 'https://leetcode.com/problems/subarray-sum-equals-k/',
+    platform: 'leetcode',
+    isDone: false,
+    isVerified: false,
+  },
+];
+
+function readPlanSnapshotSync(userId) {
+  try {
+    const snap = JSON.parse(localStorage.getItem(`algomind_dashboard_plan_cache_${userId}`) || 'null');
+    if (Array.isArray(snap) && snap.length > 0) return snap;
+  } catch { }
+  try {
+    const saved = JSON.parse(localStorage.getItem(`algomind_plan_v2_${userId}`) || 'null');
+    if (saved) {
+      const doneSet = new Set(saved.done ?? []);
+      const verifiedSet = new Set(saved.verified ?? []);
+      return DEFAULT_ARRAYS_PLAN.map((q) => ({
+        ...q,
+        isDone: doneSet.has(q.id) || verifiedSet.has(q.id),
+        isVerified: verifiedSet.has(q.id),
+      }));
+    }
+  } catch { }
+  return DEFAULT_ARRAYS_PLAN;
+}
+
 function Dashboard({ theme, toggleTheme }) {
   const navigate = useNavigate();
   const { user, updateUser } = useAuth();
   const isDark = theme === 'dark';
   const greeting = getTimeOfDayGreeting(user?.username);
+  const userId = user?.id ?? 'guest';
+
+  const cachedAnalytics = (() => {
+    try { return JSON.parse(localStorage.getItem(`algomind_dash_analytics_${userId}`) || 'null'); } catch { return null; }
+  })();
 
   const [chatFriend, setChatFriend] = useState(null);
-  const [weakAreas, setWeakAreas] = useState([]);
-  const [platforms, setPlatforms] = useState([]);
-  const [summary, setSummary] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [planQuestions, setPlanQuestions] = useState([]);
+  const [weakAreas, setWeakAreas] = useState(() => cachedAnalytics?.weakAreas ?? []);
+  const [platforms, setPlatforms] = useState(() => cachedAnalytics?.platforms ?? []);
+  const [summary, setSummary] = useState(() => cachedAnalytics?.summary ?? null);
+  const [loading, setLoading] = useState(() => !cachedAnalytics);
+  const [planQuestions, setPlanQuestions] = useState(() => readPlanSnapshotSync(userId));
   const [verifyingCheck, setVerifyingCheck] = useState(false);
   const [flippingKeys, setFlippingKeys] = useState(() => new Set());
   const [slidingDownKeys, setSlidingDownKeys] = useState(() => new Set());
@@ -240,7 +305,6 @@ function Dashboard({ theme, toggleTheme }) {
   const [heldTopOrderIds, setHeldTopOrderIds] = useState(null);
   const planModRef = useRef(null);
   const lastAutoCheckRef = useRef(0);
-  const userId = user?.id ?? 'guest';
   const [completedKeys, setCompletedKeys] = useState(() => {
     try {
       return new Set(JSON.parse(localStorage.getItem('algomind_completed_questions') || '[]'));
@@ -250,19 +314,32 @@ function Dashboard({ theme, toggleTheme }) {
   });
   const [justCompletedKeys, setJustCompletedKeys] = useState(() => new Set());
 
-  const loadPlanQuestions = async (areas = weakAreas) => {
-    try {
-      if (!planModRef.current) {
-        planModRef.current = await import('../PlanView/PlanViewPage.jsx');
-      }
-      const rows = planModRef.current.getDashboardPlanQuestions(userId, areas, 3);
-      setPlanQuestions(rows);
-    } catch { }
+  const loadPlanQuestions = (areas = weakAreas) => {
+    // 0ms synchronous read from local snapshot cache (no 615KB PlanView chunk download)
+    const snap = readPlanSnapshotSync(userId);
+    setPlanQuestions(snap);
+    const hasCustomQueue = (() => {
+      try {
+        const hasSnap = localStorage.getItem(`algomind_dashboard_plan_cache_${userId}`);
+        const hasSaved = localStorage.getItem(`algomind_plan_v2_${userId}`);
+        return Boolean(hasSaved && !hasSnap);
+      } catch { return false; }
+    })();
+    if (hasCustomQueue) {
+      import('../PlanView/PlanViewPage.jsx')
+        .then((mod) => {
+          planModRef.current = mod;
+          const rows = mod.getDashboardPlanQuestions(userId, areas, 3);
+          setPlanQuestions(rows);
+          try { localStorage.setItem(`algomind_dashboard_plan_cache_${userId}`, JSON.stringify(rows)); } catch { }
+        })
+        .catch(() => { });
+    }
   };
 
   useEffect(() => {
     loadPlanQuestions(weakAreas);
-  }, [userId, weakAreas]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const syncCompletedState = () => {
@@ -293,17 +370,17 @@ function Dashboard({ theme, toggleTheme }) {
       syncCompletedState();
       checkSolvedOnReturn(true);
     };
-    const onPlanUpdated = () => {
-      if (planModRef.current) {
-        setPlanQuestions(planModRef.current.getDashboardPlanQuestions(userId, weakAreas, 3));
+    const onPlanUpdated = (e) => {
+      if (Array.isArray(e?.detail?.snapshot) && e.detail.snapshot.length > 0) {
+        setPlanQuestions(e.detail.snapshot);
       } else {
-        loadPlanQuestions(weakAreas);
+        setPlanQuestions(readPlanSnapshotSync(userId));
       }
     };
     const onStorage = (e) => {
-      if (!e.key || e.key.startsWith('algomind_plan_v2_') || e.key === 'algomind_completed_questions') {
+      if (!e.key || e.key.startsWith('algomind_plan_v2_') || e.key.startsWith('algomind_dashboard_plan_cache_') || e.key === 'algomind_completed_questions') {
         syncCompletedState();
-        onPlanUpdated();
+        setPlanQuestions(readPlanSnapshotSync(userId));
       }
     };
     window.addEventListener('focus', onFocus);
@@ -326,15 +403,30 @@ function Dashboard({ theme, toggleTheme }) {
           api.get('/analytics/weak-areas/'),
         ]);
 
+        let nextPlatforms = platforms;
+        let nextSummary = summary;
+        let nextWeak = weakAreas;
         if (analyticsData.status === 'fulfilled') {
-          const platList = analyticsData.value?.platforms ?? [];
-          const summ = analyticsData.value?.summary ?? null;
-          setPlatforms(platList);
-          setSummary(summ);
+          nextPlatforms = analyticsData.value?.platforms ?? [];
+          nextSummary = analyticsData.value?.summary ?? null;
+          setPlatforms(nextPlatforms);
+          setSummary(nextSummary);
         }
         if (weakData.status === 'fulfilled') {
-          setWeakAreas(weakData.value?.weak_areas ?? []);
+          nextWeak = weakData.value?.weak_areas ?? [];
+          setWeakAreas(nextWeak);
         }
+        try {
+          localStorage.setItem(
+            `algomind_dash_analytics_${userId}`,
+            JSON.stringify({
+              platforms: nextPlatforms,
+              summary: nextSummary,
+              weakAreas: nextWeak,
+              ts: Date.now(),
+            })
+          );
+        } catch { }
       } finally {
         setLoading(false);
       }
@@ -519,9 +611,30 @@ function Dashboard({ theme, toggleTheme }) {
       }
 
       if (newlyDoneKeys.length > 0) {
-        if (newlyDonePlanIds.length > 0 && planModRef.current?.markDashboardPlanVerified) {
-          planModRef.current.markDashboardPlanVerified(userId, newlyDonePlanIds, weakAreas);
-          setPlanQuestions(planModRef.current.getDashboardPlanQuestions(userId, weakAreas, 3));
+        // Update local plan snapshot & persistent PlanView storage directly (no 615KB chunk needed)
+        if (newlyDonePlanIds.length > 0) {
+          try {
+            const pKey = `algomind_plan_v2_${userId}`;
+            const saved = JSON.parse(localStorage.getItem(pKey) || 'null') ?? {
+              queue: ['arrays-1'],
+              currentIdx: 0,
+              completed: [],
+              done: [],
+              verified: [],
+            };
+            const dSet = new Set(saved.done ?? []);
+            const vSet = new Set(saved.verified ?? []);
+            newlyDonePlanIds.forEach((id) => { dSet.add(id); vSet.add(id); });
+            localStorage.setItem(pKey, JSON.stringify({ ...saved, done: [...dSet], verified: [...vSet] }));
+          } catch { }
+
+          const updatedRows = currentRows.map((r) =>
+            newlyDonePlanIds.includes(r.id) ? { ...r, isDone: true, isVerified: true } : r
+          );
+          setPlanQuestions(updatedRows);
+          try {
+            localStorage.setItem(`algomind_dashboard_plan_cache_${userId}`, JSON.stringify(updatedRows));
+          } catch { }
         }
 
         setCompletedKeys((prev) => {
@@ -875,7 +988,7 @@ function Dashboard({ theme, toggleTheme }) {
                         </tr>
                       </thead>
                       <tbody>
-                        {loading || planTasks.length === 0 ? (
+                        {planTasks.length === 0 ? (
                           [1, 2, 3].map((row) => (
                             <tr key={row} style={{ borderBottom: row < 3 ? `1px solid ${border}` : 'none' }}>
                               <td className="py-3.5 pl-5 pr-3"><div className="h-3 w-4 rounded shimmer" /></td>
