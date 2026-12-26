@@ -316,38 +316,33 @@ function Dashboard({ theme, toggleTheme }) {
         <div className="main-container flex flex-col flex-grow min-w-0">
           <Header theme={theme} toggleTheme={toggleTheme} onOpenChat={handleOpenChat} />
 
-          <main className="w-full px-6 py-5 flex gap-6 flex-grow page-enter">
+          <main className="w-full px-6 py-5 flex flex-col gap-6 flex-grow page-enter">
 
-            {/* Left Column - greeting + empty card shells */}
-            <div className="flex-grow flex flex-col gap-6 min-w-0">
-              <div className="pt-1 pb-1">
-                <h1 className="font-bold font-headline tracking-tight" style={{ color: textPri }}>
-                  {greeting.title}
-                </h1>
-                <blockquote className="quote-hang text-sm font-normal mt-1.5 leading-relaxed" style={{ color: textSec }}>
-                  {greeting.quote}
-                </blockquote>
-              </div>
-              <section
-                className="rounded-2xl p-6 sm:p-7 shrink-0 min-h-[160px] task-card-anim stagger-1"
-                style={{
-                  background: isDark
-                    ? 'linear-gradient(145deg, #161619 0%, #121215 48%, #0E0E10 100%)'
-                    : 'linear-gradient(145deg, #FFFFFF 0%, #F7F7F9 52%, #F1F1F4 100%)',
-                  border: `1px solid ${border}`,
-                }}
-              />
-              <div
-                className="rounded-2xl p-6 flex-grow min-h-[320px] task-card-anim stagger-2"
-                style={{
-                  background: isDark
-                    ? 'linear-gradient(145deg, #161619 0%, #121215 48%, #0E0E10 100%)'
-                    : 'linear-gradient(145deg, #FFFFFF 0%, #F7F7F9 52%, #F1F1F4 100%)',
-                  border: `1px solid ${border}`,
-                }}
-              />
+            {/* Top Greeting */}
+            <div className="pt-1">
+              <h1 className="font-bold font-headline tracking-tight" style={{ color: textPri }}>
+                {greeting.title}
+              </h1>
+              <blockquote className="quote-hang text-sm font-normal mt-1.5 leading-relaxed" style={{ color: textSec }}>
+                {greeting.quote}
+              </blockquote>
             </div>
-            <RightPanel isDark={isDark} />
+
+            {/* Aligned 2×2 Grid of Empty Card Shells */}
+            <div className="grid grid-cols-1 md:grid-cols-2 grid-rows-2 gap-5 flex-grow min-h-[460px]">
+              {[1, 2, 3, 4].map((idx) => (
+                <section
+                  key={idx}
+                  className={`rounded-2xl p-6 min-h-[220px] task-card-anim stagger-${idx}`}
+                  style={{
+                    background: isDark
+                      ? 'linear-gradient(145deg, #161619 0%, #121215 48%, #0E0E10 100%)'
+                      : 'linear-gradient(145deg, #FFFFFF 0%, #F7F7F9 52%, #F1F1F4 100%)',
+                    border: `1px solid ${border}`,
+                  }}
+                />
+              ))}
+            </div>
           </main>
         </div>
       </div>
