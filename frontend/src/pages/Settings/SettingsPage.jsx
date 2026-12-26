@@ -98,16 +98,20 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
     } catch { return []; }
   });
   const [availableBadges, setAvailableBadges] = useState([]);
+  const [loadingBadges, setLoadingBadges] = useState(false);
   const [badgeSaveMsg, setBadgeSaveMsg] = useState('');
 
   useEffect(() => {
-    if (activeTab !== 'badges' || availableBadges.length > 0) return;
+    if (activeTab !== 'badges') return;
+    let cancelled = false;
+    setLoadingBadges(true);
     Promise.all([
       api.get('/analytics/dashboard/').catch(() => null),
       api.get('/analytics/weak-areas/').catch(() => null),
     ]).then(([dashData, topicData]) => {
-      const platforms = dashData?.platforms ?? [];
-      const topics = topicData?.weak_areas ?? [];
+      if (cancelled) return;
+      const platforms = Array.isArray(dashData?.platforms) ? dashData.platforms : [];
+      const topics = Array.isArray(topicData?.weak_areas) ? topicData.weak_areas : [];
       const totalSolved = platforms.reduce((s, p) => s + (p.stats?.problems_solved ?? 0), 0);
       const totalContests = platforms.reduce((s, p) => s + (p.stats?.contests ?? 0), 0);
       const maxRating = Math.max(0, ...platforms.map(p => p.stats?.rating ?? 0));
@@ -122,12 +126,26 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
           const name = (t.topic_name || '').toLowerCase();
           if (slugKeywords.some(k => slug.includes(k) || name.includes(k))) count += t.problems_solved || 0;
         }
+        for (const p of platforms) {
+          for (const ts of p.topic_stats || []) {
+            const slug = (ts.topic_slug || '').toLowerCase();
+            const name = (ts.topic_name || '').toLowerCase();
+            if (slugKeywords.some(k => slug.includes(k) || name.includes(k))) {
+              count = Math.max(count, ts.problems_solved || 0);
+            }
+          }
+        }
         return count;
       };
       const all = buildAchievements({ totalSolved, bestStreak: appStreak, totalContests, maxRating, completedPlanTopics, getTopicSolved, platforms, user });
       setAvailableBadges(all.filter(b => b.earned));
+    }).catch(() => {
+      if (!cancelled) setAvailableBadges([]);
+    }).finally(() => {
+      if (!cancelled) setLoadingBadges(false);
     });
-  }, [activeTab, availableBadges.length, user]);
+    return () => { cancelled = true; };
+  }, [activeTab, user]);
 
   const togglePinnedBadge = (id) => {
     setPinnedBadges(prev => {
@@ -141,6 +159,7 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
         next = [...prev, id];
       }
       try { localStorage.setItem(`algomind_pinned_badges_${user?.id}`, JSON.stringify(next)); } catch {}
+      window.dispatchEvent(new CustomEvent('algomind:badges-updated', { detail: next }));
       setBadgeSaveMsg(`Saved (${next.length}/5 selected)`);
       return next;
     });
@@ -598,9 +617,14 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
                     <span style={{ color: textSec }}>{pinnedBadges.length} / 5 selected</span>
                     {badgeSaveMsg && <span style={{ color: '#7C3AED' }}>{badgeSaveMsg}</span>}
                   </div>
-                  {availableBadges.length === 0 ? (
+                  {loadingBadges ? (
+                    <div className="flex items-center justify-center py-8 gap-2 text-xs" style={{ color: textSec }}>
+                      <div className="w-4 h-4 border-2 border-purple-500 border-t-transparent rounded-full animate-spin" />
+                      Loading your earned badges…
+                    </div>
+                  ) : availableBadges.length === 0 ? (
                     <p className="text-xs py-4 text-center" style={{ color: textSec }}>
-                      No earned badges available yet.
+                      No earned badges available yet. Connect LeetCode or Codeforces to sync your progress.
                     </p>
                   ) : (
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-80 overflow-y-auto custom-scrollbar pr-1">

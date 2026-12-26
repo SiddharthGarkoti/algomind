@@ -42,6 +42,11 @@ function ProfilePage({ theme, toggleTheme }) {
         if (Array.isArray(parsed)) setPinnedIds(parsed.slice(0, 5));
       }
     } catch {}
+    const onUpdated = (e) => {
+      if (Array.isArray(e?.detail)) setPinnedIds(e.detail.slice(0, 5));
+    };
+    window.addEventListener('algomind:badges-updated', onUpdated);
+    return () => window.removeEventListener('algomind:badges-updated', onUpdated);
   }, [user?.id]);
 
   useEffect(() => {

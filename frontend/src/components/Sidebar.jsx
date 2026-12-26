@@ -35,6 +35,9 @@ function SwordsIcon({ className = 'w-5 h-5' }) {
   );
 }
 
+// Persists across route remounts so hovering the sidebar never auto-collapses on page switch
+let sharedSidebarHovered = false;
+
 function Sidebar({ isDark, navigate: navProp, toggleTheme }) {
   const navigate = navProp || useNavigate();
   const location = useLocation();
@@ -43,7 +46,7 @@ function Sidebar({ isDark, navigate: navProp, toggleTheme }) {
   const [isPinned, setIsPinned] = useState(() => {
     try { return localStorage.getItem('algomind_sidebar_pinned') === 'true'; } catch { return false; }
   });
-  const [isHovered, setIsHovered] = useState(false);
+  const [isHovered, setIsHovered] = useState(() => sharedSidebarHovered);
   const [isPracticeOpen, setIsPracticeOpen] = useState(() => {
     try { return localStorage.getItem('algomind_sidebar_practice_open') === 'true'; } catch { return false; }
   });
@@ -266,6 +269,10 @@ function Sidebar({ isDark, navigate: navProp, toggleTheme }) {
     setIsPinned(p => {
       const next = !p;
       try { localStorage.setItem('algomind_sidebar_pinned', String(next)); } catch {}
+      if (!next) {
+        sharedSidebarHovered = false;
+        setIsHovered(false);
+      }
       return next;
     });
   };
@@ -297,8 +304,9 @@ function Sidebar({ isDark, navigate: navProp, toggleTheme }) {
           background: bgColor,
           borderRight: `1px solid ${borderCol}`,
         }}
-        onMouseEnter={() => setIsHovered(true)}
+        onMouseEnter={() => { sharedSidebarHovered = true; setIsHovered(true); }}
         onMouseLeave={() => {
+          sharedSidebarHovered = false;
           setIsHovered(false);
           setIsProfileOpen(false);
         }}
