@@ -342,7 +342,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
 
         <button
           type="button"
-          className={`social-pill px-3.5 py-2 rounded-xl flex flex-col items-start justify-center gap-1 cursor-pointer transition-gpu${socialExpanded ? ' expanded' : ''}`}
+          className={`social-pill h-[48px] px-3.5 rounded-xl flex items-center gap-2.5 cursor-pointer transition-gpu${socialExpanded ? ' expanded' : ''}`}
           style={{ background: surface, border: `1px solid ${border}` }}
           onClick={() => {
             if (!socialExpanded) {
@@ -352,10 +352,10 @@ function Header({ theme, toggleTheme, onOpenChat }) {
             }
           }}
         >
-          <span className="text-xs font-semibold uppercase tracking-wider leading-none" style={{ color: textSec }}>
+          <span className="text-[11px] font-semibold uppercase tracking-wider leading-none self-center" style={{ color: textSec }}>
             Social
           </span>
-          <div className="social-avatars flex items-center -space-x-2 pl-1">
+          <div className="social-avatars flex items-center -space-x-2">
             {[0, 1, 2].map((i) => {
               const f = onlineFriends[i];
               const bgColors = ['#6366F1', '#9333EA', '#0EA5E9'];
@@ -364,7 +364,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
                 <div
                   key={f?.id ?? i}
                   data-idx={i}
-                  className="social-avatar w-6 h-6 rounded-full border-2 flex items-center justify-center text-[10px] font-bold text-white overflow-hidden"
+                  className="social-avatar w-6 h-6 rounded-full border-2 flex items-center justify-center text-[10px] font-bold text-white overflow-hidden shrink-0"
                   style={{
                     borderColor: isDark ? '#111113' : '#FFFFFF',
                     background: bgColors[i],
@@ -395,7 +395,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
         {/* Notification Bell with Dropdown */}
         <div className="relative" ref={dropRef}>
           <button
-            className="w-11 h-11 rounded-xl flex items-center justify-center transition-gpu hover:opacity-80 relative"
+            className="w-[48px] h-[48px] rounded-xl flex items-center justify-center transition-gpu hover:opacity-80 relative"
             style={{ background: surface, border: `1px solid ${border}`, color: textPri }}
             onClick={() => { setShowNotifDrop(p => !p); if (!showNotifDrop) fetchNotifications(); }}
           >
@@ -546,7 +546,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
         {/* Theme Toggle */}
         <button
           id="themeToggle"
-          className="w-10 h-10 rounded-xl flex items-center justify-center transition-gpu hover:opacity-80"
+          className="w-[48px] h-[48px] rounded-xl flex items-center justify-center transition-gpu hover:opacity-80"
           style={{ background: surface, border: `1px solid ${border}`, color: textPri }}
           onClick={toggleTheme}
         >
