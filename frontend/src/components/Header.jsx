@@ -77,6 +77,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
   // banner rotation
   const [notifIndex, setNotifIndex] = useState(0);
   const [showPlusOne, setShowPlusOne] = useState(false);
+  const [socialExpanded, setSocialExpanded] = useState(false);
   const notifRef = useRef(null);
   const dropRef  = useRef(null);
 
@@ -341,47 +342,43 @@ function Header({ theme, toggleTheme, onOpenChat }) {
 
         <button
           type="button"
-          className="social-pill px-3.5 h-11 rounded-xl flex items-center gap-3 cursor-pointer transition-gpu"
+          className={`social-pill px-3.5 py-2 rounded-xl flex flex-col items-start justify-center gap-1 cursor-pointer transition-gpu${socialExpanded ? ' expanded' : ''}`}
           style={{ background: surface, border: `1px solid ${border}` }}
-          onClick={() => navigate('/friends')}
-        >
-          <div className="flex items-center -space-x-2">
-            {onlineFriends.length > 0
-              ? onlineFriends.slice(0, 3).map((f, i) => (
-                <div key={f.id ?? i} data-idx={i} className="social-avatar relative">
-                  {f.avatar
-                    ? <img src={f.avatar} className="w-6 h-6 rounded-full object-cover border-2"
-                        style={{ borderColor: isDark ? '#111113' : '#FFFFFF' }} alt="" />
-                    : <div className="w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs font-semibold"
-                        style={{
-                          borderColor: isDark ? '#111113' : '#FFFFFF',
-                          background: isDark ? ['#27272A', '#3F3F46', '#52525B'][i % 3] : ['#D4D4D8', '#E4E4E7', '#A1A1AA'][i % 3],
-                          color: isDark ? '#F4F4F5' : '#18181B',
-                        }}>
-                        {getInitials(f.username)}
-                      </div>
-                  }
-                </div>
-              ))
-              : [0, 1].map((i) => (
-                <div
-                  key={i}
-                  data-idx={i}
-                  className="social-avatar w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs font-semibold"
-                  style={{
-                    borderColor: isDark ? '#111113' : '#FFFFFF',
-                    background: isDark ? (i === 0 ? '#27272A' : '#3F3F46') : (i === 0 ? '#D4D4D8' : '#E4E4E7'),
-                    color: isDark ? '#E4E4E7' : '#18181B',
-                  }}
-                >
-                  <span className="material-symbols-outlined !text-[13px]">person</span>
-                </div>
-              ))
+          onClick={() => {
+            if (!socialExpanded) {
+              setSocialExpanded(true);
+            } else {
+              navigate('/friends');
             }
-          </div>
-          <span className="social-label text-xs font-semibold uppercase tracking-wider" style={{ color: textPri }}>
+          }}
+        >
+          <span className="text-xs font-semibold uppercase tracking-wider leading-none" style={{ color: textSec }}>
             Social
           </span>
+          <div className="social-avatars flex items-center -space-x-2 pl-1">
+            {[0, 1, 2].map((i) => {
+              const f = onlineFriends[i];
+              const bgColors = ['#6366F1', '#9333EA', '#0EA5E9'];
+              const fallbackLetters = ['JD', 'SK', 'AR'];
+              return (
+                <div
+                  key={f?.id ?? i}
+                  data-idx={i}
+                  className="social-avatar w-6 h-6 rounded-full border-2 flex items-center justify-center text-[10px] font-bold text-white overflow-hidden"
+                  style={{
+                    borderColor: isDark ? '#111113' : '#FFFFFF',
+                    background: bgColors[i],
+                  }}
+                >
+                  {f?.avatar ? (
+                    <img src={f.avatar} className="w-full h-full object-cover" alt="" />
+                  ) : (
+                    <span>{f ? getInitials(f.username) : fallbackLetters[i]}</span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </button>
 
         {/* Notification Banner */}
