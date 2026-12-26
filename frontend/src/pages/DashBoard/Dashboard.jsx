@@ -805,14 +805,23 @@ function Dashboard({ theme, toggleTheme }) {
                                     <button
                                       type="button"
                                       onClick={() => handleSolveExternal(task.title, task.href)}
+                                      title={done ? `Solved — click to open on ${task.platform === 'codeforces' ? 'Codeforces' : 'LeetCode'}` : `Solve on ${task.platform === 'codeforces' ? 'Codeforces' : 'LeetCode'}`}
                                       className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer"
-                                      style={{
-                                        background: done ? 'transparent' : surfaceLo,
-                                        color: textPri,
-                                        border: `1px solid ${border}`,
-                                      }}
+                                      style={
+                                        done
+                                          ? {
+                                              background: isDark ? 'rgba(95, 168, 133, 0.12)' : 'rgba(47, 133, 90, 0.10)',
+                                              color: isDark ? '#6BBF97' : '#2F855A',
+                                              border: `1px solid ${isDark ? 'rgba(95, 168, 133, 0.35)' : 'rgba(47, 133, 90, 0.28)'}`,
+                                            }
+                                          : {
+                                              background: surfaceLo,
+                                              color: textPri,
+                                              border: `1px solid ${border}`,
+                                            }
+                                      }
                                     >
-                                      {done ? 'Review' : 'Solve'}
+                                      {done ? 'Solved' : 'Solve'}
                                     </button>
                                   </div>
                                 </td>
@@ -912,13 +921,22 @@ function Dashboard({ theme, toggleTheme }) {
                         <button
                           type="button"
                           onClick={() => handleSolveExternal(dailyQuestion.title, dailyQuestion.url)}
+                          title={dailyDone ? `Solved — click to open on ${dailyQuestion.platform === 'codeforces' ? 'Codeforces' : 'LeetCode'}` : `Solve on ${dailyQuestion.platform === 'codeforces' ? 'Codeforces' : 'LeetCode'}`}
                           className="inline-flex items-center px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer"
-                          style={{
-                            background: isDark ? '#F4F4F5' : '#09090B',
-                            color: isDark ? '#09090B' : '#FFFFFF',
-                          }}
+                          style={
+                            dailyDone
+                              ? {
+                                  background: isDark ? 'rgba(95, 168, 133, 0.14)' : 'rgba(47, 133, 90, 0.12)',
+                                  color: isDark ? '#6BBF97' : '#2F855A',
+                                  border: `1px solid ${isDark ? 'rgba(95, 168, 133, 0.38)' : 'rgba(47, 133, 90, 0.30)'}`,
+                                }
+                              : {
+                                  background: isDark ? '#F4F4F5' : '#09090B',
+                                  color: isDark ? '#09090B' : '#FFFFFF',
+                                }
+                          }
                         >
-                          Solve Today
+                          {dailyDone ? 'Solved' : 'Solve Today'}
                         </button>
                       </div>
                     </section>
