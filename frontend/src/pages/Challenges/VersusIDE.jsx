@@ -6,10 +6,10 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
   // Theme colors
   const bg = isDark ? '#09090B' : '#EDEDEF';
   const panelBg = isDark ? '#111113' : '#FFFFFF';
-  const headerBg = isDark ? '#141416' : '#F1F5F9';
+  const headerBg = isDark ? '#141416' : '#F5F5F7';
   const border = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)';
-  const textPri = isDark ? '#F8FAFC' : '#0F172A';
-  const textSec = isDark ? '#94A3B8' : '#64748B';
+  const textPri = isDark ? '#F4F4F5' : '#09090B';
+  const textSec = isDark ? '#A1A1AA' : '#52525B';
 
   const [currentParty, setCurrentParty] = useState(party);
   const [me, setMe] = useState('');
@@ -309,9 +309,9 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
           </span>
           <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full"
             style={{
-              background: isCompetitive ? 'rgba(239, 68, 68, 0.1)' : 'rgba(99, 102, 241, 0.1)',
-              color: isCompetitive ? '#EF4444' : '#6366F1',
-              border: `1px solid ${isCompetitive ? 'rgba(239, 68, 68, 0.25)' : 'rgba(99, 102, 241, 0.25)'}`
+              background: isCompetitive ? 'rgba(239, 68, 68, 0.1)' : 'rgba(167, 139, 250, 0.1)',
+              color: isCompetitive ? '#D97777' : '#A78BFA',
+              border: `1px solid ${isCompetitive ? 'rgba(239, 68, 68, 0.25)' : 'rgba(167, 139, 250, 0.25)'}`
             }}>
             {isCompetitive ? 'Competitive Match' : 'Casual Match'}
           </span>
@@ -324,7 +324,7 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
 
         {/* Center: Countdown Timer */}
         <div className="flex items-center gap-2 px-3.5 py-1 rounded-xl font-mono text-sm font-bold"
-          style={{ background: panelBg, color: timeLeft < 300 ? '#EF4444' : textPri, border: `1px solid ${border}` }}>
+          style={{ background: panelBg, color: timeLeft < 300 ? '#D97777' : textPri, border: `1px solid ${border}` }}>
           <span className="material-symbols-outlined text-sm">timer</span>
           <span>{formatTime(timeLeft)}</span>
         </div>
@@ -335,7 +335,7 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
             <div className="flex items-center gap-2 px-3 py-1 rounded-xl text-xs"
               style={{ background: panelBg, border: `1px solid ${border}` }}>
               <div className="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold text-white shrink-0"
-                style={{ background: 'linear-gradient(135deg, #EC4899, #7C3AED)' }}>
+                style={{ background: 'linear-gradient(135deg, #27272A 0%, #2C2442 100%)' }}>
                 {opponent.avatar ? <img src={opponent.avatar} alt={opponent.username} className="w-full h-full object-cover rounded-lg" /> : opponent.username[0].toUpperCase()}
               </div>
               <span className="font-semibold truncate max-w-28" style={{ color: textPri }}>
@@ -400,7 +400,7 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
           onClick={() => setShowBlurWarning(false)}>
           <div className="w-full max-w-sm rounded-2xl p-5 space-y-3"
-            style={{ background: isDark ? '#18181B' : '#FFFFFF', border: `1px solid #EF4444` }}
+            style={{ background: isDark ? '#18181B' : '#FFFFFF', border: `1px solid #D97777` }}
             onClick={e => e.stopPropagation()}>
             <div className="flex items-center gap-2 text-red-400">
               <span className="material-symbols-outlined text-xl">warning</span>
@@ -435,7 +435,7 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
               <span className="text-xs font-semibold px-2 py-0.5 rounded-md"
                 style={{
                   background: question.diff === 'Hard' ? 'rgba(239, 68, 68, 0.1)' : question.diff === 'Medium' ? 'rgba(245, 158, 11, 0.1)' : 'rgba(34, 197, 94, 0.1)',
-                  color: question.diff === 'Hard' ? '#EF4444' : question.diff === 'Medium' ? '#F59E0B' : '#5FA885',
+                  color: question.diff === 'Hard' ? '#D97777' : question.diff === 'Medium' ? '#D4A85E' : '#5FA885',
                   border: `1px solid ${border}`
                 }}>
                 {question.diff || 'Medium'}
@@ -604,7 +604,7 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
                   onClick={() => setActiveTab('tests')}
                   className="py-2 px-3 text-xs font-semibold border-b-2 transition-gpu cursor-pointer"
                   style={{
-                    borderColor: activeTab === 'tests' ? '#6366F1' : 'transparent',
+                    borderColor: activeTab === 'tests' ? '#A78BFA' : 'transparent',
                     color: activeTab === 'tests' ? textPri : textSec
                   }}
                 >
@@ -615,7 +615,7 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
                   onClick={() => setActiveTab('output')}
                   className="py-2 px-3 text-xs font-semibold border-b-2 transition-gpu cursor-pointer"
                   style={{
-                    borderColor: activeTab === 'output' ? '#6366F1' : 'transparent',
+                    borderColor: activeTab === 'output' ? '#A78BFA' : 'transparent',
                     color: activeTab === 'output' ? textPri : textSec
                   }}
                 >
@@ -641,7 +641,7 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
                   disabled={running || submitting}
                   onClick={handleSubmit}
                   className="px-4 py-1.5 rounded-xl text-xs font-semibold transition-gpu hover:opacity-90 disabled:opacity-50 cursor-pointer flex items-center gap-1.5 shadow-sm text-white"
-                  style={{ background: 'linear-gradient(135deg, #5FA885, #16A34A)' }}
+                  style={{ background: 'linear-gradient(135deg, #2F855A 0%, #225E40 100%)' }}
                 >
                   <span className="material-symbols-outlined text-xs">task_alt</span>
                   <span>{submitting ? 'Submitting...' : 'Submit Solution'}</span>
@@ -660,7 +660,7 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
                         type="button"
                         onClick={() => setActiveCaseIdx(idx)}
                         className="px-2.5 py-1 rounded-lg text-xs font-semibold transition-gpu cursor-pointer"
-                        style={activeCaseIdx === idx ? { background: '#6366F1', color: '#fff' } : { background: bg, color: textSec }}
+                        style={activeCaseIdx === idx ? { background: '#7C3AED', color: '#fff' } : { background: bg, color: textSec }}
                       >
                         Case {idx + 1}
                       </button>
@@ -687,7 +687,7 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
                         <span className="font-semibold text-xs"
-                          style={{ color: runResult.status === 'Passed' ? '#5FA885' : '#EF4444' }}>
+                          style={{ color: runResult.status === 'Passed' ? '#5FA885' : '#D97777' }}>
                           {runResult.status}
                         </span>
                         <div className="flex items-center gap-3 text-xs" style={{ color: textSec }}>

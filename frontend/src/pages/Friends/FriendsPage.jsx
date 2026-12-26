@@ -5,33 +5,36 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import api from '../../utils/api.js';
 import { getInitials } from '../../utils/initials.js';
 
-const COLOURS = ['#6366F1','#7C3AED','#5FA885','#F59E0B','#EF4444','#06B6D4','#EC4899','#7C3AED'];
-const colourFor = (id) => COLOURS[(id ?? 0) % COLOURS.length];
-const initials  = (name) => getInitials(name);
+const initials = (name) => getInitials(name);
 
 function FriendsPage({ theme, toggleTheme }) {
   const isDark = theme === 'dark';
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  const [tab,            setTab]            = useState('friends');
-  const [lbMode,         setLbMode]         = useState('global');   // 'global' | 'friends'
-  const [leaderboard,    setLeaderboard]    = useState([]);
-  const [friendsLb,      setFriendsLb]      = useState([]);
-  const [friends,        setFriends]        = useState([]);
-  const [requests,       setRequests]       = useState([]);
-  const [onlineIds,      setOnlineIds]      = useState(new Set());
-  const [searchQ,        setSearchQ]        = useState('');
-  const [searchRes,      setSearchRes]      = useState([]);
-  const [searching,      setSearching]      = useState(false);
-  const [loading,        setLoading]        = useState(true);
-  const [actionId,       setActionId]       = useState(null);
+  const [tab,         setTab]         = useState('friends');
+  const [lbMode,      setLbMode]      = useState('global');
+  const [leaderboard, setLeaderboard] = useState([]);
+  const [friendsLb,   setFriendsLb]   = useState([]);
+  const [friends,     setFriends]     = useState([]);
+  const [requests,    setRequests]    = useState([]);
+  const [onlineIds,   setOnlineIds]   = useState(new Set());
+  const [searchQ,     setSearchQ]     = useState('');
+  const [searchRes,   setSearchRes]   = useState([]);
+  const [searching,   setSearching]   = useState(false);
+  const [loading,     setLoading]     = useState(true);
+  const [actionId,    setActionId]    = useState(null);
 
-  const surface = isDark ? '#111113' : '#F5F5F7';
+  const cardBg = isDark
+    ? 'linear-gradient(145deg, #161619 0%, #121215 48%, #0E0E10 100%)'
+    : 'linear-gradient(145deg, #FFFFFF 0%, #F7F7F9 52%, #F1F1F4 100%)';
   const surfLow = isDark ? '#18181B' : '#EAEAEF';
-  const border  = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(9,9,11,0.09)';
+  const border  = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(9,9,11,0.10)';
   const textPri = isDark ? '#F4F4F5' : '#09090B';
   const textSec = isDark ? '#A1A1AA' : '#52525B';
+  const accent  = isDark ? '#A78BFA' : '#7C3AED';
+  const btnBg   = isDark ? '#F4F4F5' : '#09090B';
+  const btnFg   = isDark ? '#09090B' : '#FFFFFF';
 
   const loadLeaderboard = useCallback(() =>
     api.get('/auth/leaderboard/?limit=50').then(d => setLeaderboard(d.leaderboard ?? [])).catch(() => {}), []);
@@ -39,7 +42,6 @@ function FriendsPage({ theme, toggleTheme }) {
     api.get('/friends/list/').then(d => {
       const list = Array.isArray(d) ? d : (d?.results ?? []);
       setFriends(list);
-      // Build friends leaderboard: extract friend user objects, sort by rating
       const friendUsers = list
         .map(f => f.friend)
         .filter(Boolean)
@@ -49,7 +51,6 @@ function FriendsPage({ theme, toggleTheme }) {
     }).catch(() => {}), []);
   const loadRequests = useCallback(() =>
     api.get('/friends/requests/').then(d => setRequests(Array.isArray(d) ? d : (d?.results ?? []))).catch(() => {}), []);
-
   const loadOnline = useCallback(() =>
     api.get('/auth/friends/online/').then(d => {
       setOnlineIds(new Set((d.friends ?? []).filter(f => f.is_online).map(f => f.id)));
@@ -60,7 +61,6 @@ function FriendsPage({ theme, toggleTheme }) {
     Promise.all([loadLeaderboard(), loadFriends(), loadRequests(), loadOnline()]).finally(() => setLoading(false));
   }, [loadLeaderboard, loadFriends, loadRequests, loadOnline]);
 
-  /* Debounced user search */
   useEffect(() => {
     if (!searchQ.trim() || searchQ.length < 2) { setSearchRes([]); return; }
     const t = setTimeout(() => {
@@ -104,42 +104,106 @@ function FriendsPage({ theme, toggleTheme }) {
   const openChat = (friendUser) =>
     window.dispatchEvent(new CustomEvent('algomind:openchat', { detail: { ...friendUser, id: friendUser.id } }));
 
+  const onlineCount = friends.filter(f => onlineIds.has(f.friend?.id)).length;
+
   const TABS = [
-    { id: 'friends',     label: `Friends (${friends.length})` },
-    { id: 'requests',    label: `Requests${requests.length ? ` (${requests.length})` : ''}` },
-    { id: 'add',         label: 'Add Friend' },
-    { id: 'leaderboard', label: 'Leaderboard' },
+    { id: 'friends',     label: 'Friends',     count: friends.length },
+    { id: 'requests',    label: 'Requests',    count: requests.length },
+    { id: 'add',         label: 'Find Users',  count: null },
+    { id: 'leaderboard', label: 'Leaderboard', count: null },
   ];
+
+  const Avatar = ({ userObj, size = 'w-9 h-9' }) => (
+    userObj?.avatar ? (
+      <img
+        src={userObj.avatar}
+        alt={userObj.username || ''}
+        className={`${size} rounded-lg object-cover shrink-0`}
+        style={{ border: `1px solid ${border}` }}
+      />
+    ) : (
+      <div
+        className={`${size} rounded-lg flex items-center justify-center text-xs font-semibold shrink-0`}
+        style={{
+          background: isDark ? '#27272A' : '#E4E4E7',
+          color: textPri,
+          border: `1px solid ${border}`,
+        }}
+      >
+        {initials(userObj?.username)}
+      </div>
+    )
+  );
 
   return (
     <DashboardLayout theme={theme} toggleTheme={toggleTheme}>
-      <div className="space-y-6 w-full">
+      <div className="space-y-6 w-full pb-10 page-enter">
 
-        <div>
-          <h1 className="text-3xl font-headline font-extrabold tracking-tight" style={{ color: textPri }}>Friends</h1>
-          <p className="text-sm mt-1" style={{ color: textSec }}>Compete, collaborate, and grow together</p>
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <h1 className="font-bold font-headline tracking-tight" style={{ color: textPri }}>Friends</h1>
+            <p className="text-sm mt-1 leading-relaxed" style={{ color: textSec }}>
+              Connect, compare ratings, and track progress alongside peers.
+            </p>
+          </div>
+          <div className="flex items-center gap-1 p-1 rounded-lg self-start sm:self-auto flex-wrap" style={{ background: surfLow, border: `1px solid ${border}` }}>
+            {TABS.map(t => {
+              const active = tab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setTab(t.id)}
+                  className="px-3.5 py-1.5 rounded-md text-xs font-medium transition-gpu cursor-pointer flex items-center gap-1.5"
+                  style={active ? { background: btnBg, color: btnFg } : { color: textSec }}
+                >
+                  <span>{t.label}</span>
+                  {t.count !== null && t.count > 0 && (
+                    <span
+                      className="text-[11px] font-mono px-1.5 rounded"
+                      style={
+                        active
+                          ? { background: isDark ? 'rgba(9,9,11,0.16)' : 'rgba(255,255,255,0.2)', color: btnFg }
+                          : { background: isDark ? 'rgba(167,139,250,0.14)' : 'rgba(124,58,237,0.10)', color: accent }
+                      }
+                    >
+                      {t.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Tabs */}
-        <div className="flex gap-2 p-1 rounded-xl w-fit flex-wrap" style={{ background: surfLow, border: `1px solid ${border}` }}>
-          {TABS.map(t => (
-            <button key={t.id} onClick={() => setTab(t.id)}
-              className="px-4 py-2 rounded-lg text-xs font-bold transition-gpu relative"
-              style={tab === t.id ? { background: '#6366F1', color: '#fff' } : { color: textSec }}>
-              {t.label}
-              {t.id === 'requests' && requests.length > 0 && tab !== 'requests' && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-xs flex items-center justify-center font-bold">
-                  {requests.length}
-                </span>
-              )}
-            </button>
+        {/* 3-Column Matrix Summary */}
+        <div className="grid grid-cols-3 gap-4">
+          {[
+            { label: 'Friends',  value: friends.length,  color: textPri },
+            { label: 'Online',   value: onlineCount,     color: isDark ? '#6BBF97' : '#2F855A' },
+            { label: 'Requests', value: requests.length, color: requests.length > 0 ? accent : textPri },
+          ].map((stat) => (
+            <div
+              key={stat.label}
+              className="rounded-2xl p-4 sm:p-5 flex flex-col gap-1.5"
+              style={{ background: cardBg, border: `1px solid ${border}` }}
+            >
+              <span className="text-xs font-medium uppercase tracking-[0.1em]" style={{ color: textSec }}>
+                {stat.label}
+              </span>
+              <span className="text-2xl font-bold font-mono tracking-tight" style={{ color: stat.color }}>
+                {stat.value}
+              </span>
+            </div>
           ))}
         </div>
 
         {loading && (
-          <div className="text-center py-16" style={{ color: textSec }}>
-            <div className="w-8 h-8 border-2 border-purple-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-            Loading...
+          <div className="space-y-3">
+            {[1, 2, 3].map(i => (
+              <div key={i} className="h-16 rounded-2xl shimmer" style={{ border: `1px solid ${border}` }} />
+            ))}
           </div>
         )}
 
@@ -151,243 +215,269 @@ function FriendsPage({ theme, toggleTheme }) {
             : leaderboard;
           const entries = rawEntries.filter(u => !u.is_admin && !devUsernames.has(u.username?.toLowerCase()));
           return (
-            <div className="space-y-4">
-              {/* Global / Friends toggle */}
-              <div className="flex gap-2 p-1 rounded-xl w-fit"
-                style={{ background: surfLow, border: `1px solid ${border}` }}>
-                {[
-                  { id: 'global',  label: '🌍 Global'  },
-                  { id: 'friends', label: '👥 Friends' },
-                ].map(m => (
-                  <button key={m.id} onClick={() => setLbMode(m.id)}
-                    className="px-4 py-1.5 rounded-lg text-xs font-bold transition-gpu"
-                    style={lbMode === m.id ? { background: '#6366F1', color: '#fff' } : { color: textSec }}>
-                    {m.label}
-                  </button>
-                ))}
+            <section className="rounded-2xl overflow-hidden" style={{ background: cardBg, border: `1px solid ${border}` }}>
+              <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: `1px solid ${border}` }}>
+                <div>
+                  <h2 className="font-semibold" style={{ color: textPri }}>Leaderboard</h2>
+                  <p className="text-xs mt-0.5" style={{ color: textSec }}>Competitive rating standings</p>
+                </div>
+                <div className="flex items-center gap-1 p-0.5 rounded-lg" style={{ background: surfLow, border: `1px solid ${border}` }}>
+                  {[
+                    { id: 'global',  label: 'Global' },
+                    { id: 'friends', label: 'Friends' },
+                  ].map(m => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setLbMode(m.id)}
+                      className="px-3 py-1 rounded-md text-xs font-medium transition-gpu cursor-pointer"
+                      style={lbMode === m.id ? { background: btnBg, color: btnFg } : { color: textSec }}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              {lbMode === 'friends' && friendsLb.length === 0 && (
-                <div className="text-center py-12" style={{ color: textSec }}>
-                  <span className="material-symbols-outlined text-4xl block mb-3">leaderboard</span>
-                  <p className="text-sm">Add friends to see a friends leaderboard!</p>
+              {entries.length === 0 ? (
+                <p className="text-xs py-14 text-center" style={{ color: textSec }}>
+                  {lbMode === 'friends' ? 'Add friends to view a friends leaderboard.' : 'No standings available yet.'}
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr style={{ borderBottom: `1px solid ${border}` }}>
+                        <th className="py-2.5 pl-5 pr-3 text-xs font-medium w-16" style={{ color: textSec }}>Rank</th>
+                        <th className="py-2.5 px-3 text-xs font-medium" style={{ color: textSec }}>Member</th>
+                        <th className="py-2.5 pl-3 pr-5 text-xs font-medium text-right" style={{ color: textSec }}>Rating</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {entries.map((entry, idx) => (
+                        <tr
+                          key={entry.id}
+                          style={{
+                            borderBottom: idx < entries.length - 1 ? `1px solid ${border}` : 'none',
+                            background: entry.is_self ? (isDark ? 'rgba(167,139,250,0.06)' : 'rgba(124,58,237,0.05)') : 'transparent',
+                          }}
+                        >
+                          <td className="py-3.5 pl-5 pr-3 text-xs font-mono font-semibold" style={{ color: entry.rank <= 3 ? accent : textSec }}>
+                            {String(entry.rank).padStart(2, '0')}
+                          </td>
+                          <td className="py-3.5 px-3">
+                            <div className="flex items-center gap-3">
+                              <Avatar userObj={entry} size="w-8 h-8" />
+                              <span className="text-sm font-medium" style={{ color: textPri }}>{entry.username}</span>
+                              {entry.is_self && (
+                                <span className="text-[11px] font-medium px-1.5 py-0.5 rounded" style={{ background: isDark ? 'rgba(167,139,250,0.14)' : 'rgba(124,58,237,0.10)', color: accent }}>
+                                  You
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="py-3.5 pl-3 pr-5 text-sm font-mono font-semibold text-right" style={{ color: textPri }}>
+                            {entry.rating}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               )}
-
-              {entries.length > 0 && (
-                <>
-                  <div className="grid grid-cols-[40px_1fr_90px] gap-4 px-4 pb-1">
-                    {['Rank','Name','Rating'].map(h => (
-                      <span key={h} className="text-xs font-bold uppercase tracking-widest" style={{ color: textSec }}>{h}</span>
-                    ))}
-                  </div>
-                  {entries.map(entry => (
-                    <div key={entry.id}
-                      className="rounded-2xl p-4 transition-gpu hover:scale-[1.003]"
-                      style={{
-                        background: entry.is_self ? (isDark ? 'rgba(99,102,241,0.08)' : '#EDEDEF') : surface,
-                        border: `1px solid ${entry.is_self ? 'rgba(99,102,241,0.3)' : border}`,
-                      }}>
-                      <div className="grid grid-cols-[40px_1fr_90px] gap-4 items-center">
-                        <span className="text-sm font-headline font-extrabold"
-                          style={{ color: entry.rank <= 3 ? ['#F59E0B','#94A3B8','#CD7C2F'][entry.rank-1] : textSec }}>
-                          #{entry.rank}
-                        </span>
-                        <div className="flex items-center gap-3">
-                          {entry.avatar
-                            ? <img src={entry.avatar} className="w-8 h-8 rounded-full object-cover shrink-0" alt="" />
-                            : <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-extrabold text-white shrink-0"
-                                style={{ background: colourFor(entry.id) }}>{initials(entry.username)}</div>
-                          }
-                          <div>
-                            <p className="text-sm font-bold flex items-center gap-1.5" style={{ color: entry.is_self ? '#6366F1' : textPri }}>
-                              {entry.username}
-                              {entry.is_admin && entry.username === 'Siddharth' && (
-                                <span className="material-symbols-outlined text-[12px]" style={{ color: '#F59E0B', fontVariationSettings: "'FILL' 1" }} title="Developer / Owner">verified</span>
-                              )}
-                              {entry.is_self && <span className="text-xs px-1.5 py-0.5 rounded" style={{ background:'rgba(99,102,241,0.15)',color:'#6366F1' }}>You</span>}
-                            </p>
-                          </div>
-                        </div>
-                        <span className="text-sm font-bold" style={{ color: colourFor(entry.id) }}>{entry.rating}</span>
-                      </div>
-                    </div>
-                  ))}
-                </>
-              )}
-            </div>
+            </section>
           );
         })()}
 
         {/* Friends List */}
         {!loading && tab === 'friends' && (
-          <div className="space-y-3">
-            {friends.length === 0 && (
-              <div className="text-center py-16" style={{ color: textSec }}>
-                <span className="material-symbols-outlined text-4xl block mb-3">group_off</span>
-                <p>No friends yet. Go to <strong>Add Friend</strong> to search for users!</p>
+          <section className="rounded-2xl overflow-hidden" style={{ background: cardBg, border: `1px solid ${border}` }}>
+            <div className="px-5 py-4" style={{ borderBottom: `1px solid ${border}` }}>
+              <h2 className="font-semibold" style={{ color: textPri }}>Your Friends</h2>
+              <p className="text-xs mt-0.5" style={{ color: textSec }}>Message, inspect profiles, or remove connections</p>
+            </div>
+
+            {friends.length === 0 ? (
+              <div className="py-16 text-center px-6">
+                <p className="text-sm font-medium" style={{ color: textPri }}>No friends added yet</p>
+                <p className="text-xs mt-1" style={{ color: textSec }}>Use Find Users to search by username and send requests.</p>
+                <button
+                  type="button"
+                  onClick={() => setTab('add')}
+                  className="mt-4 px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer"
+                  style={{ background: btnBg, color: btnFg }}
+                >
+                  Find Users
+                </button>
+              </div>
+            ) : (
+              <div>
+                {friends.map((f, idx) => {
+                  const friend = f.friend;
+                  const isOnline = onlineIds.has(friend?.id);
+                  return (
+                    <div
+                      key={f.id}
+                      className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors"
+                      style={{ borderBottom: idx < friends.length - 1 ? `1px solid ${border}` : 'none' }}
+                      onMouseEnter={e => { e.currentTarget.style.background = isDark ? 'rgba(255,255,255,0.025)' : 'rgba(9,9,11,0.02)'; }}
+                      onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/profile/${friend?.username}`)}
+                        className="flex items-center gap-3.5 text-left min-w-0 cursor-pointer"
+                      >
+                        <Avatar userObj={friend} size="w-10 h-10" />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-semibold truncate" style={{ color: textPri }}>{friend?.username}</span>
+                            {isOnline && (
+                              <span className="text-[11px] font-medium px-1.5 py-0.5 rounded"
+                                style={{ background: isDark ? 'rgba(95,168,133,0.12)' : 'rgba(47,133,90,0.10)', color: isDark ? '#6BBF97' : '#2F855A' }}>
+                                Online
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs font-mono mt-0.5" style={{ color: textSec }}>
+                            Rating {friend?.rating ?? 0} · {friend?.streak ?? 0}d streak
+                          </p>
+                        </div>
+                      </button>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/profile/${friend?.username}`)}
+                          className="px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer"
+                          style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}
+                        >
+                          Profile
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openChat(friend)}
+                          className="px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer"
+                          style={{ background: btnBg, color: btnFg }}
+                        >
+                          Chat
+                        </button>
+                        <button
+                          type="button"
+                          disabled={actionId === friend?.id}
+                          onClick={() => removeFriend(friend?.id)}
+                          className="px-3 py-1.5 rounded-lg text-xs font-medium disabled:opacity-50 cursor-pointer"
+                          style={{
+                            background: 'transparent',
+                            color: isDark ? '#D97777' : '#B83232',
+                            border: `1px solid ${isDark ? 'rgba(217,119,119,0.28)' : 'rgba(184,50,50,0.22)'}`,
+                          }}
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
-            {friends.map(f => {
-              const friend = f.friend;
-              const isOnline = onlineIds.has(friend?.id);
-              return (
-                <div key={f.id}
-                  className="friend-card rounded-2xl p-4 flex items-center justify-between"
-                  style={{ background: surface, border: `1px solid ${border}` }}>
-                  <div className="flex items-center gap-4">
-                    <button
-                      onClick={() => navigate(`/profile/${friend?.username}`)}
-                      className="shrink-0 transition-transform hover:scale-105"
-                    >
-                      {friend?.avatar
-                        ? (
-                          <div className="relative w-10 h-10 shrink-0">
-                            <img src={friend.avatar} className="w-10 h-10 rounded-full object-cover" alt="" />
-                            <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full border-2"
-                              style={{ 
-                                background: isOnline ? '#5FA885' : 'rgba(100,116,139,0.3)', 
-                                borderColor: surface,
-                                boxShadow: isOnline ? '0 0 0 2px rgba(34,197,94,0.25)' : 'none'
-                              }} 
-                              title={isOnline ? 'Online' : 'Offline'}
-                            />
-                          </div>
-                        ) : (
-                          <div className="relative w-10 h-10 shrink-0">
-                            <div className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-white"
-                              style={{ background: colourFor(friend?.id) }}>
-                              {initials(friend?.username)}
-                            </div>
-                            <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full border-2"
-                              style={{ 
-                                background: isOnline ? '#5FA885' : 'rgba(100,116,139,0.3)', 
-                                borderColor: surface,
-                                boxShadow: isOnline ? '0 0 0 2px rgba(34,197,94,0.25)' : 'none'
-                              }} 
-                              title={isOnline ? 'Online' : 'Offline'}
-                            />
-                          </div>
-                        )
-                      }
-                    </button>
-                    <div>
-                      <button
-                        onClick={() => navigate(`/profile/${friend?.username}`)}
-                        className="text-sm font-bold hover:underline text-left transition-opacity hover:opacity-70"
-                        style={{ color: textPri }}
-                      >
-                        {friend?.username}
-                      </button>
-                      <p className="text-xs" style={{ color: textSec }}>
-                        {isOnline
-                          ? <span style={{ color: '#5FA885' }}>● Online</span>
-                          : `Rating ${friend?.rating} · ${friend?.streak}d streak`
-                        }
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex gap-2">
-                    <button
-                      className="px-3 py-1.5 rounded-lg text-xs font-bold transition-gpu hover:opacity-80"
-                      style={{ background: surfLow, color: '#6366F1', border: `1px solid rgba(99,102,241,0.3)` }}
-                      onClick={() => navigate(`/profile/${friend?.username}`)}>
-                      <span className="material-symbols-outlined text-sm align-middle mr-1">person</span>Profile
-                    </button>
-                    <button
-                      className="px-3 py-1.5 rounded-lg text-xs font-bold transition-gpu hover:opacity-80"
-                      style={{ background: surfLow, color: textSec, border: `1px solid ${border}` }}
-                      onClick={() => openChat(friend)}>
-                      <span className="material-symbols-outlined text-sm align-middle mr-1">chat</span>Chat
-                    </button>
-                    <button
-                      disabled={actionId === friend?.id}
-                      className="px-3 py-1.5 rounded-lg text-xs font-bold transition-gpu hover:opacity-90 disabled:opacity-50"
-                      style={{ background: 'rgba(239,68,68,0.08)', color: '#EF4444', border: '1px solid rgba(239,68,68,0.2)' }}
-                      onClick={() => removeFriend(friend?.id)}>
-                      Remove
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          </section>
         )}
 
         {/* Requests */}
         {!loading && tab === 'requests' && (
-          <div className="space-y-3">
-            {requests.length === 0
-              ? <div className="text-center py-16" style={{ color: textSec }}>No pending requests</div>
-              : requests.map(r => (
-                <div key={r.id} className="rounded-2xl p-4 flex items-center justify-between"
-                  style={{ background: surface, border: `1px solid ${border}` }}>
-                  <div className="flex items-center gap-4">
-                    {r.sender_info?.avatar
-                      ? <img src={r.sender_info.avatar} className="w-10 h-10 rounded-full object-cover" alt="" />
-                      : <div className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-white"
-                          style={{ background: colourFor(r.sender_info?.id) }}>{initials(r.sender_info?.username)}</div>
-                    }
-                    <div>
-                      <p className="text-sm font-bold" style={{ color: textPri }}>{r.sender_info?.username}</p>
-                      <p className="text-xs" style={{ color: textSec }}>Lv {r.sender_info?.level} · Rating {r.sender_info?.rating}</p>
+          <section className="rounded-2xl overflow-hidden" style={{ background: cardBg, border: `1px solid ${border}` }}>
+            <div className="px-5 py-4" style={{ borderBottom: `1px solid ${border}` }}>
+              <h2 className="font-semibold" style={{ color: textPri }}>Pending Requests</h2>
+              <p className="text-xs mt-0.5" style={{ color: textSec }}>Accept or decline incoming invitations</p>
+            </div>
+
+            {requests.length === 0 ? (
+              <p className="text-xs py-14 text-center" style={{ color: textSec }}>No pending friend requests.</p>
+            ) : (
+              requests.map((r, idx) => (
+                <div
+                  key={r.id}
+                  className="px-5 py-4 flex items-center justify-between gap-3"
+                  style={{ borderBottom: idx < requests.length - 1 ? `1px solid ${border}` : 'none' }}
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <Avatar userObj={r.sender_info} size="w-10 h-10" />
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold truncate" style={{ color: textPri }}>{r.sender_info?.username}</p>
+                      <p className="text-xs font-mono mt-0.5" style={{ color: textSec }}>Rating {r.sender_info?.rating ?? 0}</p>
                     </div>
                   </div>
-                  <div className="flex gap-2">
-                    <button disabled={actionId === r.id}
-                      className="px-4 py-1.5 rounded-lg text-xs font-bold hover:opacity-90 active:scale-95 disabled:opacity-50"
-                      style={{ background: '#6366F1', color: '#fff' }}
-                      onClick={() => acceptRequest(r.id)}>Accept</button>
-                    <button disabled={actionId === r.id}
-                      className="px-4 py-1.5 rounded-lg text-xs font-bold hover:opacity-80 disabled:opacity-50"
-                      style={{ background: surfLow, color: textSec, border: `1px solid ${border}` }}
-                      onClick={() => declineRequest(r.id)}>Decline</button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      disabled={actionId === r.id}
+                      onClick={() => acceptRequest(r.id)}
+                      className="px-4 py-1.5 rounded-lg text-xs font-semibold disabled:opacity-50 cursor-pointer"
+                      style={{ background: btnBg, color: btnFg }}
+                    >
+                      Accept
+                    </button>
+                    <button
+                      type="button"
+                      disabled={actionId === r.id}
+                      onClick={() => declineRequest(r.id)}
+                      className="px-3.5 py-1.5 rounded-lg text-xs font-medium disabled:opacity-50 cursor-pointer"
+                      style={{ background: 'transparent', color: textSec, border: `1px solid ${border}` }}
+                    >
+                      Decline
+                    </button>
                   </div>
                 </div>
               ))
-            }
-          </div>
+            )}
+          </section>
         )}
 
-        {/* Add Friend */}
+        {/* Find Users */}
         {!loading && tab === 'add' && (
-          <div className="space-y-4">
-            <div className="flex gap-3 rounded-2xl p-3" style={{ background: surface, border: `1px solid ${border}` }}>
-              <span className="material-symbols-outlined self-center" style={{ color: textSec }}>search</span>
-              <input
-                value={searchQ}
-                onChange={e => setSearchQ(e.target.value)}
-                placeholder="Search by username…"
-                className="flex-grow bg-transparent outline-none text-sm"
-                style={{ color: textPri }}
-                autoFocus
-              />
-              {searching && <div className="w-4 h-4 border-2 border-purple-500 border-t-transparent rounded-full animate-spin self-center" />}
+          <section className="rounded-2xl overflow-hidden" style={{ background: cardBg, border: `1px solid ${border}` }}>
+            <div className="p-5" style={{ borderBottom: `1px solid ${border}` }}>
+              <div
+                className="flex items-center gap-3 rounded-xl px-3.5 py-2.5"
+                style={{ background: surfLow, border: `1px solid ${border}` }}
+              >
+                <span className="material-symbols-outlined !text-[18px]" style={{ color: textSec }}>search</span>
+                <input
+                  value={searchQ}
+                  onChange={e => setSearchQ(e.target.value)}
+                  placeholder="Search by username..."
+                  className="flex-1 bg-transparent outline-none text-sm"
+                  style={{ color: textPri }}
+                  autoFocus
+                />
+                {searching && <div className="w-4 h-4 border-2 border-zinc-400 border-t-transparent rounded-full animate-spin" />}
+              </div>
             </div>
 
             {searchRes.length > 0 && (
-              <div className="space-y-2">
-                {searchRes.map(u => (
-                  <div key={u.id}
-                    className="rounded-2xl p-4 flex items-center justify-between"
-                    style={{ background: surface, border: `1px solid ${border}` }}>
-                    <div className="flex items-center gap-3">
-                      {u.avatar
-                        ? <img src={u.avatar} className="w-9 h-9 rounded-full object-cover" alt="" />
-                        : <div className="w-9 h-9 rounded-full flex items-center justify-center font-bold text-white text-xs"
-                            style={{ background: colourFor(u.id) }}>{initials(u.username)}</div>
-                      }
-                      <div>
-                        <p className="text-sm font-bold" style={{ color: textPri }}>{u.username}</p>
-                        <p className="text-xs" style={{ color: textSec }}>Lv {u.level} · Rating {u.rating}</p>
+              <div>
+                {searchRes.map((u, idx) => (
+                  <div
+                    key={u.id}
+                    className="px-5 py-3.5 flex items-center justify-between gap-3"
+                    style={{ borderBottom: idx < searchRes.length - 1 ? `1px solid ${border}` : 'none' }}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <Avatar userObj={u} size="w-9 h-9" />
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold truncate" style={{ color: textPri }}>{u.username}</p>
+                        <p className="text-xs font-mono" style={{ color: textSec }}>Rating {u.rating ?? 0}</p>
                       </div>
                     </div>
                     <button
+                      type="button"
                       disabled={actionId === u.id}
                       onClick={() => sendRequest(u.id)}
-                      className="px-4 py-1.5 rounded-xl text-xs font-bold disabled:opacity-50 transition-gpu hover:opacity-90"
-                      style={{ background: '#6366F1', color: '#fff' }}>
-                      {actionId === u.id ? 'Sending…' : '+ Add Friend'}
+                      className="px-4 py-1.5 rounded-lg text-xs font-semibold disabled:opacity-50 cursor-pointer"
+                      style={{ background: btnBg, color: btnFg }}
+                    >
+                      {actionId === u.id ? 'Sending...' : 'Add Friend'}
                     </button>
                   </div>
                 ))}
@@ -395,18 +485,14 @@ function FriendsPage({ theme, toggleTheme }) {
             )}
 
             {searchQ.length >= 2 && !searching && searchRes.length === 0 && (
-              <p className="text-center text-sm py-8" style={{ color: textSec }}>No users found for "{searchQ}"</p>
+              <p className="text-center text-xs py-12" style={{ color: textSec }}>No users found for "{searchQ}".</p>
             )}
 
             {searchQ.length < 2 && (
-              <div className="text-center py-10" style={{ color: textSec }}>
-                <span className="material-symbols-outlined text-3xl block mb-2">person_search</span>
-                Type at least 2 characters to search
-              </div>
+              <p className="text-center text-xs py-12" style={{ color: textSec }}>Type at least 2 characters to search.</p>
             )}
-          </div>
+          </section>
         )}
-
       </div>
     </DashboardLayout>
   );

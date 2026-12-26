@@ -514,8 +514,8 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                   </span>
                   <span className="text-xs font-semibold px-2 py-0.5 rounded-md"
                     style={{
-                      background: party.versus_mode === 'competitive' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(99, 102, 241, 0.1)',
-                      color: party.versus_mode === 'competitive' ? '#EF4444' : '#6366F1'
+                      background: party.versus_mode === 'competitive' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(167, 139, 250, 0.1)',
+                      color: party.versus_mode === 'competitive' ? '#D97777' : '#A78BFA'
                     }}>
                     {party.versus_mode === 'competitive' ? 'Competitive Duel' : 'Casual Duel'}
                   </span>
@@ -582,7 +582,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
               <div className="md:col-span-2 p-4 rounded-2xl border text-center space-y-2"
                 style={{ background: surfLow, borderColor: border }}>
                 <div className="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center font-bold text-white text-base shadow-sm"
-                  style={{ background: 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)' }}>
+                  style={{ background: 'linear-gradient(135deg, #27272A 0%, #1C1C22 52%, #18181B 100%)' }}>
                   {hostMember?.username ? hostMember.username[0].toUpperCase() : 'H'}
                 </div>
                 <div>
@@ -602,13 +602,13 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
               <div className="md:col-span-2 p-4 rounded-2xl border text-center space-y-2"
                 style={{
                   background: opponentMember ? surfLow : 'transparent',
-                  borderColor: opponentMember ? border : 'rgba(99, 102, 241, 0.2)',
+                  borderColor: opponentMember ? border : 'rgba(167, 139, 250, 0.2)',
                   borderStyle: opponentMember ? 'solid' : 'dashed'
                 }}>
                 {opponentMember ? (
                   <>
                     <div className="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center font-bold text-white text-base shadow-sm"
-                      style={{ background: 'linear-gradient(135deg, #EC4899, #7C3AED)' }}>
+                      style={{ background: 'linear-gradient(135deg, #27272A 0%, #2C2442 100%)' }}>
                       {opponentMember.username[0].toUpperCase()}
                     </div>
                     <div>
@@ -742,8 +742,8 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                   onClick={() => setFormMode('casual')}
                   className="p-4 rounded-2xl border text-left transition-gpu cursor-pointer relative overflow-hidden group"
                   style={{
-                    background: formMode === 'casual' ? 'rgba(99, 102, 241, 0.12)' : surfLow,
-                    borderColor: formMode === 'casual' ? '#6366F1' : border,
+                    background: formMode === 'casual' ? 'rgba(167, 139, 250, 0.12)' : surfLow,
+                    borderColor: formMode === 'casual' ? '#A78BFA' : border,
                   }}
                 >
                   <div className="flex items-center justify-between">
@@ -754,7 +754,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                     <span
                       className="text-xs font-bold px-2 py-0.5 rounded-md"
                       style={{
-                        background: formMode === 'casual' ? 'rgba(99, 102, 241, 0.25)' : 'rgba(255,255,255,0.06)',
+                        background: formMode === 'casual' ? 'rgba(167, 139, 250, 0.25)' : 'rgba(255,255,255,0.06)',
                         color: formMode === 'casual' ? '#A5B4FC' : textSec,
                       }}
                     >
@@ -1092,7 +1092,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                 })}
                 className="w-full py-3.5 px-6 rounded-2xl flex items-center justify-center gap-2 text-white font-bold text-sm transition-gpu hover:opacity-95 cursor-pointer shadow-lg active:scale-[0.99]"
                 style={{
-                  background: 'linear-gradient(135deg, #7C3AED, #6366F1)',
+                  background: 'linear-gradient(135deg, #2C2442 0%, #1E1E24 100%)',
                   boxShadow: '0 4px 16px rgba(124, 58, 237, 0.35)',
                 }}
               >
@@ -1146,7 +1146,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                       <div className="flex items-center gap-3 min-w-0">
                         <div
                           className="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs text-white shrink-0 overflow-hidden shadow-sm"
-                          style={{ background: 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)' }}
+                          style={{ background: 'linear-gradient(135deg, #27272A 0%, #1C1C22 52%, #18181B 100%)' }}
                         >
                           {f.avatar ? (
                             <img src={f.avatar} alt={f.username} className="w-full h-full object-cover" />

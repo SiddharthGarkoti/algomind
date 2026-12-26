@@ -28,70 +28,75 @@ const CURRICULUM_CATALOG = [
   { slug: 'segment-tree', name: 'Segment Tree & Fenwick (BIT)', category: 'Expert DS', minPreReq: 'Binary Search, Trees, Arrays', level: 'Expert', keyConcepts: ['Range query in O(log n)', 'Point / Range updates', 'Lazy propagation'] },
 ];
 
-/* ── Helper to determine mastery tier ── */
-function getMasteryTier(solved) {
-  if (solved >= 40) return { key: 'mastered', label: 'Mastered', color: '#C084FC', bg: 'rgba(192,132,252,0.12)', border: 'rgba(192,132,252,0.25)', next: null };
-  if (solved >= 20) return { key: 'proficient', label: 'Proficient', color: '#7C3AED', bg: 'rgba(168,85,247,0.12)', border: 'rgba(168,85,247,0.25)', next: 40 };
-  if (solved >= 5)  return { key: 'intermediate', label: 'Intermediate', color: '#818CF8', bg: 'rgba(99,102,241,0.12)', border: 'rgba(99,102,241,0.25)', next: 20 };
-  return { key: 'novice', label: 'Novice', color: '#94A3B8', bg: 'rgba(148,163,184,0.12)', border: 'rgba(148,163,184,0.25)', next: 5 };
+function getMasteryTier(solved, isDark) {
+  if (solved >= 40) return { key: 'mastered', label: 'Mastered', color: isDark ? '#C4B5FD' : '#6D28D9', bg: isDark ? 'rgba(167,139,250,0.14)' : 'rgba(109,40,217,0.08)', next: null };
+  if (solved >= 20) return { key: 'proficient', label: 'Proficient', color: isDark ? '#E4E4E7' : '#18181B', bg: isDark ? 'rgba(255,255,255,0.09)' : 'rgba(9,9,11,0.07)', next: 40 };
+  if (solved >= 5)  return { key: 'intermediate', label: 'Intermediate', color: isDark ? '#A1A1AA' : '#52525B', bg: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(9,9,11,0.05)', next: 20 };
+  return { key: 'novice', label: 'Novice', color: isDark ? '#71717A' : '#71717A', bg: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(9,9,11,0.04)', next: 5 };
 }
 
-/* ── Donut SVG ── */
-function SolvedDonut({ easy, medium, hard, surfLow, textPri, textSec }) {
-  const R     = 40;
-  const circ  = 2 * Math.PI * R;
+/* ── Minimal Monotone + Light Purple Donut ── */
+function SolvedDonut({ easy, medium, hard, isDark, textPri, textSec }) {
+  const R = 40;
+  const circ = 2 * Math.PI * R;
   const total = easy + medium + hard;
+  const easyLen = total > 0 ? (easy / total) * circ : 0;
+  const medLen  = total > 0 ? (medium / total) * circ : 0;
+  const hardLen = total > 0 ? (hard / total) * circ : 0;
 
-  const easyLen   = total > 0 ? (easy   / total) * circ : 0;
-  const medLen    = total > 0 ? (medium / total) * circ : 0;
-  const hardLen   = total > 0 ? (hard   / total) * circ : 0;
+  const track = isDark ? '#222226' : '#E4E4E7';
+  const cEasy = isDark ? '#6BBF97' : '#2F855A';
+  const cMed  = isDark ? '#A1A1AA' : '#52525B';
+  const cHard = isDark ? '#A78BFA' : '#7C3AED';
 
   return (
     <div className="relative shrink-0 w-32 h-32">
       <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
-        <circle cx="50" cy="50" r={R} fill="none" stroke={surfLow} strokeWidth="10" />
+        <circle cx="50" cy="50" r={R} fill="none" stroke={track} strokeWidth="8.5" />
         {easyLen > 0 && (
-          <circle cx="50" cy="50" r={R} fill="none" stroke="#6366F1" strokeWidth="10"
+          <circle cx="50" cy="50" r={R} fill="none" stroke={cEasy} strokeWidth="8.5"
             strokeDasharray={`${easyLen} ${circ}`} strokeLinecap="round" />
         )}
         {medLen > 0 && (
-          <circle cx="50" cy="50" r={R} fill="none" stroke="#7C3AED" strokeWidth="10"
+          <circle cx="50" cy="50" r={R} fill="none" stroke={cMed} strokeWidth="8.5"
             strokeDasharray={`${medLen} ${circ}`} strokeDashoffset={`-${easyLen}`} strokeLinecap="round" />
         )}
         {hardLen > 0 && (
-          <circle cx="50" cy="50" r={R} fill="none" stroke="#C084FC" strokeWidth="10"
+          <circle cx="50" cy="50" r={R} fill="none" stroke={cHard} strokeWidth="8.5"
             strokeDasharray={`${hardLen} ${circ}`} strokeDashoffset={`-${easyLen + medLen}`} strokeLinecap="round" />
         )}
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-3xl font-headline font-extrabold tracking-tight" style={{ color: textPri }}>{total}</span>
-        <span className="text-xs font-medium mt-0.5" style={{ color: textSec }}>solved</span>
+        <span className="text-2xl font-bold font-mono tracking-tight" style={{ color: textPri }}>{total}</span>
+        <span className="text-[11px] mt-0.5" style={{ color: textSec }}>solved</span>
       </div>
     </div>
   );
 }
 
-/* ── Main page ── */
 function AnalyticsPage({ theme, toggleTheme }) {
-  const isDark  = theme === 'dark';
-  const surface = isDark ? '#111113' : '#F5F5F7';
+  const isDark = theme === 'dark';
+  const cardBg = isDark
+    ? 'linear-gradient(145deg, #161619 0%, #121215 48%, #0E0E10 100%)'
+    : 'linear-gradient(145deg, #FFFFFF 0%, #F7F7F9 52%, #F1F1F4 100%)';
   const surfLow = isDark ? '#18181B' : '#EAEAEF';
-  const border  = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(9,9,11,0.09)';
+  const border  = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(9,9,11,0.10)';
   const textPri = isDark ? '#F4F4F5' : '#09090B';
   const textSec = isDark ? '#A1A1AA' : '#52525B';
+  const accent  = isDark ? '#A78BFA' : '#7C3AED';
+  const btnBg   = isDark ? '#F4F4F5' : '#09090B';
+  const btnFg   = isDark ? '#09090B' : '#FFFFFF';
 
   const navigate = useNavigate();
-  const { user, isGuest, updateUser } = useAuth();
+  const { isGuest } = useAuth();
 
-  const [solvedTab,      setSolvedTab]      = useState('total');
-  const [platforms,      setPlatforms]      = useState(null);   // null = loading
-  const [summary,        setSummary]        = useState(null);
-  const [rawTopics,      setRawTopics]      = useState([]);
-  const [recentSubs,     setRecentSubs]     = useState([]);
-  const [refreshing,     setRefreshing]     = useState('');
-  const [showSignIn,     setShowSignIn]     = useState(false);
-
-  // Curriculum & Mastery State
+  const [solvedTab,       setSolvedTab]       = useState('total');
+  const [platforms,       setPlatforms]       = useState(null);
+  const [summary,         setSummary]         = useState(null);
+  const [rawTopics,       setRawTopics]       = useState([]);
+  const [recentSubs,      setRecentSubs]      = useState([]);
+  const [refreshing,      setRefreshing]      = useState('');
+  const [showSignIn,      setShowSignIn]      = useState(false);
   const [selectedTopic,   setSelectedTopic]   = useState(null);
   const [showAllMastered, setShowAllMastered] = useState(false);
   const [showAllNovice,   setShowAllNovice]   = useState(false);
@@ -101,10 +106,8 @@ function AnalyticsPage({ theme, toggleTheme }) {
   useEffect(() => {
     api.get('/analytics/dashboard/')
       .then(d => {
-        const platList = d.platforms ?? [];
-        const summ = d.summary ?? {};
-        setPlatforms(platList);
-        setSummary(summ);
+        setPlatforms(d.platforms ?? []);
+        setSummary(d.summary ?? {});
       })
       .catch(() => setPlatforms([]));
 
@@ -126,9 +129,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
     finally { setRefreshing(''); }
   };
 
-  /* Build solved stats for current tab */
   const statsFor = (platformName) => {
-    // Top bar defaults to verified LeetCode streak; app streak is excluded from this KPI bar per requirement
     const lcPlatform = platforms?.find(pl => pl.platform_name === 'leetcode');
     const lcStats = lcPlatform?.stats ?? {};
     const lcStreak = lcStats.streak ?? 0;
@@ -136,14 +137,13 @@ function AnalyticsPage({ theme, toggleTheme }) {
 
     if (platformName === 'total') {
       return {
-        easy:          summary?.easy_solved   ?? platforms?.reduce((s,p)=>s+(p.stats?.easy_solved??0),0) ?? 0,
-        medium:        summary?.medium_solved ?? platforms?.reduce((s,p)=>s+(p.stats?.medium_solved??0),0) ?? 0,
-        hard:          summary?.hard_solved   ?? platforms?.reduce((s,p)=>s+(p.stats?.hard_solved??0),0) ?? 0,
+        easy:          summary?.easy_solved   ?? platforms?.reduce((s, p) => s + (p.stats?.easy_solved ?? 0), 0) ?? 0,
+        medium:        summary?.medium_solved ?? platforms?.reduce((s, p) => s + (p.stats?.medium_solved ?? 0), 0) ?? 0,
+        hard:          summary?.hard_solved   ?? platforms?.reduce((s, p) => s + (p.stats?.hard_solved ?? 0), 0) ?? 0,
         total:         summary?.total_problems_solved ?? 0,
         rating:        summary?.average_rating ?? 0,
         currentStreak: lcStreak,
         maxStreak:     lcMaxStreak,
-        streak:        lcMaxStreak,
         url:           null,
       };
     }
@@ -152,24 +152,21 @@ function AnalyticsPage({ theme, toggleTheme }) {
     const cStreak = s.streak ?? 0;
     const mStreak = s.max_streak || s.streak || 0;
     return {
-      easy:          s.easy_solved   ?? 0,
+      easy:          s.easy_solved ?? 0,
       medium:        s.medium_solved ?? 0,
-      hard:          s.hard_solved   ?? 0,
+      hard:          s.hard_solved ?? 0,
       total:         s.problems_solved ?? 0,
       rating:        s.rating ?? 0,
       currentStreak: cStreak,
       maxStreak:     mStreak,
-      streak:        mStreak,
       url:           platformName === 'leetcode'   ? `https://leetcode.com/${p?.handle ?? ''}`
                    : platformName === 'codeforces' ? `https://codeforces.com/profile/${p?.handle ?? ''}`
                    : null,
-      handle:        p?.handle,
     };
   };
 
   const currentStats = statsFor(solvedTab);
 
-  /* Merge backend topics with full curriculum catalog */
   const mergedCurriculum = useMemo(() => {
     const solvedMap = new Map();
     rawTopics.forEach(t => {
@@ -178,88 +175,94 @@ function AnalyticsPage({ theme, toggleTheme }) {
     });
 
     return CURRICULUM_CATALOG.map(item => {
-      // Check direct slug or aliases
       let solved = solvedMap.get(item.slug) || 0;
       if (item.slug === 'array' && !solved) solved = solvedMap.get('arrays') || 0;
       if (item.slug === 'string' && !solved) solved = solvedMap.get('strings') || 0;
       if (item.slug === 'tree' && !solved) solved = solvedMap.get('trees') || 0;
       if (item.slug === 'graph' && !solved) solved = solvedMap.get('graphs') || 0;
-
-      const tier = getMasteryTier(solved);
-      return {
-        ...item,
-        problems_solved: solved,
-        tier,
-      };
+      return { ...item, problems_solved: solved, tier: getMasteryTier(solved, isDark) };
     }).sort((a, b) => b.problems_solved - a.problems_solved);
-  }, [rawTopics]);
+  }, [rawTopics, isDark]);
 
-  /* Split curriculum into Mastered/Proficient vs Novice/Intermediate */
-  const masteredTopics = useMemo(() => {
-    return mergedCurriculum.filter(t => t.problems_solved >= 20 || t.tier.key === 'mastered' || t.tier.key === 'proficient');
-  }, [mergedCurriculum]);
-
-  const noviceTopics = useMemo(() => {
-    return mergedCurriculum.filter(t => t.problems_solved < 20 || t.tier.key === 'novice' || t.tier.key === 'intermediate');
-  }, [mergedCurriculum]);
+  const masteredTopics = useMemo(
+    () => mergedCurriculum.filter(t => t.problems_solved >= 20),
+    [mergedCurriculum]
+  );
+  const noviceTopics = useMemo(
+    () => mergedCurriculum.filter(t => t.problems_solved < 20),
+    [mergedCurriculum]
+  );
 
   const displayedMastered = showAllMastered ? masteredTopics : masteredTopics.slice(0, 5);
   const displayedNovice   = showAllNovice ? noviceTopics : noviceTopics.slice(0, 5);
 
   const availablePlatforms = [
-    { key: 'total',      label: 'Total'    },
+    { key: 'total', label: 'Total' },
     ...(platforms ?? []).map(p => ({
-      key:   p.platform_name,
+      key: p.platform_name,
       label: p.platform_name === 'leetcode' ? 'LeetCode' : p.platform_name === 'codeforces' ? 'CF' : p.platform_name,
     })),
   ];
 
-  /* Handler: Start / Continue Learning Topic */
   const handleStartLearning = (topic) => {
-    const isMastered = topic.tier?.key === 'mastered' || topic.tier?.key === 'proficient' || topic.problems_solved >= 20;
+    const isMastered = topic.problems_solved >= 20;
     navigate(`/plan-view?topic=${topic.slug}&action=teach${isMastered ? '&tier=mastered' : ''}`);
   };
 
   return (
     <DashboardLayout theme={theme} toggleTheme={toggleTheme}>
-      <div className="space-y-5 w-full pb-12">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div className="space-y-6 w-full pb-10 page-enter">
+
+        {/* Page Header */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-headline font-extrabold tracking-tight" style={{ color: textPri }}>
-              Analytics & Mastery
+            <h1 className="font-bold font-headline tracking-tight" style={{ color: textPri }}>
+              Analytics &amp; Mastery
             </h1>
-            <p className="text-xs sm:text-sm mt-0.5" style={{ color: textSec }}>
-              Performance calibration, verified problems, and curriculum progression
+            <p className="text-sm mt-1 leading-relaxed" style={{ color: textSec }}>
+              Verified problem distribution, platform sync, and topic depth.
             </p>
           </div>
+          {platforms !== null && availablePlatforms.length > 1 && (
+            <div className="flex items-center gap-1 p-1 rounded-lg self-start sm:self-auto" style={{ background: surfLow, border: `1px solid ${border}` }}>
+              {availablePlatforms.map(({ key, label }) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setSolvedTab(key)}
+                  className="px-3 py-1 rounded-md text-xs font-medium transition-gpu cursor-pointer"
+                  style={solvedTab === key ? { background: btnBg, color: btnFg } : { color: textSec }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* Loading skeleton */}
+        {/* Loading */}
         {platforms === null && (
-          <div className="text-center py-16" style={{ color: textSec }}>
-            <div className="w-8 h-8 border-2 border-purple-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-            Loading your analytics…
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {[1, 2, 3, 4].map(i => (
+              <div key={i} className="h-28 rounded-2xl shimmer" style={{ border: `1px solid ${border}` }} />
+            ))}
           </div>
         )}
 
-        {/* Guest sign-in banner */}
+        {/* Guest banner */}
         {isGuest && (
-          <div className="flex items-center justify-between gap-4 rounded-xl p-3.5 border"
-            style={{ background: 'rgba(99,102,241,0.06)', borderColor: 'rgba(99,102,241,0.2)' }}>
-            <div className="flex items-center gap-3">
-              <span className="material-symbols-outlined text-xl shrink-0" style={{ color: '#6366F1' }}>person_off</span>
-              <div>
-                <p className="text-xs font-bold" style={{ color: textPri }}>You're in guest mode</p>
-                <p className="text-xs mt-0.5" style={{ color: textSec }}>
-                  Sign in to save your progress, track history, and unlock full analytics.
-                </p>
-              </div>
+          <div className="flex items-center justify-between gap-4 rounded-xl px-4 py-3"
+            style={{ background: cardBg, border: `1px solid ${border}` }}>
+            <div>
+              <p className="text-xs font-semibold" style={{ color: textPri }}>Guest mode</p>
+              <p className="text-xs mt-0.5" style={{ color: textSec }}>Sign in to save progress and sync platform analytics.</p>
             </div>
             <button
+              type="button"
               onClick={() => setShowSignIn(true)}
-              className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition-gpu hover:opacity-90 cursor-pointer"
-              style={{ background: '#6366F1', color: '#fff' }}>
+              className="shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
+              style={{ background: btnBg, color: btnFg }}
+            >
               Sign In
             </button>
           </div>
@@ -267,199 +270,191 @@ function AnalyticsPage({ theme, toggleTheme }) {
 
         {/* No platforms banner */}
         {platforms !== null && !hasRealData && (
-          <div className="flex items-center gap-4 rounded-xl p-3.5 border"
-            style={{ background: 'rgba(99,102,241,0.06)', borderColor: 'rgba(99,102,241,0.2)' }}>
-            <span className="material-symbols-outlined text-xl shrink-0" style={{ color: '#6366F1' }}>link_off</span>
+          <div className="flex items-center justify-between gap-4 rounded-xl px-4 py-3"
+            style={{ background: cardBg, border: `1px solid ${border}` }}>
             <div>
-              <p className="text-xs font-bold" style={{ color: textPri }}>No platforms connected yet</p>
-              <p className="text-xs mt-0.5" style={{ color: textSec }}>
-                Connect your LeetCode or Codeforces account in Settings to sync verified submissions and topics.
-              </p>
+              <p className="text-xs font-semibold" style={{ color: textPri }}>No platforms connected</p>
+              <p className="text-xs mt-0.5" style={{ color: textSec }}>Connect LeetCode or Codeforces in Settings to track verified metrics.</p>
             </div>
           </div>
         )}
 
         {platforms !== null && (
           <>
-            {/* ── KPI Metrics Strip (Apple Activity & Microsoft Fluent Space Optimization) ── */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className="rounded-xl p-3.5 flex flex-col justify-between"
-                style={{ background: surface, border: `1px solid ${border}` }}>
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs font-bold uppercase tracking-wider" style={{ color: textSec }}>Problems Solved</span>
-                  <span className="material-symbols-outlined text-sm" style={{ color: '#818CF8' }}>check_circle</span>
-                </div>
-                <div className="flex items-baseline gap-1.5 my-1">
-                  <span className="text-2xl font-headline font-extrabold tracking-tight" style={{ color: textPri }}>
-                    {currentStats.total}
+            {/* 4-Column KPI Matrix */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              {[
+                {
+                  label: 'Problems Solved',
+                  value: currentStats.total,
+                  suffix: 'total',
+                  meta: `${currentStats.easy}E · ${currentStats.medium}M · ${currentStats.hard}H`,
+                  accentColor: accent,
+                },
+                {
+                  label: solvedTab === 'codeforces' ? 'CF Streak' : 'Platform Streak',
+                  value: `${currentStats.currentStreak}d`,
+                  suffix: 'active',
+                  meta: `Best ${currentStats.maxStreak} days`,
+                  accentColor: isDark ? '#D4A85E' : '#A16207',
+                },
+                {
+                  label: 'Contest Rating',
+                  value: currentStats.rating > 0 ? currentStats.rating : 'Unrated',
+                  suffix: '',
+                  meta: 'Verified standing',
+                  accentColor: textPri,
+                },
+                {
+                  label: 'Connected Sync',
+                  value: platforms.length,
+                  suffix: platforms.length === 1 ? 'source' : 'sources',
+                  meta: platforms.map(p => p.platform_name).join(' · ') || 'None linked',
+                  accentColor: isDark ? '#6BBF97' : '#2F855A',
+                },
+              ].map((kpi, idx) => (
+                <section
+                  key={kpi.label}
+                  className={`rounded-2xl p-5 flex flex-col justify-between gap-3 dash-card-hover task-card-anim stagger-${idx + 1}`}
+                  style={{ background: cardBg, border: `1px solid ${border}` }}
+                >
+                  <span className="text-xs font-medium uppercase tracking-[0.1em]" style={{ color: textSec }}>
+                    {kpi.label}
                   </span>
-                  <span className="text-xs" style={{ color: textSec }}>solved</span>
-                </div>
-                <div className="flex items-center gap-1.5 text-xs font-medium" style={{ color: textSec }}>
-                  <span style={{ color: '#6366F1' }}>{currentStats.easy}E</span> ·
-                  <span style={{ color: '#7C3AED' }}>{currentStats.medium}M</span> ·
-                  <span style={{ color: '#C084FC' }}>{currentStats.hard}H</span>
-                </div>
-              </div>
-
-              <div className="rounded-xl p-3.5 flex flex-col justify-between"
-                style={{ background: surface, border: `1px solid ${border}` }}>
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs font-bold uppercase tracking-wider" style={{ color: textSec }}>
-                    {solvedTab === 'codeforces' ? 'Codeforces Streak' : 'LeetCode Streak'}
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="text-2xl font-bold font-mono tracking-tight" style={{ color: kpi.accentColor }}>
+                      {kpi.value}
+                    </span>
+                    {kpi.suffix && (
+                      <span className="text-xs" style={{ color: textSec }}>{kpi.suffix}</span>
+                    )}
+                  </div>
+                  <span className="text-xs font-mono truncate" style={{ color: textSec }}>
+                    {kpi.meta}
                   </span>
-                  <span className="material-symbols-outlined text-sm" style={{ color: '#F59E0B' }}>local_fire_department</span>
-                </div>
-                <div className="flex items-baseline gap-1.5 my-1">
-                  <span className="text-2xl font-headline font-extrabold tracking-tight" style={{ color: textPri }}>
-                    {currentStats.currentStreak}d
-                  </span>
-                  <span className="text-xs" style={{ color: textSec }}>
-                    {solvedTab === 'codeforces' ? 'Codeforces platform' : 'LeetCode platform'}
-                  </span>
-                </div>
-                <p className="text-xs font-medium" style={{ color: textSec }}>
-                  Best: <strong style={{ color: textPri }}>{currentStats.maxStreak} days</strong>
-                </p>
-              </div>
-
-              <div className="rounded-xl p-3.5 flex flex-col justify-between"
-                style={{ background: surface, border: `1px solid ${border}` }}>
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs font-bold uppercase tracking-wider" style={{ color: textSec }}>Contest Standing</span>
-                  <span className="material-symbols-outlined text-sm" style={{ color: '#7C3AED' }}>military_tech</span>
-                </div>
-                <div className="flex items-baseline gap-1.5 my-1">
-                  <span className="text-2xl font-headline font-extrabold tracking-tight" style={{ color: textPri }}>
-                    {currentStats.rating > 0 ? currentStats.rating : 'Unrated'}
-                  </span>
-                </div>
-                <p className="text-xs font-medium" style={{ color: textSec }}>
-                  Verified platform rating
-                </p>
-              </div>
-
-              <div className="rounded-xl p-3.5 flex flex-col justify-between"
-                style={{ background: surface, border: `1px solid ${border}` }}>
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs font-bold uppercase tracking-wider" style={{ color: textSec }}>Ecosystem Sync</span>
-                  <span className="material-symbols-outlined text-sm" style={{ color: '#5FA885' }}>sync_saved_locally</span>
-                </div>
-                <div className="flex items-baseline gap-1.5 my-1">
-                  <span className="text-2xl font-headline font-extrabold tracking-tight" style={{ color: textPri }}>
-                    {platforms ? platforms.length : 0}
-                  </span>
-                  <span className="text-xs" style={{ color: textSec }}>connected</span>
-                </div>
-                <div className="truncate text-xs font-medium" style={{ color: textSec }}>
-                  {(platforms ?? []).map(p => p.platform_name).join(' · ') || 'No platforms'}
-                </div>
-              </div>
+                </section>
+              ))}
             </div>
 
-            {/* ── Row 1: Problem Distribution & Platform Accounts ── */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
-              {/* Problem breakdown card */}
-              <div className="rounded-2xl p-5 flex flex-col justify-between" style={{ background: surface, border: `1px solid ${border}` }}>
-                <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-sm font-headline font-bold" style={{ color: textPri }}>Problem Breakdown</h2>
-                  <div className="flex gap-1 p-0.5 rounded-lg" style={{ background: surfLow, border: `1px solid ${border}` }}>
-                    {availablePlatforms.map(({ key, label }) => (
-                      <button key={key} onClick={() => setSolvedTab(key)}
-                        className="px-2.5 py-1 rounded-md text-xs font-semibold transition-gpu cursor-pointer"
-                        style={solvedTab === key ? { background: '#6366F1', color: '#fff' } : { color: textSec }}>
-                        {label}
-                      </button>
-                    ))}
+            {/* Matrix Row: Distribution + Connected Platforms */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+              <section
+                className="lg:col-span-7 rounded-2xl p-6 flex flex-col justify-between gap-5 dash-card-hover"
+                style={{ background: cardBg, border: `1px solid ${border}` }}
+              >
+                <div className="flex items-center justify-between gap-2 pb-3" style={{ borderBottom: `1px solid ${border}` }}>
+                  <div>
+                    <h2 className="font-semibold" style={{ color: textPri }}>Problem Distribution</h2>
+                    <p className="text-xs mt-0.5" style={{ color: textSec }}>Breakdown by difficulty tier</p>
                   </div>
+                  {currentStats.url && (
+                    <a
+                      href={currentStats.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium"
+                      style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}
+                    >
+                      <span>Profile</span>
+                      <span className="material-symbols-outlined !text-[14px]">open_in_new</span>
+                    </a>
+                  )}
                 </div>
 
-                <div className="flex items-center gap-5 my-auto">
+                <div className="flex flex-col sm:flex-row items-center gap-8 my-auto">
                   <SolvedDonut
                     easy={currentStats.easy}
                     medium={currentStats.medium}
                     hard={currentStats.hard}
-                    surfLow={surfLow}
+                    isDark={isDark}
                     textPri={textPri}
                     textSec={textSec}
                   />
-                  <div className="flex-grow space-y-2.5">
+                  <div className="flex-1 w-full space-y-4">
                     {[
-                      { label: 'Easy',   val: currentStats.easy,   color: '#6366F1' },
-                      { label: 'Medium', val: currentStats.medium, color: '#7C3AED' },
-                      { label: 'Hard',   val: currentStats.hard,   color: '#C084FC' },
-                    ].map(({ label, val, color }) => (
-                      <div key={label}>
-                        <div className="flex justify-between text-xs mb-0.5">
-                          <span style={{ color, fontWeight: 600 }}>{label}</span>
-                          <span className="font-bold" style={{ color: textPri }}>{val}</span>
+                      { label: 'Easy',   val: currentStats.easy,   color: isDark ? '#6BBF97' : '#2F855A' },
+                      { label: 'Medium', val: currentStats.medium, color: isDark ? '#A1A1AA' : '#52525B' },
+                      { label: 'Hard',   val: currentStats.hard,   color: accent },
+                    ].map(({ label, val, color }) => {
+                      const pct = currentStats.total > 0 ? Math.round((val / currentStats.total) * 100) : 0;
+                      return (
+                        <div key={label}>
+                          <div className="flex items-center justify-between text-xs mb-1.5">
+                            <span className="font-medium" style={{ color: textPri }}>{label}</span>
+                            <span className="font-mono" style={{ color: textSec }}>
+                              <strong style={{ color: textPri }}>{val}</strong> ({pct}%)
+                            </span>
+                          </div>
+                          <div className="h-2 rounded-full overflow-hidden" style={{ background: isDark ? '#1F1F24' : '#E2E2E7' }}>
+                            <div
+                              className="h-full w-full rounded-full transition-transform duration-500 ease-out"
+                              style={{ transform: `scaleX(${pct / 100})`, transformOrigin: 'left center', background: color }}
+                            />
+                          </div>
                         </div>
-                        <div className="h-1.5 rounded-full overflow-hidden" style={{ background: surfLow }}>
-                          <div className="h-full rounded-full transition-gpu duration-700"
-                            style={{ width: `${currentStats.total > 0 ? Math.round((val/currentStats.total)*100) : 0}%`, background: color }} />
-                        </div>
-                      </div>
-                    ))}
-                    {currentStats.url && (
-                      <a href={currentStats.url} target="_blank" rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg transition-gpu hover:opacity-75 mt-0.5"
-                        style={{ background: 'rgba(99,102,241,0.1)', color: '#818CF8' }}>
-                        <span>View platform profile</span>
-                        <span className="material-symbols-outlined text-xs">open_in_new</span>
-                      </a>
-                    )}
+                      );
+                    })}
                   </div>
                 </div>
-              </div>
+              </section>
 
-              {/* Connected accounts card */}
-              <div className="rounded-2xl p-5 flex flex-col justify-between" style={{ background: surface, border: `1px solid ${border}` }}>
-                <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-sm font-headline font-bold" style={{ color: textPri }}>Connected Platforms</h2>
-                  <span className="text-xs" style={{ color: textSec }}>Auto-synced</span>
+              <section
+                className="lg:col-span-5 rounded-2xl p-6 flex flex-col justify-between gap-4 dash-card-hover"
+                style={{ background: cardBg, border: `1px solid ${border}` }}
+              >
+                <div className="flex items-center justify-between pb-3" style={{ borderBottom: `1px solid ${border}` }}>
+                  <div>
+                    <h2 className="font-semibold" style={{ color: textPri }}>Connected Platforms</h2>
+                    <p className="text-xs mt-0.5" style={{ color: textSec }}>Synced coding profiles</p>
+                  </div>
                 </div>
 
-                <div className="space-y-2.5 my-auto">
-                  {(platforms ?? []).length === 0 ? (
-                    <div className="p-4 rounded-xl text-center" style={{ background: surfLow, border: `1px solid ${border}` }}>
-                      <p className="text-xs" style={{ color: textSec }}>No platforms connected yet. Connect in Settings to sync.</p>
+                <div className="space-y-3 my-auto">
+                  {platforms.length === 0 ? (
+                    <div className="rounded-xl p-5 text-center" style={{ background: surfLow, border: `1px solid ${border}` }}>
+                      <p className="text-xs" style={{ color: textSec }}>Connect LeetCode or Codeforces in Settings.</p>
                     </div>
                   ) : (
                     platforms.map(p => {
                       const s = p.stats ?? {};
                       return (
-                        <div key={p.id} className="rounded-xl p-3.5 border flex items-center justify-between gap-3"
-                          style={{ background: surfLow, borderColor: border }}>
+                        <div
+                          key={p.id}
+                          className="rounded-xl p-4 flex items-center justify-between gap-3"
+                          style={{ background: surfLow, border: `1px solid ${border}` }}
+                        >
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <p className="text-xs font-bold capitalize" style={{ color: textPri }}>{p.platform_name}</p>
-                              <span className="text-xs font-semibold px-2 py-0.5 rounded-full"
-                                style={{ background: 'rgba(168, 85, 247, 0.12)', color: '#C084FC', border: '1px solid rgba(168, 85, 247, 0.2)' }}>
-                                Connected
+                              <span className="text-sm font-semibold capitalize" style={{ color: textPri }}>{p.platform_name}</span>
+                              <span className="text-[11px] font-medium px-2 py-0.5 rounded-md"
+                                style={{ background: isDark ? 'rgba(167,139,250,0.12)' : 'rgba(124,58,237,0.08)', color: accent }}>
+                                Active
                               </span>
                             </div>
-                            <p className="text-xs truncate mt-0.5" style={{ color: textSec }}>
-                              @{p.handle} · {s.problems_solved ?? 0} solved · {s.streak ?? 0}d streak
+                            <p className="text-xs font-mono truncate mt-1" style={{ color: textSec }}>
+                              @{p.handle} · {s.problems_solved ?? 0} solved · {s.streak ?? 0}d
                             </p>
                           </div>
 
                           <div className="flex items-center gap-1.5 shrink-0">
                             <button
+                              type="button"
                               disabled={refreshing === p.platform_name}
                               onClick={() => refreshPlatform(p.platform_name)}
-                              className="p-1.5 rounded-lg transition-gpu hover:opacity-75 disabled:opacity-40 cursor-pointer"
-                              style={{ background: 'rgba(99,102,241,0.1)' }}
-                              title="Refresh stats">
-                              <span className={`material-symbols-outlined text-sm ${refreshing === p.platform_name ? 'animate-spin' : ''}`}
-                                style={{ color: '#818CF8' }}>sync</span>
+                              className="w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer disabled:opacity-40"
+                              style={{ background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(9,9,11,0.05)', color: textPri }}
+                              title="Refresh stats"
+                            >
+                              <span className={`material-symbols-outlined !text-[16px] ${refreshing === p.platform_name ? 'animate-spin' : ''}`}>sync</span>
                             </button>
                             <a
                               href={p.platform_name === 'leetcode' ? `https://leetcode.com/${p.handle}` : `https://codeforces.com/profile/${p.handle}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="p-1.5 rounded-lg transition-gpu hover:opacity-75"
-                              style={{ background: 'rgba(255,255,255,0.05)', color: textSec }}>
-                              <span className="material-symbols-outlined text-sm">open_in_new</span>
+                              className="w-8 h-8 rounded-lg flex items-center justify-center"
+                              style={{ background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(9,9,11,0.05)', color: textSec }}
+                            >
+                              <span className="material-symbols-outlined !text-[16px]">open_in_new</span>
                             </a>
                           </div>
                         </div>
@@ -467,264 +462,146 @@ function AnalyticsPage({ theme, toggleTheme }) {
                     })
                   )}
                 </div>
-              </div>
+              </section>
             </div>
 
-            {/* ── Row 2: Curriculum Topic Mastery (Two-Column Mastered vs Novice/Intermediate) ── */}
-            <div className="space-y-3.5 pt-2">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+            {/* Topic Mastery Matrix */}
+            <div className="space-y-4">
+              <div className="flex items-end justify-between gap-2">
                 <div>
-                  <h2 className="text-lg font-headline font-bold tracking-tight" style={{ color: textPri }}>
-                    Curriculum & Topic Mastery
-                  </h2>
-                  <p className="text-xs" style={{ color: textSec }}>
-                    Your mastered foundations alongside novice and intermediate focus areas.
+                  <h2 className="font-semibold" style={{ color: textPri }}>Curriculum &amp; Topic Mastery</h2>
+                  <p className="text-xs mt-0.5" style={{ color: textSec }}>
+                    Select any topic to inspect prerequisites and launch guided practice.
                   </p>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-                {/* ── Left Side: Mastered Topics ── */}
-                <div className="rounded-2xl p-5 flex flex-col justify-between"
-                  style={{
-                    background: surface,
-                    border: `1px solid ${border}`,
-                    boxShadow: isDark ? '0 4px 16px -2px rgba(0,0,0,0.3)' : '0 4px 16px -2px rgba(0,0,0,0.03)',
-                  }}>
-                  <div>
-                    <div className="flex items-center justify-between mb-3.5 pb-2.5 border-b" style={{ borderColor: border }}>
-                      <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
-                          style={{ background: isDark ? 'rgba(168,85,247,0.15)' : 'rgba(168,85,247,0.1)' }}>
-                          <span className="material-symbols-outlined text-sm" style={{ color: '#C084FC' }}>verified</span>
-                        </div>
-                        <div>
-                          <h3 className="text-xs font-headline font-bold" style={{ color: textPri }}>
-                            Mastered & Proficient
-                          </h3>
-                          <p className="text-xs" style={{ color: textSec }}>
-                            Demonstrated algorithmic depth
-                          </p>
-                        </div>
+                {[
+                  {
+                    title: 'Mastered & Proficient',
+                    sub: '20+ verified solves',
+                    items: displayedMastered,
+                    totalCount: masteredTopics.length,
+                    expanded: showAllMastered,
+                    toggle: () => setShowAllMastered(v => !v),
+                    emptyText: 'Solve 20+ problems in a topic to reach Proficient status.',
+                    badgeStyle: { color: accent, bg: isDark ? 'rgba(167,139,250,0.12)' : 'rgba(124,58,237,0.08)' },
+                  },
+                  {
+                    title: 'Focus Areas',
+                    sub: 'Novice & intermediate topics',
+                    items: displayedNovice,
+                    totalCount: noviceTopics.length,
+                    expanded: showAllNovice,
+                    toggle: () => setShowAllNovice(v => !v),
+                    emptyText: 'Every tracked curriculum topic has reached Proficient status.',
+                    badgeStyle: { color: textSec, bg: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(9,9,11,0.05)' },
+                  },
+                ].map(col => (
+                  <section
+                    key={col.title}
+                    className="rounded-2xl overflow-hidden"
+                    style={{ background: cardBg, border: `1px solid ${border}` }}
+                  >
+                    <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: `1px solid ${border}` }}>
+                      <div>
+                        <h3 className="font-semibold" style={{ color: textPri }}>{col.title}</h3>
+                        <p className="text-xs mt-0.5" style={{ color: textSec }}>{col.sub}</p>
                       </div>
-                      <span className="text-xs font-semibold px-2 py-0.5 rounded-full"
-                        style={{
-                          background: isDark ? 'rgba(168,85,247,0.12)' : 'rgba(168,85,247,0.08)',
-                          color: isDark ? '#D8B4FE' : '#7E22CE',
-                          border: `1px solid ${isDark ? 'rgba(168,85,247,0.25)' : 'rgba(168,85,247,0.2)'}`,
-                        }}>
-                        {masteredTopics.length} Mastered
+                      <span className="text-xs font-mono px-2.5 py-0.5 rounded-md" style={{ color: col.badgeStyle.color, background: col.badgeStyle.bg }}>
+                        {col.totalCount}
                       </span>
                     </div>
 
-                    <div className="space-y-2">
-                      {displayedMastered.map(t => (
-                        <div
+                    <div className="divide-y" style={{ borderColor: border }}>
+                      {col.items.map(t => (
+                        <button
                           key={t.slug}
+                          type="button"
                           onClick={() => setSelectedTopic(t)}
-                          className="group p-3 rounded-xl transition-gpu duration-200 hover:scale-[1.008] cursor-pointer flex items-center justify-between gap-3 border"
-                          style={{
-                            background: surfLow,
-                            borderColor: border,
-                          }}>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2 mb-0.5">
-                              <h4 className="text-xs font-bold truncate group-hover:text-purple-400 transition-colors" style={{ color: textPri }}>
-                                {t.name}
-                              </h4>
-                              <span className="text-xs font-medium px-1.5 py-0.2 rounded"
-                                style={{ background: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)', color: textSec }}>
-                                {t.category}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-2 text-xs" style={{ color: textSec }}>
-                              <span className="font-semibold" style={{ color: isDark ? '#E2E8F0' : '#1E293B' }}>
-                                {t.problems_solved} solved
-                              </span>
-                              <span>·</span>
-                              <span>Level: {t.level}</span>
-                            </div>
+                          className="w-full text-left px-5 py-3.5 flex items-center justify-between gap-3 transition-colors cursor-pointer"
+                          style={{ borderColor: border }}
+                          onMouseEnter={e => { e.currentTarget.style.background = isDark ? 'rgba(255,255,255,0.03)' : 'rgba(9,9,11,0.025)'; }}
+                          onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
+                        >
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium truncate" style={{ color: textPri }}>{t.name}</p>
+                            <p className="text-xs font-mono mt-0.5" style={{ color: textSec }}>
+                              {t.problems_solved} solved · {t.category}
+                            </p>
                           </div>
-
                           <div className="flex items-center gap-2 shrink-0">
-                            <span className="text-xs font-bold px-2 py-0.5 rounded-full"
-                              style={{
-                                background: t.tier.bg,
-                                color: t.tier.color,
-                                border: `1px solid ${t.tier.border}`,
-                              }}>
+                            <span className="text-xs font-medium px-2 py-0.5 rounded-md" style={{ background: t.tier.bg, color: t.tier.color }}>
                               {t.tier.label}
                             </span>
-                            <span className="material-symbols-outlined text-xs transition-transform duration-200 group-hover:translate-x-1"
-                              style={{ color: textSec }}>
-                              arrow_forward
-                            </span>
+                            <span className="material-symbols-outlined !text-[16px]" style={{ color: textSec }}>chevron_right</span>
                           </div>
-                        </div>
+                        </button>
                       ))}
-
-                      {masteredTopics.length === 0 && (
-                        <div className="text-center py-8" style={{ color: textSec }}>
-                          <p className="text-xs">Solve 20+ problems in foundational areas to unlock Mastered status.</p>
-                        </div>
+                      {col.totalCount === 0 && (
+                        <p className="text-xs text-center py-10 px-5" style={{ color: textSec }}>{col.emptyText}</p>
                       )}
                     </div>
-                  </div>
 
-                  {masteredTopics.length > 5 && (
-                    <button
-                      onClick={() => setShowAllMastered(prev => !prev)}
-                      className="w-full mt-3 py-2 px-3 rounded-xl text-xs font-semibold transition-gpu flex items-center justify-center gap-1 cursor-pointer hover:opacity-90 active:scale-[0.99]"
-                      style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}>
-                      <span>{showAllMastered ? 'Show Less' : `Show More Mastered (${masteredTopics.length})`}</span>
-                      <span className="material-symbols-outlined text-sm">{showAllMastered ? 'expand_less' : 'expand_more'}</span>
-                    </button>
-                  )}
-                </div>
-
-                {/* ── Right Side: Novice & Intermediate (Focus Areas) ── */}
-                <div className="rounded-2xl p-5 flex flex-col justify-between"
-                  style={{
-                    background: surface,
-                    border: `1px solid ${border}`,
-                    boxShadow: isDark ? '0 4px 16px -2px rgba(0,0,0,0.3)' : '0 4px 16px -2px rgba(0,0,0,0.03)',
-                  }}>
-                  <div>
-                    <div className="flex items-center justify-between mb-3.5 pb-2.5 border-b" style={{ borderColor: border }}>
-                      <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
-                          style={{ background: isDark ? 'rgba(99,102,241,0.15)' : 'rgba(99,102,241,0.1)' }}>
-                          <span className="material-symbols-outlined text-sm" style={{ color: '#818CF8' }}>target</span>
-                        </div>
-                        <div>
-                          <h3 className="text-xs font-headline font-bold" style={{ color: textPri }}>
-                            Novice & Intermediate
-                          </h3>
-                          <p className="text-xs" style={{ color: textSec }}>
-                            High-growth focus areas to practice
-                          </p>
-                        </div>
+                    {col.totalCount > 5 && (
+                      <div className="px-5 py-3" style={{ borderTop: `1px solid ${border}` }}>
+                        <button
+                          type="button"
+                          onClick={col.toggle}
+                          className="w-full py-2 rounded-lg text-xs font-medium cursor-pointer"
+                          style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}
+                        >
+                          {col.expanded ? 'Show Less' : `Show All (${col.totalCount})`}
+                        </button>
                       </div>
-                      <span className="text-xs font-semibold px-2 py-0.5 rounded-full"
-                        style={{
-                          background: isDark ? 'rgba(99,102,241,0.12)' : 'rgba(99,102,241,0.08)',
-                          color: isDark ? '#A5B4FC' : '#4338CA',
-                          border: `1px solid ${isDark ? 'rgba(99,102,241,0.25)' : 'rgba(99,102,241,0.2)'}`,
-                        }}>
-                        {noviceTopics.length} Focus Areas
-                      </span>
-                    </div>
-
-                    <div className="space-y-2">
-                      {displayedNovice.map(t => (
-                        <div
-                          key={t.slug}
-                          onClick={() => setSelectedTopic(t)}
-                          className="group p-3 rounded-xl transition-gpu duration-200 hover:scale-[1.008] cursor-pointer flex items-center justify-between gap-3 border"
-                          style={{
-                            background: surfLow,
-                            borderColor: border,
-                          }}>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2 mb-0.5">
-                              <h4 className="text-xs font-bold truncate group-hover:text-indigo-400 transition-colors" style={{ color: textPri }}>
-                                {t.name}
-                              </h4>
-                              <span className="text-xs font-medium px-1.5 py-0.2 rounded"
-                                style={{ background: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)', color: textSec }}>
-                                {t.category}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-2 text-xs" style={{ color: textSec }}>
-                              <span className="font-semibold" style={{ color: isDark ? '#E2E8F0' : '#1E293B' }}>
-                                {t.problems_solved} solved
-                              </span>
-                              <span>·</span>
-                              <span>Requires {t.minPreReq}</span>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-2 shrink-0">
-                            <span className="text-xs font-bold px-2 py-0.5 rounded-full"
-                              style={{
-                                background: t.tier.bg,
-                                color: t.tier.color,
-                                border: `1px solid ${t.tier.border}`,
-                              }}>
-                              {t.tier.label}
-                            </span>
-                            <span className="material-symbols-outlined text-xs transition-transform duration-200 group-hover:translate-x-1"
-                              style={{ color: textSec }}>
-                              arrow_forward
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-
-                      {noviceTopics.length === 0 && (
-                        <div className="text-center py-8" style={{ color: textSec }}>
-                          <p className="text-xs">Outstanding! All curriculum topics have reached advanced proficiency.</p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {noviceTopics.length > 5 && (
-                    <button
-                      onClick={() => setShowAllNovice(prev => !prev)}
-                      className="w-full mt-3 py-2 px-3 rounded-xl text-xs font-semibold transition-gpu flex items-center justify-center gap-1 cursor-pointer hover:opacity-90 active:scale-[0.99]"
-                      style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}>
-                      <span>{showAllNovice ? 'Show Less' : `Show More Focus Areas (${noviceTopics.length})`}</span>
-                      <span className="material-symbols-outlined text-sm">{showAllNovice ? 'expand_less' : 'expand_more'}</span>
-                    </button>
-                  )}
-                </div>
+                    )}
+                  </section>
+                ))}
               </div>
             </div>
 
-            {/* ── Row 3: Recent Accepted Submissions (Space-Optimized 2-Column Grid) ── */}
-            <div className="rounded-2xl p-5" style={{ background: surface, border: `1px solid ${border}` }}>
-              <div className="flex items-center justify-between mb-3.5">
-                <h2 className="text-xs font-headline font-bold uppercase tracking-wider" style={{ color: textPri }}>Recent Accepted Submissions</h2>
-                <span className="text-xs" style={{ color: textSec }}>Verified on platform</span>
+            {/* Recent Accepted Submissions Matrix */}
+            <section className="rounded-2xl overflow-hidden" style={{ background: cardBg, border: `1px solid ${border}` }}>
+              <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: `1px solid ${border}` }}>
+                <div>
+                  <h2 className="font-semibold" style={{ color: textPri }}>Recent Accepted Submissions</h2>
+                  <p className="text-xs mt-0.5" style={{ color: textSec }}>Latest verified solves from connected platforms</p>
+                </div>
               </div>
+
               {recentSubs.length === 0 ? (
-                <p className="text-xs py-4 text-center" style={{ color: textSec }}>
-                  No recent submissions found. Connect a platform and solve problems to see them here.
+                <p className="text-xs py-10 text-center" style={{ color: textSec }}>
+                  No recent submissions found yet.
                 </p>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0" style={{ borderColor: border }}>
                   {recentSubs.slice(0, 10).map((sub, i) => {
-                    const platformColor = sub.platform === 'leetcode' ? '#4F46E5' : '#7C3AED';
                     const platformLabel = sub.platform === 'leetcode' ? 'LC' : 'CF';
-                    const dateStr = sub.timestamp
-                      ? new Date(sub.timestamp * 1000).toLocaleDateString()
-                      : '—';
+                    const dateStr = sub.timestamp ? new Date(sub.timestamp * 1000).toLocaleDateString() : '—';
                     return (
                       <a
                         key={sub.slug ?? i}
                         href={sub.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center justify-between p-2.5 rounded-xl transition-gpu hover:border-purple-500/30 border block"
-                        style={{ background: surfLow, borderColor: border, textDecoration: 'none' }}
+                        className="flex items-center justify-between gap-3 px-5 py-3.5 transition-colors"
+                        style={{ borderBottom: i < Math.min(recentSubs.length, 10) - 2 ? `1px solid ${border}` : 'none' }}
+                        onMouseEnter={e => { e.currentTarget.style.background = isDark ? 'rgba(255,255,255,0.03)' : 'rgba(9,9,11,0.025)'; }}
+                        onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
                       >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold text-white shrink-0"
-                            style={{ background: platformColor }}>
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="w-7 h-7 rounded-md flex items-center justify-center text-[11px] font-mono font-semibold shrink-0"
+                            style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}>
                             {platformLabel}
-                          </div>
+                          </span>
                           <div className="min-w-0">
-                            <p className="text-xs font-semibold truncate" style={{ color: textPri }}>
-                              {sub.title}
-                            </p>
-                            <p className="text-xs" style={{ color: textSec }}>
-                              {sub.language} · {dateStr}
-                            </p>
+                            <p className="text-sm font-medium truncate" style={{ color: textPri }}>{sub.title}</p>
+                            <p className="text-xs font-mono" style={{ color: textSec }}>{sub.language} · {dateStr}</p>
                           </div>
                         </div>
-                        <span className="text-xs font-semibold px-2 py-0.5 rounded shrink-0 ml-2"
-                          style={{ background: 'rgba(99, 102, 241, 0.12)', color: '#818CF8' }}>
+                        <span className="text-xs font-medium px-2 py-0.5 rounded-md shrink-0"
+                          style={{ background: isDark ? 'rgba(95,168,133,0.12)' : 'rgba(47,133,90,0.10)', color: isDark ? '#6BBF97' : '#2F855A' }}>
                           Accepted
                         </span>
                       </a>
@@ -732,125 +609,97 @@ function AnalyticsPage({ theme, toggleTheme }) {
                   })}
                 </div>
               )}
-            </div>
+            </section>
           </>
         )}
-
       </div>
 
-      {/* ── Topic Details & Teaching Mode Modal ── */}
+      {/* Topic Details Modal */}
       {selectedTopic && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+        <div
+          className="fixed inset-0 z-[220] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+          onClick={() => setSelectedTopic(null)}
+        >
           <div
-            className="w-full max-w-xl rounded-2xl p-6 sm:p-7 shadow-2xl relative border overflow-hidden"
-            style={{ background: isDark ? '#18191c' : '#FFFFFF', borderColor: isDark ? 'rgba(99,102,241,0.25)' : 'rgba(0,0,0,0.1)' }}>
-            
-            {/* Header */}
-            <div className="flex items-start justify-between gap-4 mb-4">
+            className="modal-pop w-full max-w-lg rounded-2xl p-6 space-y-5"
+            style={{ background: isDark ? '#141416' : '#F5F5F7', border: `1px solid ${border}` }}
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4">
               <div>
-                <div className="flex items-center gap-2 mb-1.5">
-                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-full"
-                    style={{ background: selectedTopic.tier.bg, color: selectedTopic.tier.color, border: `1px solid ${selectedTopic.tier.border}` }}>
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="text-xs font-medium px-2 py-0.5 rounded-md" style={{ background: selectedTopic.tier.bg, color: selectedTopic.tier.color }}>
                     {selectedTopic.tier.label}
                   </span>
-                  <span className="text-xs px-2 py-0.5 rounded" style={{ background: surfLow, color: textSec }}>
-                    {selectedTopic.category}
-                  </span>
-                  <span className="text-xs px-2 py-0.5 rounded" style={{ background: surfLow, color: textSec }}>
-                    Level: {selectedTopic.level}
-                  </span>
+                  <span className="text-xs" style={{ color: textSec }}>{selectedTopic.category} · {selectedTopic.level}</span>
                 </div>
-                <h2 className="text-2xl font-headline font-extrabold" style={{ color: textPri }}>
-                  {selectedTopic.name}
-                </h2>
+                <h2 className="font-bold" style={{ color: textPri }}>{selectedTopic.name}</h2>
               </div>
               <button
+                type="button"
                 onClick={() => setSelectedTopic(null)}
-                className="p-1.5 rounded-xl hover:opacity-70 cursor-pointer"
-                style={{ background: surfLow, color: textSec }}>
-                <span className="material-symbols-outlined text-lg">close</span>
+                className="w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer"
+                style={{ background: surfLow, color: textSec }}
+              >
+                <span className="material-symbols-outlined !text-[18px]">close</span>
               </button>
             </div>
 
-            {/* Prerequisite Check & Advisory Warning */}
-            {(selectedTopic.level === 'Advanced' || selectedTopic.level === 'Expert' || selectedTopic.slug === 'dynamic-programming' || selectedTopic.slug === 'graph' || selectedTopic.slug === 'segment-tree') && selectedTopic.problems_solved < 5 && (
-              <div className="mb-5 p-4 rounded-xl border flex items-start gap-3"
-                style={{ background: 'rgba(239,68,68,0.08)', borderColor: 'rgba(239,68,68,0.25)' }}>
-                <span className="material-symbols-outlined text-xl shrink-0 mt-0.5" style={{ color: '#EF4444' }}>warning</span>
-                <div>
-                  <h4 className="text-xs font-bold uppercase tracking-wider" style={{ color: '#EF4444' }}>Action Required — Prerequisite Advisory</h4>
-                  <p className="text-xs mt-1 leading-relaxed" style={{ color: textPri }}>
-                    This topic requires strong fundamentals in <strong>{selectedTopic.minPreReq}</strong>. Since you are currently at <strong>Novice</strong> level with {selectedTopic.problems_solved} questions solved, we recommend solidifying foundational topics first.
-                  </p>
-                </div>
+            {(selectedTopic.level === 'Advanced' || selectedTopic.level === 'Expert') && selectedTopic.problems_solved < 5 && (
+              <div className="p-3.5 rounded-xl" style={{ background: isDark ? 'rgba(217,119,119,0.10)' : 'rgba(184,50,50,0.08)', border: `1px solid ${isDark ? 'rgba(217,119,119,0.28)' : 'rgba(184,50,50,0.22)'}` }}>
+                <p className="text-xs font-semibold" style={{ color: isDark ? '#D97777' : '#B83232' }}>Prerequisite notice</p>
+                <p className="text-xs mt-1 leading-relaxed" style={{ color: textSec }}>
+                  Recommended foundation: <strong style={{ color: textPri }}>{selectedTopic.minPreReq}</strong>.
+                </p>
               </div>
             )}
 
-            {/* Progress stats */}
-            <div className="p-4 rounded-xl mb-5" style={{ background: surfLow, border: `1px solid ${border}` }}>
-              <div className="flex justify-between items-center text-xs mb-2">
-                <span style={{ color: textSec }}>Problems Solved</span>
-                <span className="font-bold" style={{ color: textPri }}>{selectedTopic.problems_solved}</span>
+            <div className="grid grid-cols-3 gap-3 p-4 rounded-xl" style={{ background: surfLow, border: `1px solid ${border}` }}>
+              <div>
+                <p className="text-[11px]" style={{ color: textSec }}>Solved</p>
+                <p className="text-sm font-mono font-semibold mt-0.5" style={{ color: textPri }}>{selectedTopic.problems_solved}</p>
               </div>
-              <div className="flex justify-between items-center text-xs mb-2">
-                <span style={{ color: textSec }}>Next Mastery Target</span>
-                <span className="font-bold" style={{ color: selectedTopic.tier.color }}>
-                  {selectedTopic.tier.next ? `${selectedTopic.tier.next} solved` : 'Milestone achieved'}
-                </span>
+              <div>
+                <p className="text-[11px]" style={{ color: textSec }}>Next Tier</p>
+                <p className="text-sm font-mono font-semibold mt-0.5" style={{ color: accent }}>
+                  {selectedTopic.tier.next ? `${selectedTopic.tier.next}` : 'Max'}
+                </p>
               </div>
-              <div className="flex justify-between items-center text-xs">
-                <span style={{ color: textSec }}>Prerequisites</span>
-                <span className="font-semibold" style={{ color: textPri }}>{selectedTopic.minPreReq}</span>
+              <div>
+                <p className="text-[11px]" style={{ color: textSec }}>Prereq</p>
+                <p className="text-xs font-medium mt-1 truncate" style={{ color: textPri }}>{selectedTopic.minPreReq}</p>
               </div>
             </div>
 
-            {/* Core Concepts */}
-            <div className="mb-6">
-              <h4 className="text-xs font-bold uppercase tracking-wider mb-2.5" style={{ color: textSec }}>Key Concepts You Will Master</h4>
+            <div>
+              <p className="text-xs font-medium uppercase tracking-[0.1em] mb-2.5" style={{ color: textSec }}>Key Concepts</p>
               <div className="grid grid-cols-2 gap-2">
                 {selectedTopic.keyConcepts.map((c, idx) => (
-                  <div key={idx} className="flex items-center gap-2 p-2 rounded-lg text-xs" style={{ background: surfLow, color: textPri }}>
-                    <span className="material-symbols-outlined text-sm" style={{ color: '#6366F1' }}>check_circle</span>
-                    <span className="truncate">{c}</span>
+                  <div key={idx} className="px-3 py-2 rounded-lg text-xs" style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}>
+                    {c}
                   </div>
                 ))}
               </div>
             </div>
 
-            {/* Modal Actions */}
-            <div className="flex items-center justify-end gap-3 pt-3 border-t" style={{ borderColor: border }}>
+            <div className="flex items-center justify-end gap-2 pt-3" style={{ borderTop: `1px solid ${border}` }}>
               <button
+                type="button"
                 onClick={() => setSelectedTopic(null)}
-                className="px-4 py-2.5 rounded-xl text-xs font-semibold hover:opacity-80 cursor-pointer"
-                style={{ background: surfLow, color: textSec }}>
+                className="px-4 py-2 rounded-lg text-xs font-medium cursor-pointer"
+                style={{ background: 'transparent', color: textSec, border: `1px solid ${border}` }}
+              >
                 Close
               </button>
-              {(() => {
-                const isMastered = selectedTopic.tier?.key === 'mastered' || selectedTopic.tier?.key === 'proficient' || selectedTopic.problems_solved >= 20;
-                return (
-                  <button
-                    onClick={() => handleStartLearning(selectedTopic)}
-                    className="px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-gpu hover:opacity-90 active:scale-95 cursor-pointer shadow-lg"
-                    style={{
-                      background: isMastered
-                        ? 'linear-gradient(135deg, #7C3AED, #7C3AED)'
-                        : 'linear-gradient(135deg, #6366F1, #818CF8)',
-                      color: '#FFFFFF'
-                    }}>
-                    <span className="material-symbols-outlined text-sm font-bold">
-                      {isMastered ? 'workspace_premium' : 'school'}
-                    </span>
-                    <span>
-                      {isMastered
-                        ? 'Launch Master II (Hard & Advanced Patterns)'
-                        : (selectedTopic.problems_solved > 0 ? 'Continue Learning Topic' : 'Start Learning Topic')}
-                    </span>
-                    <span className="material-symbols-outlined text-xs">arrow_forward</span>
-                  </button>
-                );
-              })()}
+              <button
+                type="button"
+                onClick={() => handleStartLearning(selectedTopic)}
+                className="px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer"
+                style={{ background: btnBg, color: btnFg }}
+              >
+                {selectedTopic.problems_solved >= 20 ? 'Open Master II' : selectedTopic.problems_solved > 0 ? 'Continue Topic' : 'Start Topic'}
+              </button>
             </div>
-
           </div>
         </div>
       )}
