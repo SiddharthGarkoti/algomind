@@ -56,11 +56,11 @@ function ArenaPage({ theme, toggleTheme }) {
     });
   }, [isAuthenticated]);
 
-  const surface  = isDark ? '#14141A' : '#FFFFFF';
-  const surfLow  = isDark ? '#1C1C24' : '#EDEDEF';
-  const border   = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0,0,0,0.08)';
-  const textPri  = isDark ? '#F8FAFC' : '#0F172A';
-  const textSec  = isDark ? '#94A3B8' : '#64748B';
+  const surface  = isDark ? '#111113' : '#F5F5F7';
+  const surfLow  = isDark ? '#18181B' : '#EAEAEF';
+  const border   = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(9,9,11,0.09)';
+  const textPri  = isDark ? '#F4F4F5' : '#09090B';
+  const textSec  = isDark ? '#A1A1AA' : '#52525B';
 
   const filtered = ARENA_QUESTIONS.filter(q => {
     const matchTopic = topicFilter === 'All' || q.topic === topicFilter;

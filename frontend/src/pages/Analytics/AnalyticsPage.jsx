@@ -74,11 +74,11 @@ function SolvedDonut({ easy, medium, hard, surfLow, textPri, textSec }) {
 /* ── Main page ── */
 function AnalyticsPage({ theme, toggleTheme }) {
   const isDark  = theme === 'dark';
-  const surface = isDark ? '#141416' : '#FFFFFF';
-  const surfLow = isDark ? '#1E1E22' : '#EDEDEF';
-  const border  = isDark ? 'rgba(70,69,84,0.15)' : 'rgba(0,0,0,0.08)';
-  const textPri = isDark ? '#e3e2e5' : '#0F172A';
-  const textSec = isDark ? '#908fa0' : '#64748B';
+  const surface = isDark ? '#111113' : '#F5F5F7';
+  const surfLow = isDark ? '#18181B' : '#EAEAEF';
+  const border  = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(9,9,11,0.09)';
+  const textPri = isDark ? '#F4F4F5' : '#09090B';
+  const textSec = isDark ? '#A1A1AA' : '#52525B';
 
   const navigate = useNavigate();
   const { user, isGuest, updateUser } = useAuth();

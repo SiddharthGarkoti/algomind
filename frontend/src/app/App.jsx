@@ -1,4 +1,5 @@
 import { useState, useEffect, lazy, Suspense } from 'react';
+import { flushSync } from 'react-dom';
 import { Routes, Route, Navigate } from 'react-router-dom';
 
 import { AuthProvider, useAuth } from '../context/AuthContext.jsx';
@@ -85,7 +86,38 @@ function AppRoutes() {
     return () => clearTimeout(timer);
   }, []);
 
-  const toggleTheme = () => {
+  const toggleTheme = (event) => {
+    const x = event?.clientX ?? window.innerWidth / 2;
+    const y = event?.clientY ?? window.innerHeight / 2;
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y)
+    );
+
+    if (typeof document.startViewTransition === 'function') {
+      const transition = document.startViewTransition(() => {
+        flushSync(() => {
+          setIsDark(prev => !prev);
+        });
+      });
+      transition.ready.then(() => {
+        document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${endRadius}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration: 420,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            pseudoElement: '::view-transition-new(root)',
+          }
+        );
+      }).catch(() => {});
+      return;
+    }
+
     const root = document.documentElement;
     root.classList.add('theme-transition');
     setIsDark(prev => !prev);

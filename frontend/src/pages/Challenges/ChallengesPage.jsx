@@ -15,13 +15,13 @@ import { useAlgoMindExtension } from '../../hooks/useAlgoMindExtension.js';
 /* ── Shared theme tokens ─────────────────────────────────────────── */
 function useTheme(isDark) {
   return {
-    bg: isDark ? '#0A0A0B' : '#EDEDEF',
-    surface: isDark ? '#18181b' : '#FFFFFF',
-    surfLow: isDark ? '#222326' : '#F4F4F8',
-    glass: isDark ? 'rgba(99,102,241,0.07)' : 'rgba(99,102,241,0.05)',
-    border: isDark ? 'rgba(99,102,241,0.18)' : 'rgba(99,102,241,0.15)',
-    textPri: isDark ? '#e3e2e5' : '#0F172A',
-    textSec: isDark ? '#908fa0' : '#64748B',
+    bg: isDark ? '#09090B' : '#EDEDEF',
+    surface: isDark ? '#111113' : '#F5F5F7',
+    surfLow: isDark ? '#18181B' : '#EAEAEF',
+    glass: isDark ? '#111113' : '#F5F5F7',
+    border: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(9,9,11,0.09)',
+    textPri: isDark ? '#F4F4F5' : '#09090B',
+    textSec: isDark ? '#A1A1AA' : '#52525B',
   };
 }
 
@@ -30,16 +30,13 @@ function GlassCard({ children, className = '', style = {}, isDark }) {
   const t = useTheme(isDark);
   return (
     <div
-      className={`rounded-3xl overflow-hidden ${className}`}
+      className={`rounded-2xl overflow-hidden ${className}`}
       style={{
-        background: t.glass,
+        background: t.surface,
         border: `1px solid ${t.border}`,
-        backdropFilter: 'blur(20px)',
-        WebkitBackdropFilter: 'blur(20px)',
         boxShadow: isDark
-          ? '0 8px 32px -8px rgba(99,102,241,0.25), inset 0 1px 0 rgba(255,255,255,0.04)'
-          : '0 8px 32px -8px rgba(99,102,241,0.18), inset 0 1px 0 rgba(255,255,255,0.9)',
-        transform: 'translateZ(0)',
+          ? '0 10px 28px -12px rgba(0,0,0,0.55)'
+          : '0 8px 24px -10px rgba(9,9,11,0.08)',
         ...style,
       }}
     >
