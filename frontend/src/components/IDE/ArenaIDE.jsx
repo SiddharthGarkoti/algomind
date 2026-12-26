@@ -174,14 +174,14 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
   const [miloLoading, setMiloLoading] = useState(false);
   const chatBottomRef = useRef(null);
 
-  // Colors & Theme Styling
-  const bg = isDark ? '#0A0A0C' : '#F8FAFC';
-  const panelBg = isDark ? '#111116' : '#FFFFFF';
-  const headerBg = isDark ? '#14141B' : '#F1F5F9';
-  const border = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)';
-  const textPri = isDark ? '#F8FAFC' : '#0F172A';
-  const textSec = isDark ? '#94A3B8' : '#64748B';
-  const codeSurface = isDark ? '#16161E' : '#F8FAFC';
+  // Colors & Theme Styling — neutral monotone (no forced purple tint)
+  const bg = isDark ? '#09090B' : '#EDEDEF';
+  const panelBg = isDark ? '#111113' : '#F5F5F7';
+  const headerBg = isDark ? '#0E0E10' : '#EAEAEF';
+  const border = isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(9, 9, 11, 0.08)';
+  const textPri = isDark ? '#F4F4F5' : '#09090B';
+  const textSec = isDark ? '#A1A1AA' : '#52525B';
+  const codeSurface = isDark ? '#161619' : '#EAEAEF';
 
   // Current active case
   const currentCase = testCases[activeCaseIndex] || testCases[0];
@@ -344,11 +344,11 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
           {/* Quick Guide Me CTA in Topbar */}
           <button
             onClick={() => setShowMiloDrawer(true)}
-            className="flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg border transition-gpu hover:scale-105 active:scale-95"
+            className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border transition-gpu hover:opacity-90 active:scale-95"
             style={{
-              background: 'linear-gradient(135deg, rgba(99,102,241,0.18), rgba(168,85,247,0.18))',
-              borderColor: 'rgba(99,102,241,0.3)',
-              color: '#7C3AED'
+              background: isDark ? '#1C1C20' : '#E4E4E7',
+              borderColor: border,
+              color: textPri
             }}
           >
             <img src="/milo.png" alt="MILO" className="w-4 h-4 rounded-full object-cover" />
@@ -375,14 +375,14 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
           style={{ background: panelBg, borderColor: border }}>
           
           {/* Left Panel Tabs Bar */}
-          <div className="h-10 border-b flex items-center justify-between px-3 shrink-0"
-            style={{ background: headerBg, borderColor: border }}>
+          <div className="h-11 flex items-center justify-between px-4 shrink-0"
+            style={{ background: headerBg }}>
             <div className="flex items-center gap-1">
               {[
-                { id: 'problem',     label: 'Problem',        icon: 'article' },
-                { id: 'solution',    label: 'Solution',       icon: 'psychology' },
-                { id: 'submissions', label: 'Submissions',    icon: 'history' },
-                { id: 'peer',        label: 'Peer Solutions', icon: 'forum' },
+                { id: 'problem',     label: 'Problem',     icon: 'article' },
+                { id: 'solution',    label: 'Solution',    icon: 'psychology' },
+                { id: 'submissions', label: 'Submissions', icon: 'history' },
+                { id: 'peer',        label: 'Solutions',   icon: 'forum' },
               ].map(t => (
                 <button
                   key={t.id}
@@ -391,8 +391,8 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                     leftTab === t.id ? 'font-bold' : 'hover:bg-white/5 opacity-75'
                   }`}
                   style={{
-                    color: leftTab === t.id ? '#818CF8' : textSec,
-                    background: leftTab === t.id ? (isDark ? 'rgba(99,102,241,0.12)' : 'rgba(99,102,241,0.08)') : 'transparent'
+                    color: leftTab === t.id ? textPri : textSec,
+                    background: leftTab === t.id ? (isDark ? '#1E1E22' : '#DCDCE2') : 'transparent'
                   }}
                 >
                   <span className="material-symbols-outlined text-sm">{t.icon}</span>
@@ -413,45 +413,45 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
           </div>
 
           {/* Left Panel Tab Content */}
-          <div className="flex-1 overflow-y-auto p-6 space-y-6 select-text custom-scroll">
+          <div className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-7 select-text custom-scroll">
             
             {leftTab === 'problem' && (
               <>
                 {/* Title & Metadata */}
                 <div>
-                  <div className="flex items-center gap-2 mb-2">
+                  <div className="flex items-center gap-2.5 mb-3">
                     <h1 className="text-xl font-headline font-extrabold tracking-tight" style={{ color: textPri }}>
                       {question.number}. {question.title}
                     </h1>
-                    <span className="material-symbols-outlined text-emerald-500 text-lg" title="Solved">
+                    <span className="material-symbols-outlined text-lg" style={{ color: isDark ? '#6BBF97' : '#2D7A57' }} title="Solved">
                       check_circle
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-bold px-2.5 py-0.5 rounded-full"
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <span className="text-xs font-semibold px-2.5 py-1 rounded-full"
                       style={{
-                        background: question.diff === 'Easy' ? 'rgba(34,197,94,0.12)' : question.diff === 'Medium' ? 'rgba(245,158,11,0.12)' : 'rgba(239,68,68,0.12)',
-                        color: question.diff === 'Easy' ? '#22C55E' : question.diff === 'Medium' ? '#F59E0B' : '#EF4444'
+                        background: question.diff === 'Easy' ? 'rgba(52,152,110,0.14)' : question.diff === 'Medium' ? 'rgba(217,155,50,0.14)' : 'rgba(205,82,82,0.14)',
+                        color: question.diff === 'Easy' ? (isDark ? '#6BBF97' : '#2D7A57') : question.diff === 'Medium' ? '#D4A053' : '#CE6A6A'
                       }}>
                       {question.diff}
                     </span>
 
                     <button
                       onClick={() => setShowHintModal(!showHintModal)}
-                      className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full border transition-gpu hover:opacity-80"
-                      style={{ background: isDark ? 'rgba(255,255,255,0.04)' : '#F1F5F9', borderColor: border, color: textSec }}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full transition-gpu hover:opacity-80"
+                      style={{ background: isDark ? '#1A1A1E' : '#E4E4E7', color: textSec }}
                     >
-                      <span className="material-symbols-outlined text-xs" style={{ color: '#F59E0B' }}>lightbulb</span>
+                      <span className="material-symbols-outlined text-xs" style={{ color: '#D4A053' }}>lightbulb</span>
                       <span>Hints</span>
                     </button>
 
                     <button
                       onClick={() => setShowCompanyModal(!showCompanyModal)}
-                      className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full border transition-gpu hover:opacity-80"
-                      style={{ background: isDark ? 'rgba(255,255,255,0.04)' : '#F1F5F9', borderColor: border, color: textSec }}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full transition-gpu hover:opacity-80"
+                      style={{ background: isDark ? '#1A1A1E' : '#E4E4E7', color: textSec }}
                     >
-                      <span className="material-symbols-outlined text-xs" style={{ color: '#818CF8' }}>business_center</span>
+                      <span className="material-symbols-outlined text-xs" style={{ color: textSec }}>business_center</span>
                       <span>Companies</span>
                     </button>
                   </div>
@@ -484,17 +484,17 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                 )}
 
                 {/* Problem Statement Body */}
-                <div className="text-sm leading-relaxed whitespace-pre-line font-normal" style={{ color: textPri }}>
+                <div className="text-sm leading-7 whitespace-pre-line font-normal max-w-[68ch]" style={{ color: isDark ? '#E4E4E7' : '#18181B' }}>
                   {question.statement}
                 </div>
 
                 {/* Examples */}
-                <div className="space-y-4">
+                <div className="space-y-5">
                   {question.examples?.map((ex, idx) => (
-                    <div key={idx} className="space-y-1.5">
-                      <p className="text-xs font-bold" style={{ color: textPri }}>Example {idx + 1}:</p>
-                      <div className="p-3.5 rounded-xl font-mono text-xs space-y-1 border"
-                        style={{ background: codeSurface, borderColor: border }}>
+                    <div key={idx} className="space-y-2">
+                      <p className="text-xs font-bold tracking-wide" style={{ color: textPri }}>Example {idx + 1}:</p>
+                      <div className="p-4 sm:p-5 rounded-xl font-mono text-xs leading-6 space-y-2"
+                        style={{ background: codeSurface }}>
                         <p><strong style={{ color: textSec }}>Input:</strong> {ex.input}</p>
                         <p><strong style={{ color: textSec }}>Output:</strong> {ex.output}</p>
                         {ex.explanation && (
@@ -506,9 +506,9 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                 </div>
 
                 {/* Constraints */}
-                <div className="space-y-2">
-                  <p className="text-xs font-bold" style={{ color: textPri }}>Constraints:</p>
-                  <ul className="list-disc list-inside text-xs space-y-1 font-mono" style={{ color: textSec }}>
+                <div className="space-y-2.5">
+                  <p className="text-xs font-bold tracking-wide" style={{ color: textPri }}>Constraints:</p>
+                  <ul className="list-disc list-inside text-xs space-y-2 leading-6 font-mono" style={{ color: textSec }}>
                     {question.constraints?.map((c, i) => (
                       <li key={i}>{c}</li>
                     ))}
@@ -749,8 +749,8 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
               <button
                 onClick={handleSubmit}
                 disabled={submitting}
-                className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-gpu hover:opacity-90 active:scale-95 disabled:opacity-50"
-                style={{ background: '#22C55E', color: '#FFFFFF' }}
+                className="flex items-center gap-1.5 px-3.5 py-1 rounded-lg text-xs font-semibold transition-gpu hover:opacity-90 active:scale-95 disabled:opacity-50"
+                style={{ background: '#2F855A', color: '#F4F4F5' }}
               >
                 <span className="material-symbols-outlined text-sm">send</span>
                 <span>{submitting ? 'Testing...' : 'Submit'}</span>
