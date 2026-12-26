@@ -61,7 +61,7 @@ function Sidebar({ isDark, navigate: navProp, toggleTheme }) {
   const navRef = useRef(null);
   const indicatorRef = useRef(null);
   const mountedPathRef = useRef(null);
-  const [indicator, setIndicator] = useState({ y: 0, height: 40, isSubmenu: false, visible: false, animate: true });
+  const [indicator, setIndicator] = useState({ y: 0, height: 38, isSubmenu: false, visible: false, animate: true });
 
   // Monotone palette: black shades (dark), softer neutral gray shades (light)
   const bgColor = isDark ? '#111113' : '#F5F5F7';
@@ -169,7 +169,7 @@ function Sidebar({ isDark, navigate: navProp, toggleTheme }) {
 
     const isSubmenu = activeEl.classList.contains('submenu-item');
     const targetY = getOffsetTopRelativeTo(activeEl, navEl);
-    const targetH = activeEl.offsetHeight || 40;
+    const targetH = activeEl.offsetHeight || 38;
 
     let prevY = targetY;
     try {
@@ -234,7 +234,7 @@ function Sidebar({ isDark, navigate: navProp, toggleTheme }) {
       const bar = indicatorRef.current;
       if (el && bar) {
         const y = getOffsetTopRelativeTo(el, navEl);
-        const h = el.offsetHeight || 40;
+        const h = el.offsetHeight || 38;
         bar.style.transition = 'clip-path 200ms cubic-bezier(0.2, 0, 0, 1), opacity 160ms ease';
         bar.style.transform = `translate3d(0, ${y}px, 0)`;
         bar.style.height = `${h}px`;
@@ -247,7 +247,7 @@ function Sidebar({ isDark, navigate: navProp, toggleTheme }) {
         const finalEl = getActiveEl();
         if (finalEl) {
           const finalY = getOffsetTopRelativeTo(finalEl, navEl);
-          const finalH = finalEl.offsetHeight || 40;
+          const finalH = finalEl.offsetHeight || 38;
           const finalSub = finalEl.classList.contains('submenu-item');
           if (bar) bar.style.transition = '';
           setIndicator({ y: finalY, height: finalH, isSubmenu: finalSub, visible: true, animate: true });
@@ -313,7 +313,7 @@ function Sidebar({ isDark, navigate: navProp, toggleTheme }) {
       >
         {/* Top Section: Neutral Avatar + Username + Up/Down Toggle */}
         <div
-          className="relative flex items-center h-16 shrink-0"
+          className="relative flex items-center h-14 shrink-0"
           style={{ borderBottom: `1px solid ${borderCol}` }}
         >
           <button
@@ -334,9 +334,9 @@ function Sidebar({ isDark, navigate: navProp, toggleTheme }) {
             }}
             title={displayName}
           >
-            <div className="w-[72px] h-16 flex items-center justify-center shrink-0">
+            <div className="w-[60px] h-14 flex items-center justify-center shrink-0">
               <div
-                className="h-8 w-8 rounded-lg overflow-hidden shrink-0 flex items-center justify-center"
+                className="h-7 w-7 rounded-lg overflow-hidden shrink-0 flex items-center justify-center"
                 style={{
                   background: isDark ? '#27272A' : '#E4E4E7',
                   border: `1px solid ${borderCol}`,
@@ -386,7 +386,7 @@ function Sidebar({ isDark, navigate: navProp, toggleTheme }) {
           {isProfileOpen && user && (
             <div
               ref={profileMenuRef}
-              className="absolute top-[60px] left-2.5 right-2.5 rounded-xl p-1.5 z-[100] notif-dropdown"
+              className="absolute top-[56px] left-2.5 right-2.5 rounded-xl p-1.5 z-[100] notif-dropdown"
               style={{
                 background: menuBg,
                 border: `1px solid ${borderCol}`,
@@ -457,7 +457,7 @@ function Sidebar({ isDark, navigate: navProp, toggleTheme }) {
                     <NavLink
                       key={path}
                       to={path}
-                      className={({ isActive }) => `submenu-item relative z-[1] flex items-center h-9 pl-[62px] pr-3 text-sm transition-colors gap-2.5 rounded-lg mx-2.5${isActive ? ' active-item' : ''}`}
+                      className={({ isActive }) => `submenu-item relative z-[1] flex items-center h-9 pl-[48px] pr-3 text-sm transition-colors gap-2.5 rounded-lg mx-2.5${isActive ? ' active-item' : ''}`}
                       style={({ isActive }) => ({
                         color: isActive ? textPri : textMuted,
                         fontWeight: isActive ? '600' : '400',

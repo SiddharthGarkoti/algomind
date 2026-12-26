@@ -3,8 +3,6 @@ import { useNavigate } from 'react-router-dom';
 
 import Sidebar from '../../components/Sidebar.jsx';
 import Header from '../../components/Header.jsx';
-import TaskCard from '../../components/TaskCard.jsx';
-import RightPanel from '../../components/RightPanel.jsx';
 import ChatDrawer from '../../components/chat/ChatDrawer.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import api from '../../utils/api.js';
@@ -306,7 +304,66 @@ function Dashboard({ theme, toggleTheme }) {
   const textPri = isDark ? '#F4F4F5' : '#09090B';
   const textSec = isDark ? '#A1A1AA' : '#52525B';
 
+  const cardBg = isDark
+    ? 'linear-gradient(145deg, #161619 0%, #121215 48%, #0E0E10 100%)'
+    : 'linear-gradient(145deg, #FFFFFF 0%, #F7F7F9 52%, #F1F1F4 100%)';
 
+  const priorityBg = isDark
+    ? 'linear-gradient(135deg, #27272A 0%, #1B1B1F 34%, #121215 70%, #0B0B0D 100%)'
+    : 'linear-gradient(135deg, #FFFFFF 0%, #F3F3F6 44%, #E8E8ED 100%)';
+
+  /* Current target / milestone calculation */
+  const totalSolved =
+    summary?.total_problems_solved ??
+    platforms.reduce((sum, p) => sum + (p.stats?.problems_solved ?? 0), 0);
+  const milestones = [10, 25, 50, 100, 200, 300, 500, 750, 1000, 1500, 2000];
+  const nextTarget = milestones.find((m) => m > totalSolved) ?? totalSolved + 250;
+  const prevTarget = [...milestones].reverse().find((m) => m <= totalSolved) ?? 0;
+  const span = Math.max(1, nextTarget - prevTarget);
+  const progressPct = Math.min(100, Math.max(0, Math.round(((totalSolved - prevTarget) / span) * 100)));
+  const remaining = Math.max(0, nextTarget - totalSolved);
+
+  /* Deterministic Daily Question picked from curated pool (avoids duplicating plan rows) */
+  const planTasks = recommendedTasks.slice(0, 3);
+  const planTitles = new Set(planTasks.map((t) => t.title.toLowerCase()));
+  const dailyPool = Object.entries(TOPIC_PROBLEMS).flatMap(([slug, items]) =>
+    items.map((item) => ({
+      ...item,
+      topic: slug
+        .split('-')
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(' '),
+    }))
+  );
+  const uniqueDailyPool = dailyPool.filter(
+    (item, idx, arr) =>
+      !planTitles.has(item.title.toLowerCase()) &&
+      arr.findIndex((x) => x.title === item.title) === idx
+  );
+  const now = new Date();
+  const dayOfYear = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000);
+  const activePool = uniqueDailyPool.length > 0 ? uniqueDailyPool : dailyPool;
+  const dailyQuestion = activePool[dayOfYear % activePool.length];
+
+  const getDiffStyle = (diffRaw) => {
+    const d = (diffRaw || 'medium').toLowerCase();
+    if (d === 'easy') {
+      return {
+        color: isDark ? '#6BBF97' : '#2F855A',
+        bg: isDark ? 'rgba(95, 168, 133, 0.12)' : 'rgba(47, 133, 90, 0.10)',
+      };
+    }
+    if (d === 'hard') {
+      return {
+        color: isDark ? '#D97777' : '#B83232',
+        bg: isDark ? 'rgba(217, 119, 119, 0.12)' : 'rgba(184, 50, 50, 0.10)',
+      };
+    }
+    return {
+      color: isDark ? '#D4A85E' : '#A16207',
+      bg: isDark ? 'rgba(212, 168, 94, 0.12)' : 'rgba(161, 98, 7, 0.10)',
+    };
+  };
 
   return (
     <div className="dashboard-layout min-h-screen flex" style={{ background: bg, color: textPri }}>
@@ -328,20 +385,365 @@ function Dashboard({ theme, toggleTheme }) {
               </blockquote>
             </div>
 
-            {/* Aligned 2×2 Grid filling full viewport height cleanly */}
-            <div className="grid grid-cols-1 md:grid-cols-2 grid-rows-2 gap-4 flex-grow min-h-[calc(100svh-178px)]">
-              {[1, 2, 3, 4].map((idx) => (
+            {/* Main Dashboard Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+              {/* Left Column: Priority Area -> 3-Question Plan Table -> Daily Question */}
+              <div className="lg:col-span-8 flex flex-col gap-4 min-w-0">
+
+                {/* Priority Area Card (Black & Grey Mixed Gradient + Single Shining Star) */}
                 <section
-                  key={idx}
-                  className={`rounded-2xl p-5 min-h-[200px] task-card-anim stagger-${idx}`}
+                  className="relative overflow-hidden rounded-2xl p-6 task-card-anim stagger-1"
                   style={{
-                    background: isDark
-                      ? 'linear-gradient(145deg, #161619 0%, #121215 48%, #0E0E10 100%)'
-                      : 'linear-gradient(145deg, #FFFFFF 0%, #F7F7F9 52%, #F1F1F4 100%)',
-                    border: `1px solid ${border}`,
+                    background: priorityBg,
+                    border: `1px solid ${isDark ? 'rgba(255,255,255,0.12)' : 'rgba(9,9,11,0.12)'}`,
+                    boxShadow: isDark
+                      ? '0 18px 40px -24px rgba(0,0,0,0.85)'
+                      : '0 12px 30px -18px rgba(9,9,11,0.16)',
                   }}
-                />
-              ))}
+                >
+                  {/* Subtle ambient grey highlight */}
+                  <div
+                    className="pointer-events-none absolute -top-16 -right-12 w-56 h-56 rounded-full"
+                    style={{
+                      background: isDark
+                        ? 'radial-gradient(circle, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.03) 42%, transparent 72%)'
+                        : 'radial-gradient(circle, rgba(9,9,11,0.07) 0%, transparent 70%)',
+                    }}
+                    aria-hidden="true"
+                  />
+
+                  {/* Single shining star */}
+                  <svg
+                    className="star-shine pointer-events-none absolute top-5 right-6 w-6 h-6"
+                    viewBox="0 0 24 24"
+                    fill={isDark ? '#F4F4F5' : '#27272A'}
+                    aria-hidden="true"
+                  >
+                    <path d="M12 1.5C12.5 7.4 16.6 11.5 22.5 12C16.6 12.5 12.5 16.6 12 22.5C11.5 16.6 7.4 12.5 1.5 12C7.4 11.5 11.5 7.4 12 1.5Z" />
+                  </svg>
+
+                  <div className="relative z-[1] flex flex-col sm:flex-row sm:items-end justify-between gap-4 pr-8">
+                    <div className="min-w-0">
+                      <span
+                        className="text-xs font-medium uppercase tracking-[0.12em]"
+                        style={{ color: isDark ? '#A1A1AA' : '#52525B' }}
+                      >
+                        Priority Area
+                      </span>
+                      {loading ? (
+                        <div className="mt-2 space-y-2">
+                          <div className="h-5 w-48 rounded shimmer" />
+                          <div className="h-3.5 w-72 rounded shimmer" />
+                        </div>
+                      ) : (
+                        <>
+                          <h2 className="font-semibold tracking-tight mt-1.5" style={{ color: textPri }}>
+                            {hasWeak
+                              ? topWeak.topic_name
+                              : platforms.length === 0
+                                ? 'Connect a coding platform'
+                                : 'Steady problem solving'}
+                          </h2>
+                          <p className="text-sm mt-1.5 leading-relaxed max-w-xl" style={{ color: textSec }}>
+                            {hasWeak
+                              ? `${topWeak.solved ?? 0} solved in ${topWeak.topic_name}. Prioritizing focused drills here will close your biggest current gap.`
+                              : platforms.length === 0
+                                ? 'Link LeetCode or Codeforces to detect weak topics and build a targeted practice queue.'
+                                : 'No major weak topic flagged right now. Continue working through the plan below to keep momentum.'}
+                          </p>
+                        </>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => navigate('/plan-view')}
+                        className="px-4 py-2 rounded-lg text-xs font-semibold transition-gpu cursor-pointer"
+                        style={{
+                          background: isDark ? '#F4F4F5' : '#09090B',
+                          color: isDark ? '#09090B' : '#FFFFFF',
+                        }}
+                      >
+                        Open Plan
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/analytics')}
+                        className="px-3.5 py-2 rounded-lg text-xs font-medium transition-gpu cursor-pointer"
+                        style={{
+                          background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(9,9,11,0.05)',
+                          color: textPri,
+                          border: `1px solid ${border}`,
+                        }}
+                      >
+                        Analytics
+                      </button>
+                    </div>
+                  </div>
+                </section>
+
+                {/* Current Plan Table (3 Questions) */}
+                <section
+                  className="rounded-2xl overflow-hidden task-card-anim stagger-2"
+                  style={{ background: cardBg, border: `1px solid ${border}` }}
+                >
+                  <div className="flex items-center justify-between px-5 py-3.5">
+                    <div>
+                      <h3 className="font-semibold" style={{ color: textPri }}>Current Plan</h3>
+                      <p className="text-xs mt-0.5" style={{ color: textSec }}>Next 3 problems from your active queue</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/plan-view')}
+                      className="text-xs font-medium transition-colors cursor-pointer hover:opacity-80"
+                      style={{ color: textSec }}
+                    >
+                      View all
+                    </button>
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr style={{ borderTop: `1px solid ${border}`, borderBottom: `1px solid ${border}` }}>
+                          <th className="py-2.5 pl-5 pr-3 text-xs font-medium w-10" style={{ color: textSec }}>#</th>
+                          <th className="py-2.5 px-3 text-xs font-medium" style={{ color: textSec }}>Problem</th>
+                          <th className="py-2.5 px-3 text-xs font-medium hidden sm:table-cell" style={{ color: textSec }}>Topic</th>
+                          <th className="py-2.5 px-3 text-xs font-medium" style={{ color: textSec }}>Difficulty</th>
+                          <th className="py-2.5 pl-3 pr-5 text-xs font-medium text-right" style={{ color: textSec }}>Action</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {loading ? (
+                          [1, 2, 3].map((row) => (
+                            <tr key={row} style={{ borderBottom: row < 3 ? `1px solid ${border}` : 'none' }}>
+                              <td className="py-3.5 pl-5 pr-3"><div className="h-3 w-4 rounded shimmer" /></td>
+                              <td className="py-3.5 px-3"><div className="h-3.5 w-44 rounded shimmer" /></td>
+                              <td className="py-3.5 px-3 hidden sm:table-cell"><div className="h-3 w-20 rounded shimmer" /></td>
+                              <td className="py-3.5 px-3"><div className="h-4 w-14 rounded shimmer" /></td>
+                              <td className="py-3.5 pl-3 pr-5 text-right"><div className="h-6 w-12 rounded ml-auto shimmer" /></td>
+                            </tr>
+                          ))
+                        ) : (
+                          planTasks.map((task, idx) => {
+                            const ds = getDiffStyle(task.difficulty);
+                            const diffLabel =
+                              task.difficulty.charAt(0).toUpperCase() + task.difficulty.slice(1);
+                            return (
+                              <tr
+                                key={`${task.title}-${idx}`}
+                                className="transition-colors"
+                                style={{
+                                  borderBottom: idx < planTasks.length - 1 ? `1px solid ${border}` : 'none',
+                                }}
+                                onMouseEnter={(e) => {
+                                  e.currentTarget.style.background = isDark
+                                    ? 'rgba(255,255,255,0.03)'
+                                    : 'rgba(9,9,11,0.025)';
+                                }}
+                                onMouseLeave={(e) => {
+                                  e.currentTarget.style.background = 'transparent';
+                                }}
+                              >
+                                <td className="py-3.5 pl-5 pr-3 text-xs font-mono" style={{ color: textSec }}>
+                                  {String(idx + 1).padStart(2, '0')}
+                                </td>
+                                <td className="py-3.5 px-3 text-sm font-medium max-w-[260px] truncate" style={{ color: textPri }}>
+                                  {task.title}
+                                </td>
+                                <td className="py-3.5 px-3 text-xs hidden sm:table-cell" style={{ color: textSec }}>
+                                  {task.category}
+                                </td>
+                                <td className="py-3.5 px-3">
+                                  <span
+                                    className="inline-block px-2 py-0.5 rounded-md text-xs font-medium"
+                                    style={{ color: ds.color, background: ds.bg }}
+                                  >
+                                    {diffLabel}
+                                  </span>
+                                </td>
+                                <td className="py-3.5 pl-3 pr-5 text-right">
+                                  <a
+                                    href={task.href}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-medium transition-gpu"
+                                    style={{
+                                      background: surfaceLo,
+                                      color: textPri,
+                                      border: `1px solid ${border}`,
+                                    }}
+                                  >
+                                    Solve
+                                  </a>
+                                </td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+
+                {/* Daily Question (single card below the plan table) */}
+                {dailyQuestion && (() => {
+                  const ds = getDiffStyle(dailyQuestion.difficulty);
+                  const diffLabel =
+                    dailyQuestion.difficulty.charAt(0).toUpperCase() + dailyQuestion.difficulty.slice(1);
+                  return (
+                    <section
+                      className="rounded-2xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 task-card-anim stagger-3"
+                      style={{ background: cardBg, border: `1px solid ${border}` }}
+                    >
+                      <div className="min-w-0">
+                        <span
+                          className="text-xs font-medium uppercase tracking-[0.1em]"
+                          style={{ color: textSec }}
+                        >
+                          Daily Question
+                        </span>
+                        <div className="flex flex-wrap items-center gap-2.5 mt-1">
+                          <h3 className="font-semibold truncate" style={{ color: textPri }}>
+                            {dailyQuestion.title}
+                          </h3>
+                          <span
+                            className="inline-block px-2 py-0.5 rounded-md text-xs font-medium shrink-0"
+                            style={{ color: ds.color, background: ds.bg }}
+                          >
+                            {diffLabel}
+                          </span>
+                        </div>
+                        <p className="text-xs mt-1" style={{ color: textSec }}>
+                          {dailyQuestion.topic} · {dailyQuestion.platform === 'codeforces' ? 'Codeforces' : 'LeetCode'}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <a
+                          href={dailyQuestion.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center px-4 py-2 rounded-lg text-xs font-semibold transition-gpu"
+                          style={{
+                            background: isDark ? '#F4F4F5' : '#09090B',
+                            color: isDark ? '#09090B' : '#FFFFFF',
+                          }}
+                        >
+                          Solve Today
+                        </a>
+                      </div>
+                    </section>
+                  );
+                })()}
+              </div>
+
+              {/* Right Column: Current Target & Where You Are Bar */}
+              <div className="lg:col-span-4 flex flex-col gap-4 min-w-0">
+                <section
+                  className="rounded-2xl p-5 flex flex-col gap-4 task-card-anim stagger-2"
+                  style={{ background: cardBg, border: `1px solid ${border}` }}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-semibold" style={{ color: textPri }}>Current Target</h3>
+                    <span className="text-xs font-mono" style={{ color: textSec }}>
+                      {progressPct}%
+                    </span>
+                  </div>
+
+                  {loading ? (
+                    <div className="space-y-3">
+                      <div className="h-7 w-28 rounded shimmer" />
+                      <div className="h-2.5 w-full rounded-full shimmer" />
+                      <div className="h-3 w-40 rounded shimmer" />
+                    </div>
+                  ) : (
+                    <>
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-2xl font-bold font-mono tracking-tight" style={{ color: textPri }}>
+                          {totalSolved}
+                        </span>
+                        <span className="text-xs font-mono" style={{ color: textSec }}>
+                          / {nextTarget} solved
+                        </span>
+                      </div>
+
+                      {/* Where You Are Progress Bar */}
+                      <div>
+                        <div
+                          className="relative h-2.5 w-full rounded-full overflow-hidden"
+                          style={{ background: isDark ? '#1F1F24' : '#E2E2E7' }}
+                          role="progressbar"
+                          aria-valuenow={progressPct}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-label="Progress toward current problem target"
+                        >
+                          <div
+                            className="h-full w-full rounded-full transition-transform duration-500 ease-out will-change-transform"
+                            style={{
+                              transform: `scaleX(${progressPct / 100})`,
+                              transformOrigin: 'left center',
+                              background: isDark
+                                ? 'linear-gradient(90deg, #52525B 0%, #A1A1AA 55%, #F4F4F5 100%)'
+                                : 'linear-gradient(90deg, #52525B 0%, #27272A 55%, #09090B 100%)',
+                            }}
+                          />
+                        </div>
+                        <div className="flex items-center justify-between mt-2 text-xs font-mono" style={{ color: textSec }}>
+                          <span>{prevTarget}</span>
+                          <span style={{ color: textPri }}>{totalSolved} solved</span>
+                          <span>{nextTarget}</span>
+                        </div>
+                      </div>
+
+                      <div
+                        className="pt-3 flex items-center justify-between text-xs"
+                        style={{ borderTop: `1px solid ${border}`, color: textSec }}
+                      >
+                        <span>Remaining to target</span>
+                        <span className="font-mono font-medium" style={{ color: textPri }}>
+                          {remaining}
+                        </span>
+                      </div>
+
+                      {platforms.length > 0 ? (
+                        <div className="flex flex-col gap-2 pt-1">
+                          {platforms.slice(0, 3).map((plat) => (
+                            <div
+                              key={plat.platform || plat.id}
+                              className="flex items-center justify-between px-3 py-2 rounded-lg text-xs"
+                              style={{ background: surface, border: `1px solid ${border}` }}
+                            >
+                              <span className="capitalize font-medium" style={{ color: textPri }}>
+                                {plat.platform}
+                              </span>
+                              <span className="font-mono" style={{ color: textSec }}>
+                                {plat.stats?.problems_solved ?? 0} solved
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => navigate('/analytics')}
+                          className="w-full py-2 rounded-lg text-xs font-medium transition-gpu cursor-pointer"
+                          style={{
+                            background: surfaceLo,
+                            color: textPri,
+                            border: `1px solid ${border}`,
+                          }}
+                        >
+                          Connect Platforms
+                        </button>
+                      )}
+                    </>
+                  )}
+                </section>
+              </div>
             </div>
           </main>
         </div>

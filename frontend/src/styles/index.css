@@ -264,7 +264,12 @@
   from { opacity: 0; transform: translate3d(0, 14px, 0); }
   to   { opacity: 1; transform: translate3d(0, 0, 0); }
 }
+@keyframes starShine {
+  0%, 100% { opacity: 0.42; transform: scale3d(0.88, 0.88, 1) rotate(0deg); }
+  50%      { opacity: 1;    transform: scale3d(1.12, 1.12, 1) rotate(12deg); }
+}
 
+.star-shine           { animation: starShine 3.2s ease-in-out infinite; will-change: transform, opacity; transform-origin: center; }
 .spinner              { animation: spin 1s linear infinite; will-change: transform; }
 .page-enter           { animation: pageEnter 320ms cubic-bezier(0.22, 1, 0.36, 1) 20ms both; isolation: isolate; }
 .notification-fade-in { animation: notificationFade 0.4s ease forwards; isolation: isolate; }
@@ -343,8 +348,8 @@
    SIDEBAR (60fps Motion & Fewer Alignment Lines)
    ════════════════════════════════════════════════════════════════ */
 #sidebar {
-  width: 252px;
-  clip-path: inset(0 180px 0 0);
+  width: 216px;
+  clip-path: inset(0 156px 0 0);
   transition: clip-path 200ms cubic-bezier(0.2, 0, 0, 1), background-color 200ms ease, box-shadow 200ms ease;
   z-index: 60;
   overflow-x: hidden;
@@ -358,12 +363,12 @@
   clip-path: inset(0 0 0 0);
 }
 .sidebar-spacer {
-  width: 72px;
+  width: 60px;
   flex-shrink: 0;
   transition: width 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 .sidebar-spacer.pinned {
-  width: 252px;
+  width: 216px;
 }
 .sidebar-content-text {
   opacity: 0;
@@ -381,7 +386,7 @@
   transition: background-color 180ms ease, color 180ms ease, transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
   display: flex;
   align-items: center;
-  height: 40px;
+  height: 38px;
   padding: 0;
   color: #A1A1AA;
   cursor: pointer;
@@ -404,13 +409,13 @@
   left: 10px;
   right: 10px;
   top: 0;
-  height: 40px;
+  height: 38px;
   border-radius: 10px;
   background-color: #1E1E22;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
   pointer-events: none;
   z-index: 0;
-  clip-path: inset(0 calc(100% - 48px) 0 4px round 10px);
+  clip-path: inset(0 calc(100% - 40px) 0 0 round 10px);
   will-change: transform, clip-path;
   transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
               clip-path 200ms cubic-bezier(0.2, 0, 0, 1),
@@ -420,7 +425,7 @@
   clip-path: inset(0 0 0 0 round 10px);
 }
 #sidebar.expanded .sidebar-active-indicator.in-submenu {
-  clip-path: inset(0 0 0 38px round 10px);
+  clip-path: inset(0 0 0 30px round 10px);
 }
 .sidebar-active-indicator.no-transition {
   transition: none !important;
@@ -429,8 +434,8 @@
   content: '';
   position: absolute;
   left: 0;
-  top: 10px;
-  bottom: 10px;
+  top: 9px;
+  bottom: 9px;
   width: 3px;
   background-color: #7C3AED;
   border-radius: 9999px;
@@ -459,8 +464,8 @@
   padding-right: 16px;
 }
 .icon-container {
-  width: 52px;
-  height: 40px;
+  width: 40px;
+  height: 38px;
   display: flex;
   align-items: center;
   justify-content: center;
