@@ -135,14 +135,39 @@ class ConnectPlatformView(APIView):
         return Response({'detail': f'Disconnected {platform}', 'deleted': count > 0}, status=status.HTTP_200_OK)
 
 
+def _invalidate_user_analytics_cache(user_id):
+    """Safely drop cached analytics payloads after a connect/refresh/sync."""
+    try:
+        from django.core.cache import cache
+        cache.delete_many([
+            f'analytics_dash:{user_id}',
+            f'analytics_weak:{user_id}',
+            f'analytics_recent:{user_id}',
+            f'ai_insight:{user_id}',
+        ])
+    except Exception:
+        pass
+
+
 class DashboardView(APIView):
     """
     GET /api/analytics/dashboard/
     Returns all connected platform profiles with real stats + summary.
+    Cached per user (120s) for fast loads across Redis / LocMemCache.
     """
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
+        from django.core.cache import cache
+        cache_key = f'analytics_dash:{request.user.id}'
+        if request.query_params.get('refresh') != '1':
+            try:
+                cached = cache.get(cache_key)
+                if cached is not None:
+                    return Response(cached)
+            except Exception:
+                pass
+
         profiles = list(
             PlatformProfile.objects
             .filter(user=request.user)
@@ -167,7 +192,7 @@ class DashboardView(APIView):
         # Authentic AlgoMind in-app streak (isolated from third-party platform streaks)
         app_streak = request.user.streak or 0
 
-        return Response({
+        payload = {
             'platforms': data,
             'summary': {
                 'total_problems_solved':   total_problems,
@@ -181,39 +206,49 @@ class DashboardView(APIView):
                 'platform_current_streak': total_current_streak,
                 'platform_max_streak':     total_max_streak,
             },
-        })
+        }
+        try:
+            cache.set(cache_key, payload, timeout=120)
+        except Exception:
+            pass
+        return Response(payload)
 
 
 class WeakAreasView(APIView):
     """
     GET /api/analytics/weak-areas/
     Returns ranked list of weak topics based on solve rate.
-    LeetCode data is prioritised; Codeforces tags fill gaps.
+    Cached per user (300s).
     """
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
-        profiles = (
+        from django.core.cache import cache
+        cache_key = f'analytics_weak:{request.user.id}'
+        if request.query_params.get('refresh') != '1':
+            try:
+                cached = cache.get(cache_key)
+                if cached is not None:
+                    return Response(cached)
+            except Exception:
+                pass
+
+        profiles = list(
             PlatformProfile.objects
             .filter(user=request.user)
             .prefetch_related('topic_stats', 'stats')
         )
 
-        if not profiles.exists():
+        if not profiles:
             return Response({'weak_areas': [], 'message': 'No platforms connected yet.'})
 
-        # Aggregate topic solved counts across platforms
-        # Prioritise LeetCode since it has the best tag coverage
         topic_map: dict[str, dict] = {}
-
-        # Process LeetCode first, then fill with Codeforces
         for priority_platform in ('leetcode', 'codeforces'):
             for profile in profiles:
                 if profile.platform_name != priority_platform:
                     continue
                 for ts in profile.topic_stats.all():
                     slug = ts.topic_slug
-                    # Filter out Codeforces meta-tags (e.g. *broken, *special)
                     if slug.startswith('*') or ts.topic_name.startswith('*'):
                         continue
                     if slug not in topic_map:
@@ -226,10 +261,7 @@ class WeakAreasView(APIView):
                     else:
                         topic_map[slug]['problems_solved'] += ts.problems_solved
 
-        # Rank by fewest problems solved (= weakest areas)
         all_topics = sorted(topic_map.values(), key=lambda x: x['problems_solved'])
-
-        # Tag the top 5 as weak areas, the bottom 3 as strengths
         n = len(all_topics)
         weak_count     = min(5, n)
         strength_count = min(3, n)
@@ -242,34 +274,56 @@ class WeakAreasView(APIView):
             else:
                 t['status'] = 'improving'
 
-        return Response({
+        payload = {
             'weak_areas': all_topics,
             'total_topics': n,
-        })
+        }
+        try:
+            cache.set(cache_key, payload, timeout=300)
+        except Exception:
+            pass
+        return Response(payload)
 
 
 class RecentSubmissionsView(APIView):
     """
     GET /api/analytics/recent-submissions/
     Returns the last 15 accepted submissions from each connected platform,
-    merged and sorted by timestamp (newest first).
+    merged and sorted newest first. Cached 600s per user to avoid live
+    LeetCode/Codeforces latency on every Analytics visit.
     """
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
+        from django.core.cache import cache
+        cache_key = f'analytics_recent:{request.user.id}'
+        if request.query_params.get('refresh') != '1':
+            try:
+                cached = cache.get(cache_key)
+                if cached is not None:
+                    return Response(cached)
+            except Exception:
+                pass
+
         profiles = PlatformProfile.objects.filter(user=request.user)
         all_subs = []
 
         for profile in profiles:
             fetcher = RECENT_FETCHERS.get(profile.platform_name)
             if fetcher:
-                subs = fetcher(profile.handle, limit=15)
-                all_subs.extend(subs)
+                try:
+                    subs = fetcher(profile.handle, limit=15)
+                    all_subs.extend(subs)
+                except Exception:
+                    pass
 
-        # Sort newest first
         all_subs.sort(key=lambda x: x.get('timestamp', 0), reverse=True)
-
-        return Response({'submissions': all_subs[:20]})
+        payload = {'submissions': all_subs[:20]}
+        try:
+            cache.set(cache_key, payload, timeout=600)
+        except Exception:
+            pass
+        return Response(payload)
 
 
 class RefreshPlatformView(APIView):
@@ -339,6 +393,7 @@ def _sync_user_platforms_background(user_id):
 
         # Recalculate authentic Elo rating after all platforms synced
         user.recalculate_rating()
+        _invalidate_user_analytics_cache(user_id)
     except Exception:
         pass
 

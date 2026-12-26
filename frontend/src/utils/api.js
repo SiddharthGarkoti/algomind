@@ -12,9 +12,25 @@ const cleanBase = (API_BASE_URL || '').replace(/\/api\/?$/, '').replace(/\/$/, '
 const BASE = cleanBase ? `${cleanBase}/api` : '/api';
 
 
-// ── in-memory response cache ─────────────────────────────────────
+// ── two-tier response cache (RAM + persistent localStorage) ──────
 const apiCache = new Map();
-const DEFAULT_TTL_MS = 25000; // 25 seconds cache for analytics, dashboard, weak-areas
+const DEFAULT_TTL_MS = 60_000; // 60s RAM cache default
+const LS_CACHE_PREFIX = 'algomind_api_cache_v1:';
+
+const PERSISTENT_TTL_RULES = [
+  { match: '/analytics/recent-submissions/', ttl: 10 * 60_000 }, // 10 min
+  { match: '/analytics/weak-areas/',         ttl: 5 * 60_000 },  // 5 min
+  { match: '/analytics/dashboard/',          ttl: 2 * 60_000 },  // 2 min
+  { match: '/auth/ai-insight/',              ttl: 15 * 60_000 }, // 15 min
+  { match: '/auth/leaderboard/',             ttl: 2 * 60_000 },  // 2 min
+  { match: '/community/posts/',              ttl: 2 * 60_000 },  // 2 min
+  { match: '/friends/list/',                 ttl: 2 * 60_000 },  // 2 min
+];
+
+function getPersistentTtl(path) {
+  const rule = PERSISTENT_TTL_RULES.find((r) => path.includes(r.match));
+  return rule ? rule.ttl : 0;
+}
 
 export function clearApiCache(prefix = '') {
   if (!prefix) {
@@ -24,6 +40,16 @@ export function clearApiCache(prefix = '') {
       if (key.includes(prefix)) apiCache.delete(key);
     }
   }
+  try {
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(LS_CACHE_PREFIX) && (!prefix || k.includes(prefix))) {
+        keys.push(k);
+      }
+    }
+    keys.forEach((k) => localStorage.removeItem(k));
+  } catch {}
 }
 
 // ── token helpers ────────────────────────────────────────────────
@@ -141,28 +167,65 @@ async function requestForm(path, formData, method = 'PATCH') {
   return body;
 }
 
-// ── public API with smart TTL caching ────────────────────────────
+// ── public API with two-tier RAM + localStorage TTL caching ──────
+const inflightGets = new Map();
+
 const api = {
   get: async (path, options = {}) => {
-    // Dynamic endpoints that must never be served stale
-    const isVolatile = path.includes('/auth/profile') || path.includes('/auth/notifications');
+    const isVolatile = path.includes('/auth/profile') || path.includes('/auth/notifications') || path.includes('refresh=1');
     const noCache = options?.noCache || isVolatile || false;
-    const ttl = options?.ttl || DEFAULT_TTL_MS;
+    const persistentTtl = getPersistentTtl(path);
+    const ttl = options?.ttl || persistentTtl || DEFAULT_TTL_MS;
     const cacheKey = `${getToken() || 'anon'}:${path}`;
+    const lsKey = `${LS_CACHE_PREFIX}${path}`;
 
-    if (!noCache && apiCache.has(cacheKey)) {
-      const entry = apiCache.get(cacheKey);
-      if (Date.now() - entry.time < ttl) {
-        return entry.data;
+    if (!noCache) {
+      // 1. Check RAM cache (fastest)
+      if (apiCache.has(cacheKey)) {
+        const entry = apiCache.get(cacheKey);
+        if (Date.now() - entry.time < ttl) {
+          return entry.data;
+        }
+        apiCache.delete(cacheKey);
       }
-      apiCache.delete(cacheKey);
+
+      // 2. Check persistent localStorage cache (survives page reloads)
+      if (persistentTtl > 0) {
+        try {
+          const raw = localStorage.getItem(lsKey);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed?.time && Date.now() - parsed.time < persistentTtl) {
+              apiCache.set(cacheKey, parsed);
+              return parsed.data;
+            }
+          }
+        } catch {}
+      }
+
+      // 3. Deduplicate simultaneous identical GET requests
+      if (inflightGets.has(cacheKey)) {
+        return inflightGets.get(cacheKey);
+      }
     }
 
-    const data = await request(path, options);
-    if (!noCache && data !== null && data !== undefined) {
-      apiCache.set(cacheKey, { data, time: Date.now() });
-    }
-    return data;
+    const fetchPromise = request(path, options)
+      .then((data) => {
+        if (!noCache && data !== null && data !== undefined) {
+          const entry = { data, time: Date.now() };
+          apiCache.set(cacheKey, entry);
+          if (persistentTtl > 0) {
+            try { localStorage.setItem(lsKey, JSON.stringify(entry)); } catch {}
+          }
+        }
+        return data;
+      })
+      .finally(() => {
+        inflightGets.delete(cacheKey);
+      });
+
+    if (!noCache) inflightGets.set(cacheKey, fetchPromise);
+    return fetchPromise;
   },
   post: async (path, body, options = {}) => {
     clearApiCache();

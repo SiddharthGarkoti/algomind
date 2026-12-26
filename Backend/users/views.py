@@ -632,30 +632,48 @@ class LeaderboardView(APIView):
         from analytics.sync_tasks import trigger_daily_sync_background
         trigger_daily_sync_background()
 
+        from django.core.cache import cache
         limit = min(int(request.query_params.get('limit', 50)), 200)
+        base_cache_key = f'leaderboard_base:{limit}'
+        base_data = None
+        try:
+            base_data = cache.get(base_cache_key)
+        except Exception:
+            pass
 
-        # Exclude developer / admin accounts from public competitive leaderboard
-        top_users = (
-            User.objects
-            .exclude(is_staff=True)
-            .exclude(is_superuser=True)
-            .exclude(is_admin=True)
-            .exclude(username__iexact='Siddharth')
-            .exclude(username__iexact='godninja')
-            .order_by('-rating')[:limit]
-        )
+        if base_data is None:
+            base_qs = (
+                User.objects
+                .exclude(is_staff=True)
+                .exclude(is_superuser=True)
+                .exclude(is_admin=True)
+                .exclude(username__iexact='Siddharth')
+                .exclude(username__iexact='godninja')
+            )
+            top_users = list(base_qs.order_by('-rating')[:limit])
+            total_count = base_qs.count()
+            rows = []
+            for rank, u in enumerate(top_users, start=1):
+                rows.append({
+                    'rank':     rank,
+                    'id':       u.id,
+                    'username': u.username,
+                    'avatar':   request.build_absolute_uri(u.avatar.url) if u.avatar else None,
+                    'rating':   u.rating,
+                    'streak':   u.streak,
+                    'is_self':  False,
+                })
+            base_data = {'rows': rows, 'total': total_count}
+            try:
+                cache.set(base_cache_key, base_data, timeout=60)
+            except Exception:
+                pass
 
-        result = []
-        for rank, user in enumerate(top_users, start=1):
-            result.append({
-                'rank':     rank,
-                'id':       user.id,
-                'username': user.username,
-                'avatar':   request.build_absolute_uri(user.avatar.url) if user.avatar else None,
-                'rating':   user.rating,
-                'streak':   user.streak,
-                'is_self':  (request.user.is_authenticated and request.user.id == user.id),
-            })
+        result = [
+            {**row, 'is_self': (request.user.is_authenticated and request.user.id == row['id'])}
+            for row in base_data['rows']
+        ]
+        total_count = base_data['total']
 
         # If the authenticated user is not in the top list and is not a dev, append their entry
         if request.user.is_authenticated:
@@ -684,15 +702,6 @@ class LeaderboardView(APIView):
                         'is_self':  True,
                     })
 
-        total_count = (
-            User.objects
-            .exclude(is_staff=True)
-            .exclude(is_superuser=True)
-            .exclude(is_admin=True)
-            .exclude(username__iexact='Siddharth')
-            .exclude(username__iexact='godninja')
-            .count()
-        )
         return Response({'leaderboard': result, 'total': total_count})
 
 
@@ -917,10 +926,18 @@ class MentorAnalysisView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
+        from django.core.cache import cache
         from analytics.models import TopicStats, PlatformStats, PlatformProfile
         from ai_engine.services import call_ai
 
         user = request.user
+        insight_cache_key = f'ai_insight:{user.id}'
+        try:
+            cached = cache.get(insight_cache_key)
+            if cached is not None:
+                return Response(cached)
+        except Exception:
+            pass
 
         # Gather all topic stats across all platforms
         all_topic_stats = []
@@ -1014,6 +1031,10 @@ class MentorAnalysisView(APIView):
                     'direction': 'Try one Hard problem to push your limits.',
                 }
 
+        try:
+            cache.set(insight_cache_key, data, timeout=900)  # 15-min cache (avoids LLM call on every page)
+        except Exception:
+            pass
         return Response(data)
 
 class AwardPlanCompletionView(APIView):
