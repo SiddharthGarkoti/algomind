@@ -262,6 +262,22 @@ const DEFAULT_ARRAYS_PLAN = [
 ];
 
 function readPlanSnapshotSync(userId) {
+  // One-time clean reset so user can verify flip -> slide-down -> renumber animation
+  try {
+    if (!localStorage.getItem('algomind_plan_reset_anim_v1')) {
+      localStorage.setItem('algomind_plan_reset_anim_v1', '1');
+      localStorage.removeItem('algomind_completed_questions');
+      localStorage.removeItem('algomind_just_completed');
+      localStorage.removeItem('algomind_pending_solve');
+      localStorage.removeItem(`algomind_dashboard_plan_cache_${userId}`);
+      const pKey = `algomind_plan_v2_${userId}`;
+      const saved = JSON.parse(localStorage.getItem(pKey) || 'null');
+      if (saved) {
+        localStorage.setItem(pKey, JSON.stringify({ ...saved, done: [], verified: [] }));
+      }
+      return DEFAULT_ARRAYS_PLAN;
+    }
+  } catch { }
   try {
     const snap = JSON.parse(localStorage.getItem(`algomind_dashboard_plan_cache_${userId}`) || 'null');
     if (Array.isArray(snap) && snap.length > 0) return snap;
