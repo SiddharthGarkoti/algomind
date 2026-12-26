@@ -272,6 +272,15 @@
   0%, 100% { opacity: 0.34; transform: scale3d(0.92, 0.92, 1); }
   50%      { opacity: 0.72; transform: scale3d(1.10, 1.10, 1); }
 }
+@keyframes ambientStarTwinkle {
+  0%, 100% { opacity: 0.14; transform: scale3d(0.85, 0.85, 1); }
+  50%      { opacity: 0.62; transform: scale3d(1.15, 1.15, 1); }
+}
+
+.ambient-star {
+  animation: ambientStarTwinkle 6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  will-change: transform, opacity;
+}
 
 .corner-glint {
   animation: cornerGlintPulse 6.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
