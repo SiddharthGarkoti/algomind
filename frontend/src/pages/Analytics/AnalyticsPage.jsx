@@ -35,36 +35,51 @@ function getMasteryTier(solved, isDark) {
   return { key: 'novice', label: 'Novice', color: isDark ? '#71717A' : '#71717A', bg: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(9,9,11,0.04)', next: 5 };
 }
 
-/* ── Minimal Monotone + Light Purple Donut ── */
+/* ── Clean High-Contrast Difficulty Donut ── */
 function SolvedDonut({ easy, medium, hard, isDark, textPri, textSec }) {
   const R = 40;
   const circ = 2 * Math.PI * R;
   const total = easy + medium + hard;
-  const easyLen = total > 0 ? (easy / total) * circ : 0;
-  const medLen  = total > 0 ? (medium / total) * circ : 0;
-  const hardLen = total > 0 ? (hard / total) * circ : 0;
 
   const track = isDark ? '#222226' : '#E4E4E7';
-  const cEasy = isDark ? '#6BBF97' : '#2F855A';
-  const cMed  = isDark ? '#A1A1AA' : '#52525B';
-  const cHard = isDark ? '#A78BFA' : '#7C3AED';
+  const cEasy = isDark ? '#34D399' : '#10B981';
+  const cMed  = isDark ? '#FBBF24' : '#F59E0B';
+  const cHard = isDark ? '#F87171' : '#EF4444';
+
+  const segments = [
+    { key: 'easy', val: easy, color: cEasy },
+    { key: 'medium', val: medium, color: cMed },
+    { key: 'hard', val: hard, color: cHard },
+  ].filter(s => s.val > 0);
+
+  const gap = segments.length > 1 ? 2.5 : 0;
+  let offset = 0;
+  const arcs = segments.map(s => {
+    const rawLen = total > 0 ? (s.val / total) * circ : 0;
+    const drawLen = Math.max(rawLen - gap, 3);
+    const arc = { ...s, drawLen, offset };
+    offset += rawLen;
+    return arc;
+  });
 
   return (
     <div className="relative shrink-0 w-32 h-32">
       <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
-        <circle cx="50" cy="50" r={R} fill="none" stroke={track} strokeWidth="8.5" />
-        {easyLen > 0 && (
-          <circle cx="50" cy="50" r={R} fill="none" stroke={cEasy} strokeWidth="8.5"
-            strokeDasharray={`${easyLen} ${circ}`} strokeLinecap="round" />
-        )}
-        {medLen > 0 && (
-          <circle cx="50" cy="50" r={R} fill="none" stroke={cMed} strokeWidth="8.5"
-            strokeDasharray={`${medLen} ${circ}`} strokeDashoffset={`-${easyLen}`} strokeLinecap="round" />
-        )}
-        {hardLen > 0 && (
-          <circle cx="50" cy="50" r={R} fill="none" stroke={cHard} strokeWidth="8.5"
-            strokeDasharray={`${hardLen} ${circ}`} strokeDashoffset={`-${easyLen + medLen}`} strokeLinecap="round" />
-        )}
+        <circle cx="50" cy="50" r={R} fill="none" stroke={track} strokeWidth="9" />
+        {arcs.map(arc => (
+          <circle
+            key={arc.key}
+            cx="50"
+            cy="50"
+            r={R}
+            fill="none"
+            stroke={arc.color}
+            strokeWidth="9"
+            strokeDasharray={`${arc.drawLen} ${circ}`}
+            strokeDashoffset={`-${arc.offset}`}
+            strokeLinecap="butt"
+          />
+        ))}
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span className="text-2xl font-bold font-mono tracking-tight" style={{ color: textPri }}>{total}</span>
@@ -472,15 +487,15 @@ function AnalyticsPage({ theme, toggleTheme }) {
                   />
                   <div className="flex-1 w-full space-y-4">
                     {[
-                      { label: 'Easy',   val: currentStats.easy,   color: isDark ? '#6BBF97' : '#2F855A' },
-                      { label: 'Medium', val: currentStats.medium, color: isDark ? '#A1A1AA' : '#52525B' },
-                      { label: 'Hard',   val: currentStats.hard,   color: accent },
-                    ].map(({ label, val, color }) => {
+                      { label: 'Easy',   val: currentStats.easy,   barColor: isDark ? '#34D399' : '#10B981', textColor: isDark ? '#34D399' : '#047857' },
+                      { label: 'Medium', val: currentStats.medium, barColor: isDark ? '#FBBF24' : '#F59E0B', textColor: isDark ? '#FBBF24' : '#B45309' },
+                      { label: 'Hard',   val: currentStats.hard,   barColor: isDark ? '#F87171' : '#EF4444', textColor: isDark ? '#F87171' : '#B91C1C' },
+                    ].map(({ label, val, barColor, textColor }) => {
                       const pct = currentStats.total > 0 ? Math.round((val / currentStats.total) * 100) : 0;
                       return (
                         <div key={label}>
                           <div className="flex items-center justify-between text-xs mb-1.5">
-                            <span className="font-medium" style={{ color: textPri }}>{label}</span>
+                            <span className="font-semibold" style={{ color: textColor }}>{label}</span>
                             <span className="font-mono" style={{ color: textSec }}>
                               <strong style={{ color: textPri }}>{val}</strong> ({pct}%)
                             </span>
@@ -488,7 +503,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
                           <div className="h-2 rounded-full overflow-hidden" style={{ background: isDark ? '#1F1F24' : '#E2E2E7' }}>
                             <div
                               className="h-full w-full rounded-full transition-transform duration-500 ease-out"
-                              style={{ transform: `scaleX(${pct / 100})`, transformOrigin: 'left center', background: color }}
+                              style={{ transform: `scaleX(${pct / 100})`, transformOrigin: 'left center', background: barColor }}
                             />
                           </div>
                         </div>
