@@ -13,17 +13,30 @@ function FriendsPage({ theme, toggleTheme }) {
   const { user } = useAuth();
   const navigate = useNavigate();
 
+  const readCache = (path) => {
+    try { return JSON.parse(localStorage.getItem(`algomind_api_cache_v1:${path}`) || 'null')?.data ?? null; } catch { return null; }
+  };
+  const cachedLb = readCache('/auth/leaderboard/?limit=50');
+  const cachedFriendsRaw = readCache('/friends/list/');
+  const cachedFriends = Array.isArray(cachedFriendsRaw) ? cachedFriendsRaw : (cachedFriendsRaw?.results ?? null);
+
   const [tab,         setTab]         = useState('friends');
   const [lbMode,      setLbMode]      = useState('global');
-  const [leaderboard, setLeaderboard] = useState([]);
-  const [friendsLb,   setFriendsLb]   = useState([]);
-  const [friends,     setFriends]     = useState([]);
+  const [leaderboard, setLeaderboard] = useState(() => cachedLb?.leaderboard ?? []);
+  const [friendsLb,   setFriendsLb]   = useState(() =>
+    (cachedFriends || [])
+      .map(f => f.friend)
+      .filter(Boolean)
+      .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
+      .map((u, i) => ({ ...u, rank: i + 1 }))
+  );
+  const [friends,     setFriends]     = useState(() => cachedFriends ?? []);
   const [requests,    setRequests]    = useState([]);
   const [onlineIds,   setOnlineIds]   = useState(new Set());
   const [searchQ,     setSearchQ]     = useState('');
   const [searchRes,   setSearchRes]   = useState([]);
   const [searching,   setSearching]   = useState(false);
-  const [loading,     setLoading]     = useState(true);
+  const [loading,     setLoading]     = useState(() => !(cachedFriends || cachedLb));
   const [actionId,    setActionId]    = useState(null);
 
   const cardBg = isDark
@@ -58,9 +71,12 @@ function FriendsPage({ theme, toggleTheme }) {
     }).catch(() => {}), []);
 
   useEffect(() => {
-    setLoading(true);
-    Promise.all([loadLeaderboard(), loadFriends(), loadRequests(), loadOnline()]).finally(() => setLoading(false));
-  }, [loadLeaderboard, loadFriends, loadRequests, loadOnline]);
+    const hasInitial = Boolean(cachedFriends || cachedLb);
+    if (!hasInitial) setLoading(true);
+    // Load each slice independently so fast endpoints render right away instead of blocking on the slowest one
+    Promise.allSettled([loadFriends(), loadLeaderboard(), loadRequests(), loadOnline()])
+      .finally(() => setLoading(false));
+  }, [loadLeaderboard, loadFriends, loadRequests, loadOnline]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!searchQ.trim() || searchQ.length < 2) { setSearchRes([]); return; }

@@ -842,11 +842,19 @@ class FriendOnlineStatusView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
+        from django.core.cache import cache
+        cache_key = f'friends_online:{request.user.id}'
+        try:
+            cached = cache.get(cache_key)
+            if cached is not None:
+                return Response(cached)
+        except Exception:
+            pass
+
         from friends.models import Friendship
         now           = timezone.now()
         five_mins_ago = now - timezone.timedelta(minutes=5)
 
-        # Get all friendships
         friendships = Friendship.objects.filter(
             models.Q(user1=request.user) | models.Q(user2=request.user)
         ).select_related('user1', 'user2')
@@ -854,7 +862,6 @@ class FriendOnlineStatusView(APIView):
         online_friends = []
         for fs in friendships:
             friend    = fs.user2 if fs.user1_id == request.user.id else fs.user1
-            # "Online" = visited AlgoMind in the last 5 minutes
             is_online = (
                 friend.last_active is not None and
                 friend.last_active >= five_mins_ago
@@ -866,7 +873,12 @@ class FriendOnlineStatusView(APIView):
                 'avatar':    request.build_absolute_uri(friend.avatar.url) if friend.avatar else None,
             })
 
-        return Response({'friends': online_friends})
+        payload = {'friends': online_friends}
+        try:
+            cache.set(cache_key, payload, timeout=30)
+        except Exception:
+            pass
+        return Response(payload)
 
 
 class AIInsightNotificationView(APIView):
@@ -878,9 +890,17 @@ class AIInsightNotificationView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
+        from django.core.cache import cache
+        insight_notif_key = f'ai_insight_notif:{request.user.id}'
+        try:
+            cached = cache.get(insight_notif_key)
+            if cached is not None:
+                return Response(cached)
+        except Exception:
+            pass
+
         from friends.models import Friendship
         from analytics.models import PlatformProfile
-        from users.models import User
         user = request.user
         UserClass = type(user)
 
@@ -939,8 +959,13 @@ class AIInsightNotificationView(APIView):
         # Ensure we have at least a few
         if len(insights) < 3:
             insights.append("Solve *1 more* problem to solidify your *knowledge* today!")
-            
-        return Response({'insights': insights[:4]})
+
+        payload = {'insights': insights[:4]}
+        try:
+            cache.set(insight_notif_key, payload, timeout=300)  # 5-min Redis cache
+        except Exception:
+            pass
+        return Response(payload)
 
 
 class MentorAnalysisView(APIView):

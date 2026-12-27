@@ -25,6 +25,7 @@ const PERSISTENT_TTL_RULES = [
   { match: '/auth/leaderboard/',             ttl: 2 * 60_000 },  // 2 min
   { match: '/community/posts/',              ttl: 2 * 60_000 },  // 2 min
   { match: '/friends/list/',                 ttl: 2 * 60_000 },  // 2 min
+  { match: '/auth/friends/online/',          ttl: 30_000 },      // 30s
 ];
 
 function getPersistentTtl(path) {

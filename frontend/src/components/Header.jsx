@@ -68,8 +68,19 @@ function Header({ theme, toggleTheme, onOpenChat }) {
   const [streakAtRisk,    setStreakAtRisk]    = useState(false);
   const [showNotifDrop,   setShowNotifDrop]   = useState(false);
   const [loadingNotifs,   setLoadingNotifs]   = useState(false);
-  const [onlineFriends,   setOnlineFriends]   = useState([]);
-  const [aiInsights,      setAiInsights]      = useState(['Loading insights...']);
+  const [onlineFriends,   setOnlineFriends]   = useState(() => {
+    try {
+      const c = JSON.parse(localStorage.getItem('algomind_api_cache_v1:/auth/friends/online/') || 'null');
+      return (c?.data?.friends ?? []).filter(f => f.is_online);
+    } catch { return []; }
+  });
+  const [aiInsights,      setAiInsights]      = useState(() => {
+    try {
+      const c = JSON.parse(localStorage.getItem('algomind_api_cache_v1:/auth/ai-insight/') || 'null');
+      if (Array.isArray(c?.data?.insights) && c.data.insights.length > 0) return c.data.insights;
+    } catch {}
+    return ['Loading insights...'];
+  });
   const [friendToast,     setFriendToast]     = useState(null); // { username } — friend just came online
   const prevOnlineIds = useRef(new Set());  // track who was online last poll
   const friendToastTimer = useRef(null);
@@ -130,14 +141,14 @@ function Header({ theme, toggleTheme, onOpenChat }) {
     } catch { /* non-critical */ }
   }, [isAuthenticated]);
 
-  // Fetch on mount + polling
+  // Fetch on mount + polling (paused while tab is hidden)
   useEffect(() => {
     fetchNotifications();
     fetchOnlineFriends();
     fetchAiInsight();
-    const notifId   = setInterval(fetchNotifications,    60_000);
-    const onlineId  = setInterval(fetchOnlineFriends,    30_000); // 30 s for real-time feel
-    const insightId = setInterval(fetchAiInsight,       600_000);
+    const notifId   = setInterval(() => { if (document.visibilityState === 'visible') fetchNotifications(); }, 60_000);
+    const onlineId  = setInterval(() => { if (document.visibilityState === 'visible') fetchOnlineFriends(); }, 30_000);
+    const insightId = setInterval(() => { if (document.visibilityState === 'visible') fetchAiInsight(); }, 600_000);
     return () => {
       clearInterval(notifId);
       clearInterval(onlineId);
