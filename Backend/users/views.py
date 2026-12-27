@@ -548,8 +548,9 @@ class PublicProfileView(APIView):
         from analytics.sync_tasks import trigger_daily_sync_background
         trigger_daily_sync_background()
 
-        # Recalculate target user's authentic Elo rating
-        target_user.recalculate_rating()
+        # Recalculate only if rating isn't initialized yet
+        if not target_user.rating:
+            target_user.recalculate_rating()
 
         # Friendship status
         friendship_status = 'unauthenticated'
@@ -574,8 +575,12 @@ class PublicProfileView(APIView):
         platforms_hidden = bool(target_user.hide_connected_platforms and not is_self)
 
         platforms_data = []
+        recent_submissions = []
         if not platforms_hidden:
-            for p in target_user.platform_profiles.select_related('stats').all():
+            from django.core.cache import cache
+            from analytics.fetcher import RECENT_FETCHERS
+            platform_objs = list(target_user.platform_profiles.select_related('stats').all())
+            for p in platform_objs:
                 st = getattr(p, 'stats', None)
                 easy = st.easy_solved if st else 0
                 hard = st.hard_solved if st else 0
@@ -594,6 +599,31 @@ class PublicProfileView(APIView):
                     'hard_solved': hard,
                     'last_updated': st.last_updated.isoformat() if st and st.last_updated else None,
                 })
+
+            # Cached recent submissions (10-min Redis TTL per user) so Inspect stays fast and safe
+            rec_cache_key = f'public_recent:{target_user.id}'
+            cached_subs = None
+            try:
+                cached_subs = cache.get(rec_cache_key)
+            except Exception:
+                pass
+
+            if cached_subs is None:
+                subs_acc = []
+                for p in platform_objs:
+                    fetcher = RECENT_FETCHERS.get(p.platform_name)
+                    if fetcher and p.handle:
+                        try:
+                            subs_acc.extend(fetcher(p.handle, limit=6) or [])
+                        except Exception:
+                            pass
+                subs_acc.sort(key=lambda x: x.get('timestamp', 0), reverse=True)
+                cached_subs = subs_acc[:4]
+                try:
+                    cache.set(rec_cache_key, cached_subs, timeout=600)
+                except Exception:
+                    pass
+            recent_submissions = cached_subs
 
         # Completed plans count
         from analytics.models import CompletedPlan
@@ -615,6 +645,7 @@ class PublicProfileView(APIView):
             'hide_connected_platforms': target_user.hide_connected_platforms,
             'platforms_hidden': platforms_hidden,
             'platforms': platforms_data,
+            'recent_submissions': recent_submissions,
             'completed_plans_count': completed_plans_count,
         })
 

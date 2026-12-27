@@ -4,6 +4,7 @@ import DashboardLayout from '../../components/layout/DashboardLayout.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import api from '../../utils/api.js';
 import { getInitials } from '../../utils/initials.js';
+import { getUserAvatarStyle } from '../../utils/avatarColor.js';
 
 const initials = (name) => getInitials(name);
 
@@ -113,8 +114,9 @@ function FriendsPage({ theme, toggleTheme }) {
     { id: 'leaderboard', label: 'Leaderboard', count: null },
   ];
 
-  const Avatar = ({ userObj, size = 'w-9 h-9' }) => (
-    userObj?.avatar ? (
+  const Avatar = ({ userObj, size = 'w-9 h-9' }) => {
+    const style = getUserAvatarStyle(userObj?.username || userObj?.id);
+    return userObj?.avatar ? (
       <img
         src={userObj.avatar}
         alt={userObj.username || ''}
@@ -125,15 +127,14 @@ function FriendsPage({ theme, toggleTheme }) {
       <div
         className={`${size} rounded-lg flex items-center justify-center text-xs font-semibold shrink-0`}
         style={{
-          background: isDark ? '#27272A' : '#E4E4E7',
-          color: textPri,
-          border: `1px solid ${border}`,
+          background: style.bg,
+          color: style.fg,
         }}
       >
         {initials(userObj?.username)}
       </div>
-    )
-  );
+    );
+  };
 
   return (
     <DashboardLayout theme={theme} toggleTheme={toggleTheme}>

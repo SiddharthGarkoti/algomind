@@ -4,6 +4,7 @@ import DashboardLayout from '../../components/layout/DashboardLayout.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import api from '../../utils/api.js';
 import { getInitials } from '../../utils/initials.js';
+import { getUserAvatarStyle } from '../../utils/avatarColor.js';
 import { buildAchievements } from '../Profile/achievementsCatalog.js';
 
 function formatJoinedDate(dateStr) {
@@ -22,8 +23,7 @@ function formatSyncDate(dateStr) {
   try {
     const d = new Date(dateStr);
     if (isNaN(d.getTime())) return 'Synced';
-    const now = Date.now();
-    const diff = (now - d.getTime()) / 1000;
+    const diff = (Date.now() - d.getTime()) / 1000;
     if (diff < 3600) return 'Synced recently';
     if (diff < 86400) return 'Synced today';
     return `Synced ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
@@ -32,10 +32,20 @@ function formatSyncDate(dateStr) {
   }
 }
 
+function formatSubDate(ts) {
+  if (!ts) return '—';
+  try {
+    const ms = ts > 1e12 ? ts : ts * 1000;
+    return new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  } catch {
+    return '—';
+  }
+}
+
 function PublicProfilePage({ theme, toggleTheme }) {
   const { username } = useParams();
   const navigate = useNavigate();
-  const { user: authUser, isAuthenticated } = useAuth();
+  const { isAuthenticated } = useAuth();
   const isDark = theme === 'dark';
 
   const [profile, setProfile] = useState(null);
@@ -44,13 +54,17 @@ function PublicProfilePage({ theme, toggleTheme }) {
   const [friendActionLoading, setFriendActionLoading] = useState(false);
   const [friendActionMsg, setFriendActionMsg] = useState('');
 
-  const surface = isDark ? '#141416' : '#FFFFFF';
-  const surfLow = isDark ? '#1C1D21' : '#EDEDEF';
-  const border  = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0,0,0,0.08)';
-  const textPri = isDark ? '#F4F4F6' : '#0F172A';
-  const textSec = isDark ? '#8E8E93' : '#64748B';
+  const cardBg = isDark
+    ? 'linear-gradient(145deg, #161619 0%, #121215 48%, #0E0E10 100%)'
+    : 'linear-gradient(145deg, #FFFFFF 0%, #F7F7F9 52%, #F1F1F4 100%)';
+  const surfLow = isDark ? '#18181B' : '#EAEAEF';
+  const border  = isDark ? 'rgba(255, 255, 255, 0.07)' : 'rgba(9, 9, 11, 0.08)';
+  const textPri = isDark ? '#F4F4F5' : '#09090B';
+  const textSec = isDark ? '#A1A1AA' : '#52525B';
+  const accent  = isDark ? '#A78BFA' : '#7C3AED';
+  const btnBg   = isDark ? '#F4F4F5' : '#09090B';
+  const btnFg   = isDark ? '#09090B' : '#FFFFFF';
 
-  // Fetch target profile data
   const fetchProfile = useCallback(async (isInitial = false) => {
     if (isInitial) setLoading(true);
     try {
@@ -66,48 +80,48 @@ function PublicProfilePage({ theme, toggleTheme }) {
     }
   }, [username]);
 
-  // Initial fetch + 5-second polling interval for real-time updates
+  // Fetch once on mount and on tab focus (no aggressive 5s polling!)
   useEffect(() => {
     fetchProfile(true);
-
-    const interval = setInterval(() => {
-      fetchProfile(false);
-    }, 5000);
-
     const onFocus = () => fetchProfile(false);
     window.addEventListener('focus', onFocus);
-
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener('focus', onFocus);
-    };
+    return () => window.removeEventListener('focus', onFocus);
   }, [fetchProfile]);
 
-  // Compute verifiable achievements from real target profile data
-  const achievements = useMemo(() => {
-    if (!profile) return [];
-    const platList = profile.platforms || [];
-    const totalSolved = platList.reduce((s, p) => s + (p.problems_solved || 0), 0);
-    const totalContests = platList.reduce((s, p) => s + (p.contests || 0), 0);
-    const maxRating = Math.max(profile.rating || 0, ...platList.map(p => p.rating || 0));
+  const platList = profile?.platforms || [];
+  const primaryPlat = platList.find(p => p.platform_name === 'leetcode') || platList[0] || null;
+  const totalSolvedAcross = platList.reduce((s, p) => s + Number(p.problems_solved || 0), 0);
+  const displayStreak = Math.max(
+    Number(profile?.streak || 0),
+    ...platList.map(p => Number(p.streak || 0))
+  );
+  const bestStreak = Math.max(
+    displayStreak,
+    ...platList.map(p => Number(p.max_streak || 0))
+  );
+
+  // Showcased badges (top 5 earned from the 300-badge catalog)
+  const { earnedBadges, showcasedBadges } = useMemo(() => {
+    if (!profile) return { earnedBadges: [], showcasedBadges: [] };
+    const totalContests = platList.reduce((s, p) => s + Number(p.contests || 0), 0);
+    const maxRating = Math.max(Number(profile.rating || 0), ...platList.map(p => Number(p.rating || 0)));
     const completedPlanTopics = new Set(
       Array.from({ length: profile.completed_plans_count || 0 }, (_, i) => `topic-${i}`)
     );
-
-    return buildAchievements({
-      totalSolved,
-      bestStreak: profile.streak || 0,
+    const all = buildAchievements({
+      totalSolved: totalSolvedAcross,
+      bestStreak,
       totalContests,
       maxRating,
       completedPlanTopics,
       platforms: platList,
       user: profile,
     });
-  }, [profile]);
+    const earned = all.filter(b => b.earned);
+    // Prioritize highest-tier badges for showcase
+    return { earnedBadges: earned, showcasedBadges: earned.slice(-5).reverse() };
+  }, [profile, platList, totalSolvedAcross, bestStreak]);
 
-  const earnedBadges = useMemo(() => achievements.filter(a => a.earned), [achievements]);
-
-  // Handle Add Friend action
   const handleAddFriend = async () => {
     if (!isAuthenticated) {
       navigate('/login');
@@ -120,13 +134,12 @@ function PublicProfilePage({ theme, toggleTheme }) {
       const res = await api.post('/friends/send/', { receiver_id: profile.id });
       setProfile(prev => ({
         ...prev,
-        friendship_status: res?.detail?.includes('accepted') ? 'friends' : 'request_sent'
+        friendship_status: res?.detail?.includes('accepted') ? 'friends' : 'request_sent',
       }));
-      setFriendActionMsg('Friend request sent');
+      setFriendActionMsg('Request sent');
       setTimeout(() => setFriendActionMsg(''), 3000);
     } catch (e) {
-      const msg = e?.detail || 'Failed to send friend request';
-      setFriendActionMsg(msg);
+      setFriendActionMsg(e?.detail || 'Could not send request');
       setTimeout(() => setFriendActionMsg(''), 3000);
     } finally {
       setFriendActionLoading(false);
@@ -134,297 +147,407 @@ function PublicProfilePage({ theme, toggleTheme }) {
   };
 
   const initials = getInitials(profile?.username ?? username ?? '??');
+  const avatarStyle = getUserAvatarStyle(profile?.username || profile?.id || username);
+  const recentSubs = Array.isArray(profile?.recent_submissions) ? profile.recent_submissions.slice(0, 4) : [];
+
+  const getPlatformUrl = (plat) => {
+    if (!plat?.handle) return null;
+    if (plat.platform_name === 'leetcode') return `https://leetcode.com/u/${plat.handle}/`;
+    if (plat.platform_name === 'codeforces') return `https://codeforces.com/profile/${plat.handle}`;
+    return null;
+  };
 
   return (
     <DashboardLayout theme={theme} toggleTheme={toggleTheme}>
-      <div className="max-w-5xl mx-auto space-y-6 pb-12">
+      <div className="w-full space-y-6 pb-12 page-enter">
 
-        {/* Back Link */}
+        {/* Top Bar */}
         <div className="flex items-center justify-between">
           <button
+            type="button"
             onClick={() => navigate(-1)}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl transition-gpu hover:opacity-75"
-            style={{ background: surfLow, color: textSec, border: `1px solid ${border}` }}
+            className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg transition-gpu cursor-pointer"
+            style={{ background: surfLow, color: textSec }}
           >
-            <span className="material-symbols-outlined text-sm">arrow_back</span>
-            Back
+            <span className="material-symbols-outlined !text-[15px]">arrow_back</span>
+            <span>Back</span>
           </button>
-          <span className="text-xs font-medium tracking-wide uppercase" style={{ color: textSec }}>
-            AlgoMind Profile Inspection
+          <span className="text-xs font-medium uppercase tracking-[0.14em]" style={{ color: textSec }}>
+            Inspect
           </span>
         </div>
 
-        {/* Loading Spinner */}
+        {/* Loading */}
         {loading && (
-          <div className="flex flex-col items-center justify-center py-24 space-y-3">
-            <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-            <p className="text-xs font-medium" style={{ color: textSec }}>Loading user profile...</p>
+          <div className="space-y-4">
+            <div className="h-36 rounded-2xl shimmer" />
+            <div className="h-44 rounded-2xl shimmer" />
           </div>
         )}
 
-        {/* Not Found State */}
+        {/* Not Found */}
         {!loading && notFound && (
-          <div className="rounded-3xl p-10 text-center space-y-4" style={{ background: surface, border: `1px solid ${border}` }}>
-            <div className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center bg-gray-500/10 text-gray-400">
-              <span className="material-symbols-outlined text-3xl">person_off</span>
+          <section className="rounded-2xl p-12 text-center space-y-4" style={{ background: cardBg }}>
+            <div className="w-12 h-12 rounded-xl mx-auto flex items-center justify-center" style={{ background: surfLow, color: textSec }}>
+              <span className="material-symbols-outlined !text-[24px]">person_off</span>
             </div>
             <div>
-              <h2 className="text-lg font-bold" style={{ color: textPri }}>User Not Found</h2>
+              <h2 className="font-semibold" style={{ color: textPri }}>User not found</h2>
               <p className="text-xs mt-1" style={{ color: textSec }}>
-                No active AlgoMind account exists with username <strong>@{username}</strong>.
+                No AlgoMind account exists for <strong>@{username}</strong>.
               </p>
             </div>
             <button
+              type="button"
               onClick={() => navigate('/friends')}
-              className="px-5 py-2.5 rounded-xl text-xs font-semibold text-white transition-opacity hover:opacity-90"
-              style={{ background: '#6366F1' }}
+              className="px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer"
+              style={{ background: btnBg, color: btnFg }}
             >
               Back to Friends
             </button>
-          </div>
+          </section>
         )}
 
         {/* Profile Content */}
         {!loading && profile && (
           <div className="space-y-6">
 
-            {/* Apple-style Profile Header Card */}
-            <div
-              className="rounded-3xl p-6 sm:p-8 relative overflow-hidden backdrop-blur-xl transition-gpu"
-              style={{
-                background: surface,
-                border: `1px solid ${border}`,
-                boxShadow: isDark ? '0 10px 40px -15px rgba(0,0,0,0.5)' : '0 10px 30px -10px rgba(0,0,0,0.05)'
-              }}
-            >
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
-                {/* Avatar */}
-                <div className="relative shrink-0">
-                  <div
-                    className="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl overflow-hidden border-2 flex items-center justify-center shadow-lg"
-                    style={{ borderColor: 'rgba(99,102,241,0.3)', background: 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)' }}
-                  >
-                    {profile.avatar ? (
-                      <img src={profile.avatar} alt={profile.username} className="w-full h-full object-cover" />
-                    ) : (
-                      <span className="text-2xl sm:text-3xl font-extrabold text-white tracking-wider">
-                        {initials}
-                      </span>
-                    )}
-                  </div>
+            {/* Identity Hero Card (fewer lines, clean spacing, unique muted avatar color) */}
+            <section className="rounded-2xl p-6 sm:p-8" style={{ background: cardBg }}>
+              <div className="flex flex-col sm:flex-row sm:items-center gap-6">
+                <div
+                  className="w-20 h-20 rounded-2xl overflow-hidden flex items-center justify-center shrink-0"
+                  style={{ background: avatarStyle.bg }}
+                >
+                  {profile.avatar ? (
+                    <img src={profile.avatar} alt={profile.username} className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="text-2xl font-bold tracking-wide" style={{ color: avatarStyle.fg }}>
+                      {initials}
+                    </span>
+                  )}
                 </div>
 
-                {/* Identity & Metadata */}
                 <div className="flex-1 min-w-0 space-y-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight" style={{ color: textPri }}>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <h1 className="font-bold font-headline tracking-tight" style={{ color: textPri }}>
                       {profile.username}
                     </h1>
                     {profile.is_admin && (
-                      <span className="text-xs font-bold px-2.5 py-0.5 rounded-full"
-                        style={{ background: 'rgba(99,102,241,0.12)', color: '#818CF8' }}>
+                      <span className="text-[11px] font-medium px-2 py-0.5 rounded-md"
+                        style={{ background: surfLow, color: textSec }}>
                         Admin
                       </span>
                     )}
                     {profile.plan_tier === 'pro' && (
-                      <span className="text-xs font-bold px-2.5 py-0.5 rounded-full"
-                        style={{ background: 'rgba(245,158,11,0.12)', color: '#F59E0B' }}>
-                        PRO
+                      <span className="text-[11px] font-medium px-2 py-0.5 rounded-md"
+                        style={{ background: isDark ? 'rgba(167,139,250,0.14)' : 'rgba(124,58,237,0.10)', color: accent }}>
+                        Pro
                       </span>
                     )}
                   </div>
 
-                  {/* Bio */}
-                  <p className="text-xs sm:text-sm leading-relaxed" style={{ color: profile.bio ? textSec : 'rgba(142,142,147,0.6)' }}>
-                    {profile.bio || 'No bio written yet.'}
+                  <p className="text-sm leading-relaxed max-w-2xl" style={{ color: textSec }}>
+                    {profile.bio || 'No bio added yet.'}
                   </p>
 
-                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                    <div
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold"
-                      style={{ background: surfLow, border: `1px solid ${border}`, color: '#818CF8' }}
-                    >
-                      <span>{profile.rating ?? 1000} Elo</span>
-                    </div>
-
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-1 text-xs font-mono" style={{ color: textSec }}>
+                    <span>
+                      <strong style={{ color: accent }}>{profile.rating ?? 1000}</strong> Elo
+                    </span>
+                    <span>
+                      <strong style={{ color: textPri }}>{displayStreak}d</strong> streak
+                    </span>
+                    <span>
+                      <strong style={{ color: textPri }}>{totalSolvedAcross}</strong> solved
+                    </span>
                     {profile.date_joined && (
-                      <div
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold"
-                        style={{ background: surfLow, border: `1px solid ${border}`, color: textSec }}
-                      >
-                        <span className="material-symbols-outlined text-sm">calendar_today</span>
-                        <span>{formatJoinedDate(profile.date_joined)}</span>
-                      </div>
+                      <span>{formatJoinedDate(profile.date_joined)}</span>
                     )}
                   </div>
                 </div>
 
-                {/* Friend Action Button */}
-                <div className="sm:self-center shrink-0 w-full sm:w-auto">
+                <div className="shrink-0 w-full sm:w-auto flex flex-col sm:items-end gap-1.5">
                   {profile.friendship_status === 'self' ? (
                     <button
+                      type="button"
                       onClick={() => navigate('/settings')}
-                      className="w-full sm:w-auto px-4 py-2 rounded-xl text-xs font-semibold transition-gpu hover:opacity-90 flex items-center justify-center gap-1.5"
-                      style={{ background: surfLow, border: `1px solid ${border}`, color: textPri }}
+                      className="w-full sm:w-auto px-4 py-2 rounded-lg text-xs font-medium cursor-pointer"
+                      style={{ background: surfLow, color: textPri }}
                     >
-                      <span className="material-symbols-outlined text-sm">edit</span>
                       Edit Profile
                     </button>
                   ) : profile.friendship_status === 'friends' ? (
-                    <div
-                      className="w-full sm:w-auto px-4 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5"
-                      style={{ background: 'rgba(34,197,94,0.12)', color: '#5FA885', border: '1px solid rgba(34,197,94,0.25)' }}
+                    <span
+                      className="w-full sm:w-auto px-4 py-2 rounded-lg text-xs font-medium text-center"
+                      style={{
+                        background: isDark ? 'rgba(95,168,133,0.12)' : 'rgba(47,133,90,0.10)',
+                        color: isDark ? '#6BBF97' : '#2F855A',
+                      }}
                     >
-                      <span className="material-symbols-outlined text-sm">how_to_reg</span>
                       Friends
-                    </div>
+                    </span>
                   ) : profile.friendship_status === 'request_sent' ? (
-                    <div
-                      className="w-full sm:w-auto px-4 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5"
-                      style={{ background: surfLow, border: `1px solid ${border}`, color: textSec }}
+                    <span
+                      className="w-full sm:w-auto px-4 py-2 rounded-lg text-xs font-medium text-center"
+                      style={{ background: surfLow, color: textSec }}
                     >
-                      <span className="material-symbols-outlined text-sm">schedule</span>
                       Request Sent
-                    </div>
+                    </span>
                   ) : (
                     <button
-                      onClick={handleAddFriend}
+                      type="button"
                       disabled={friendActionLoading}
-                      className="w-full sm:w-auto px-4 py-2 rounded-xl text-xs font-semibold transition-gpu hover:opacity-90 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-                      style={{ background: '#6366F1', color: '#FFFFFF' }}
+                      onClick={handleAddFriend}
+                      className="w-full sm:w-auto px-4 py-2 rounded-lg text-xs font-semibold disabled:opacity-50 cursor-pointer"
+                      style={{ background: btnBg, color: btnFg }}
                     >
-                      {friendActionLoading ? (
-                        <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      ) : (
-                        <span className="material-symbols-outlined text-sm">person_add</span>
-                      )}
-                      <span>Add Friend</span>
+                      {friendActionLoading ? 'Sending...' : 'Add Friend'}
                     </button>
                   )}
                   {friendActionMsg && (
-                    <p className="text-xs text-center mt-1 font-medium" style={{ color: '#818CF8' }}>
-                      {friendActionMsg}
-                    </p>
+                    <span className="text-[11px]" style={{ color: accent }}>{friendActionMsg}</span>
                   )}
                 </div>
               </div>
-            </div>
+            </section>
 
-            {/* Connected Platforms Section */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between px-1">
-                <h2 className="text-sm font-bold tracking-tight" style={{ color: textPri }}>
-                  Connected Platforms
-                </h2>
-                <span className="text-xs" style={{ color: textSec }}>
-                  {profile.platforms_hidden ? 'Private' : `${profile.platforms?.length || 0} Connected`}
-                </span>
-              </div>
-
-              {profile.platforms_hidden ? (
-                <div
-                  className="rounded-2xl p-5 flex items-center gap-3.5"
-                  style={{ background: surface, border: `1px solid ${border}` }}
-                >
-                  <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 bg-gray-500/10" style={{ color: textSec }}>
-                    <span className="material-symbols-outlined text-lg">visibility_off</span>
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold" style={{ color: textPri }}>Platform Statistics Private</p>
-                    <p className="text-xs" style={{ color: textSec }}>
-                      This user has configured their LeetCode and Codeforces profiles to remain private.
-                    </p>
-                  </div>
-                </div>
-              ) : profile.platforms && profile.platforms.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {profile.platforms.map((plat) => {
-                    const isLc = plat.platform_name === 'leetcode';
-                    const iconColor = isLc ? '#F59E0B' : '#3B82F6';
-                    const totalSolved = Number(plat.problems_solved || 0);
-                    const easySolved  = Number(plat.easy_solved || 0);
-                    const hardSolved  = Number(plat.hard_solved || 0);
-                    const medSolved   = (plat.medium_solved !== undefined && plat.medium_solved !== null)
-                      ? Number(plat.medium_solved)
-                      : Math.max(0, totalSolved - easySolved - hardSolved);
-
-                    return (
-                      <div
-                        key={plat.platform_name}
-                        className="rounded-2xl p-4.5 space-y-3 transition-gpu"
-                        style={{ background: surface, border: `1px solid ${border}` }}
-                      >
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-xl flex items-center justify-center text-sm font-bold"
-                              style={{ background: `${iconColor}15`, color: iconColor }}>
-                              <span className="material-symbols-outlined text-base">
-                                {isLc ? 'terminal' : 'code'}
-                              </span>
-                            </div>
-                            <div>
-                              <p className="text-xs font-bold capitalize" style={{ color: textPri }}>
-                                {plat.platform_name}
-                              </p>
-                              <p className="text-xs font-mono" style={{ color: textSec }}>
-                                @{plat.handle}
-                              </p>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-1.5">
-                            {plat.rating > 0 && (
-                              <span className="text-xs font-semibold px-2 py-0.5 rounded-lg"
-                                style={{ background: surfLow, color: iconColor, border: `1px solid ${border}` }}>
-                                Contest Rating {plat.rating}
-                              </span>
-                            )}
-                            {plat.last_updated && (
-                              <span className="text-xs font-medium px-2 py-0.5 rounded-lg"
-                                style={{ background: surfLow, color: textSec, border: `1px solid ${border}` }}>
-                                {formatSyncDate(plat.last_updated)}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Metrics Breakdown: Solved, Easy, Medium, Hard */}
-                        <div className="grid grid-cols-4 gap-1.5 sm:gap-2 pt-2 border-t" style={{ borderColor: border }}>
-                          <div className="text-center p-2 rounded-xl min-w-0" style={{ background: surfLow }}>
-                            <p className="text-xs font-bold truncate" style={{ color: textPri }}>{totalSolved}</p>
-                            <p className="text-xs uppercase tracking-wider mt-0.5 font-medium" style={{ color: textSec }}>Solved</p>
-                          </div>
-                          <div className="text-center p-2 rounded-xl min-w-0" style={{ background: surfLow }}>
-                            <p className="text-xs font-bold truncate" style={{ color: '#5FA885' }}>{easySolved}</p>
-                            <p className="text-xs uppercase tracking-wider mt-0.5 font-medium" style={{ color: textSec }}>Easy</p>
-                          </div>
-                          <div className="text-center p-2 rounded-xl min-w-0" style={{ background: surfLow }}>
-                            <p className="text-xs font-bold truncate" style={{ color: '#F59E0B' }}>{medSolved}</p>
-                            <p className="text-xs uppercase tracking-wider mt-0.5 font-medium" style={{ color: textSec }}>Medium</p>
-                          </div>
-                          <div className="text-center p-2 rounded-xl min-w-0" style={{ background: surfLow }}>
-                            <p className="text-xs font-bold truncate" style={{ color: '#EF4444' }}>{hardSolved}</p>
-                            <p className="text-xs uppercase tracking-wider mt-0.5 font-medium" style={{ color: textSec }}>Hard</p>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div
-                  className="rounded-2xl p-6 text-center"
-                  style={{ background: surface, border: `1px solid ${border}` }}
-                >
-                  <p className="text-xs" style={{ color: textSec }}>
-                    No external competitive programming accounts connected yet.
+            {/* Platforms Section (spacious clean cards with direct profile link, streak & breakdown) */}
+            {profile.platforms_hidden ? (
+              <section className="rounded-2xl p-6 flex items-center gap-4" style={{ background: cardBg }}>
+                <span className="material-symbols-outlined !text-[22px]" style={{ color: textSec }}>visibility_off</span>
+                <div>
+                  <h2 className="font-semibold" style={{ color: textPri }}>Connected platforms are private</h2>
+                  <p className="text-xs mt-0.5" style={{ color: textSec }}>
+                    This user has chosen to hide external platform statistics.
                   </p>
                 </div>
-              )}
-            </div>
+              </section>
+            ) : (
+              <>
+                {platList.length > 0 ? (
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    {platList.map((plat) => {
+                      const isLc = plat.platform_name === 'leetcode';
+                      const totalSolved = Number(plat.problems_solved || 0);
+                      const easySolved  = Number(plat.easy_solved || 0);
+                      const hardSolved  = Number(plat.hard_solved || 0);
+                      const medSolved   = (plat.medium_solved !== undefined && plat.medium_solved !== null)
+                        ? Number(plat.medium_solved)
+                        : Math.max(0, totalSolved - easySolved - hardSolved);
+                      const profileUrl = getPlatformUrl(plat);
+                      const pStreak = Number(plat.streak || 0);
+                      const pMaxStreak = Number(plat.max_streak || pStreak);
 
+                      return (
+                        <section
+                          key={plat.platform_name}
+                          className="rounded-2xl p-6 sm:p-7 space-y-6 dash-card-hover"
+                          style={{ background: cardBg }}
+                        >
+                          {/* Header + Direct External Profile Link */}
+                          <div className="flex items-start justify-between gap-4">
+                            <div className="min-w-0">
+                              <h2 className="font-semibold capitalize" style={{ color: textPri }}>
+                                {isLc ? 'LeetCode' : plat.platform_name === 'codeforces' ? 'Codeforces' : plat.platform_name}
+                              </h2>
+                              <p className="text-xs font-mono mt-1 truncate" style={{ color: textSec }}>
+                                @{plat.handle}
+                                {plat.last_updated ? ` · ${formatSyncDate(plat.last_updated)}` : ''}
+                              </p>
+                            </div>
+
+                            {profileUrl && (
+                              <a
+                                href={profileUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="btn-press inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium shrink-0"
+                                style={{ background: surfLow, color: textPri }}
+                              >
+                                <span>Open Profile</span>
+                                <span className="material-symbols-outlined !text-[14px]">open_in_new</span>
+                              </a>
+                            )}
+                          </div>
+
+                          {/* Primary Stats Row (open spacing, no inner heavy borders) */}
+                          <div className="grid grid-cols-3 gap-4">
+                            <div>
+                              <p className="text-xs" style={{ color: textSec }}>Questions Done</p>
+                              <p className="text-2xl font-bold font-mono tracking-tight mt-1" style={{ color: textPri }}>
+                                {totalSolved}
+                              </p>
+                            </div>
+                            <div>
+                              <p className="text-xs" style={{ color: textSec }}>Streak</p>
+                              <p className="text-2xl font-bold font-mono tracking-tight mt-1" style={{ color: textPri }}>
+                                {pStreak}d
+                              </p>
+                              <p className="text-[11px] font-mono mt-0.5" style={{ color: textSec }}>
+                                Best {pMaxStreak}d
+                              </p>
+                            </div>
+                            <div>
+                              <p className="text-xs" style={{ color: textSec }}>Contest Rating</p>
+                              <p className="text-2xl font-bold font-mono tracking-tight mt-1" style={{ color: plat.rating > 0 ? accent : textSec }}>
+                                {plat.rating > 0 ? plat.rating : '—'}
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* Difficulty Distribution Bar + Clean Breakdown */}
+                          <div className="space-y-3">
+                            <div className="flex h-2 w-full rounded-full overflow-hidden gap-0.5" style={{ background: surfLow }}>
+                              {totalSolved > 0 && (
+                                <>
+                                  <div style={{ width: `${(easySolved / totalSolved) * 100}%`, background: isDark ? '#6BBF97' : '#2F855A' }} />
+                                  <div style={{ width: `${(medSolved / totalSolved) * 100}%`, background: isDark ? '#D4A85E' : '#A16207' }} />
+                                  <div style={{ width: `${(hardSolved / totalSolved) * 100}%`, background: isDark ? '#D97777' : '#B83232' }} />
+                                </>
+                              )}
+                            </div>
+
+                            <div className="grid grid-cols-3 gap-4 text-xs font-mono">
+                              <div className="flex items-center justify-between">
+                                <span style={{ color: isDark ? '#6BBF97' : '#2F855A' }}>Easy</span>
+                                <span style={{ color: textPri }}>{easySolved}</span>
+                              </div>
+                              <div className="flex items-center justify-between">
+                                <span style={{ color: isDark ? '#D4A85E' : '#A16207' }}>Medium</span>
+                                <span style={{ color: textPri }}>{medSolved}</span>
+                              </div>
+                              <div className="flex items-center justify-between">
+                                <span style={{ color: isDark ? '#D97777' : '#B83232' }}>Hard</span>
+                                <span style={{ color: textPri }}>{hardSolved}</span>
+                              </div>
+                            </div>
+                          </div>
+                        </section>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <section className="rounded-2xl p-8 text-center" style={{ background: cardBg }}>
+                    <p className="text-xs" style={{ color: textSec }}>
+                      No coding platforms connected yet.
+                    </p>
+                  </section>
+                )}
+
+                {/* Showcased Badges */}
+                <section className="rounded-2xl p-6 sm:p-7 space-y-4" style={{ background: cardBg }}>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <h2 className="font-semibold" style={{ color: textPri }}>Showcased Badges</h2>
+                    <span className="text-xs font-mono" style={{ color: textSec }}>
+                      {earnedBadges.length} earned
+                    </span>
+                  </div>
+
+                  {showcasedBadges.length === 0 ? (
+                    <p className="text-xs py-4" style={{ color: textSec }}>
+                      No badges unlocked yet.
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                      {showcasedBadges.map((badge) => (
+                        <div
+                          key={badge.id}
+                          className="rounded-xl p-4 flex flex-col gap-2"
+                          style={{ background: surfLow }}
+                        >
+                          <div
+                            className="w-8 h-8 rounded-lg flex items-center justify-center"
+                            style={{ background: badge.gradient, color: badge.badgeColor }}
+                          >
+                            <span className="material-symbols-outlined !text-[18px]" style={{ fontVariationSettings: "'FILL' 1" }}>
+                              {badge.icon}
+                            </span>
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold truncate" style={{ color: textPri }}>{badge.title}</p>
+                            <p className="text-[11px] font-mono truncate mt-0.5" style={{ color: textSec }}>{badge.subtitle}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+
+                {/* Recent Submissions (spacious table row format — NOT tightly packed) */}
+                <section className="rounded-2xl overflow-hidden" style={{ background: cardBg }}>
+                  <div className="flex items-baseline justify-between px-6 sm:px-7 py-5">
+                    <h2 className="font-semibold" style={{ color: textPri }}>Recent Submissions</h2>
+                    <span className="text-xs font-mono" style={{ color: textSec }}>
+                      Latest {recentSubs.length}
+                    </span>
+                  </div>
+
+                  {recentSubs.length === 0 ? (
+                    <p className="text-xs px-6 sm:px-7 pb-8" style={{ color: textSec }}>
+                      {primaryPlat ? 'No recent accepted submissions found.' : 'No platform connected to show submissions.'}
+                    </p>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left border-collapse">
+                        <thead>
+                          <tr style={{ borderBottom: `1px solid ${border}` }}>
+                            <th className="py-3 pl-6 sm:pl-7 pr-4 text-xs font-medium w-12" style={{ color: textSec }}>#</th>
+                            <th className="py-3 px-4 text-xs font-medium" style={{ color: textSec }}>Problem</th>
+                            <th className="py-3 px-4 text-xs font-medium hidden sm:table-cell" style={{ color: textSec }}>Platform</th>
+                            <th className="py-3 px-4 text-xs font-medium hidden md:table-cell" style={{ color: textSec }}>Language</th>
+                            <th className="py-3 pl-4 pr-6 sm:pr-7 text-xs font-medium text-right" style={{ color: textSec }}>Date</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {recentSubs.map((sub, idx) => (
+                            <tr
+                              key={sub.slug || `${sub.title}-${idx}`}
+                              className="transition-colors"
+                              style={{ borderBottom: idx < recentSubs.length - 1 ? `1px solid ${border}` : 'none' }}
+                              onMouseEnter={e => { e.currentTarget.style.background = isDark ? 'rgba(255,255,255,0.025)' : 'rgba(9,9,11,0.02)'; }}
+                              onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
+                            >
+                              <td className="py-4 pl-6 sm:pl-7 pr-4 text-xs font-mono" style={{ color: textSec }}>
+                                {String(idx + 1).padStart(2, '0')}
+                              </td>
+                              <td className="py-4 px-4 max-w-[300px]">
+                                {sub.url ? (
+                                  <a
+                                    href={sub.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-sm font-medium hover:underline truncate block"
+                                    style={{ color: textPri }}
+                                  >
+                                    {sub.title}
+                                  </a>
+                                ) : (
+                                  <span className="text-sm font-medium truncate block" style={{ color: textPri }}>
+                                    {sub.title}
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-4 px-4 text-xs capitalize hidden sm:table-cell" style={{ color: textSec }}>
+                                {sub.platform === 'leetcode' ? 'LeetCode' : sub.platform === 'codeforces' ? 'Codeforces' : sub.platform}
+                              </td>
+                              <td className="py-4 px-4 text-xs font-mono hidden md:table-cell" style={{ color: textSec }}>
+                                {sub.language || '—'}
+                              </td>
+                              <td className="py-4 pl-4 pr-6 sm:pr-7 text-xs font-mono text-right" style={{ color: textSec }}>
+                                {formatSubDate(sub.timestamp)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </section>
+              </>
+            )}
           </div>
         )}
-
       </div>
     </DashboardLayout>
   );
