@@ -947,8 +947,9 @@ function Dashboard({ theme, toggleTheme }) {
                         onClick={() => navigate('/plan-view')}
                         className="px-4 py-2 rounded-lg text-xs font-semibold transition-gpu cursor-pointer"
                         style={{
-                          background: isDark ? '#F4F4F5' : '#09090B',
-                          color: isDark ? '#09090B' : '#FFFFFF',
+                          background: isDark ? '#F4F4F5' : '#FFFFFF',
+                          color: isDark ? '#09090B' : '#18181B',
+                          border: isDark ? 'none' : `1px solid ${border}`,
                         }}
                       >
                         Open Plan
@@ -1247,8 +1248,9 @@ function Dashboard({ theme, toggleTheme }) {
                                 border: `1px solid ${isDark ? 'rgba(95, 168, 133, 0.38)' : 'rgba(47, 133, 90, 0.30)'}`,
                               }
                               : {
-                                background: isDark ? '#F4F4F5' : '#09090B',
-                                color: isDark ? '#09090B' : '#FFFFFF',
+                                background: isDark ? '#F4F4F5' : '#FFFFFF',
+                                color: isDark ? '#09090B' : '#18181B',
+                                border: isDark ? 'none' : `1px solid ${border}`,
                               }
                           }
                         >
@@ -1308,7 +1310,7 @@ function Dashboard({ theme, toggleTheme }) {
                               transformOrigin: 'left center',
                               background: isDark
                                 ? 'linear-gradient(90deg, #52525B 0%, #A1A1AA 55%, #F4F4F5 100%)'
-                                : 'linear-gradient(90deg, #52525B 0%, #27272A 55%, #09090B 100%)',
+                                : 'linear-gradient(90deg, #C4B5FD 0%, #A78BFA 55%, #7C3AED 100%)',
                             }}
                           />
                         </div>

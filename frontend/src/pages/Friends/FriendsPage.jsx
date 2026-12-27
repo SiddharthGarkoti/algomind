@@ -52,8 +52,8 @@ function FriendsPage({ theme, toggleTheme }) {
   const textPri = isDark ? '#F4F4F5' : '#09090B';
   const textSec = isDark ? '#A1A1AA' : '#52525B';
   const accent  = isDark ? '#A78BFA' : '#7C3AED';
-  const btnBg   = isDark ? '#F4F4F5' : '#09090B';
-  const btnFg   = isDark ? '#09090B' : '#FFFFFF';
+  const btnBg   = isDark ? '#F4F4F5' : '#FFFFFF';
+  const btnFg   = isDark ? '#09090B' : '#18181B';
 
   const loadLeaderboard = useCallback(() =>
     api.get('/auth/leaderboard/?limit=50').then(d => setLeaderboard(d.leaderboard ?? [])).catch(() => {}), []);
@@ -178,7 +178,12 @@ function FriendsPage({ theme, toggleTheme }) {
                   type="button"
                   onClick={() => setTab(t.id)}
                   className="px-3.5 py-1.5 rounded-md text-xs font-medium transition-gpu cursor-pointer flex items-center gap-1.5"
-                  style={active ? { background: btnBg, color: btnFg } : { color: textSec }}
+                  style={active ? {
+                    background: btnBg,
+                    color: btnFg,
+                    border: isDark ? 'none' : '1px solid rgba(9,9,11,0.10)',
+                    boxShadow: isDark ? 'none' : '0 2px 6px -2px rgba(9,9,11,0.10)',
+                  } : { color: textSec }}
                 >
                   <span>{t.label}</span>
                   {t.count !== null && t.count > 0 && (

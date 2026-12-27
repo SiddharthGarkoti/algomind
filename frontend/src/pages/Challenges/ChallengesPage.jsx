@@ -28,8 +28,8 @@ function useTheme(isDark) {
     textPri: isDark ? '#F4F4F5' : '#09090B',
     textSec: isDark ? '#A1A1AA' : '#52525B',
     accent: isDark ? '#A78BFA' : '#7C3AED',
-    btnBg: isDark ? '#F4F4F5' : '#09090B',
-    btnFg: isDark ? '#09090B' : '#FFFFFF',
+    btnBg: isDark ? '#F4F4F5' : '#FFFFFF',
+    btnFg: isDark ? '#09090B' : '#18181B',
   };
 }
 
@@ -2543,9 +2543,11 @@ function ChallengesPage({ theme, toggleTheme }) {
                   ? {
                       background: isDark
                         ? 'linear-gradient(135deg, #27272A 0%, #1C1C22 100%)'
-                        : '#09090B',
-                      color: '#FFFFFF',
-                      boxShadow: isDark ? 'inset 0 0 0 1px rgba(167,139,250,0.35)' : 'none',
+                        : '#FFFFFF',
+                      color: isDark ? '#FFFFFF' : '#18181B',
+                      boxShadow: isDark
+                        ? 'inset 0 0 0 1px rgba(167,139,250,0.35)'
+                        : '0 2px 8px -2px rgba(9,9,11,0.10), inset 0 0 0 1px rgba(124,58,237,0.28)',
                     }
                   : { color: t.textSec }}>
                 <span className="material-symbols-outlined !text-[16px]" style={active ? { color: t.accent } : undefined}>

@@ -84,8 +84,9 @@ function AnalyticsPage({ theme, toggleTheme }) {
   const textPri = isDark ? '#F4F4F5' : '#09090B';
   const textSec = isDark ? '#A1A1AA' : '#52525B';
   const accent  = isDark ? '#A78BFA' : '#7C3AED';
-  const btnBg   = isDark ? '#F4F4F5' : '#09090B';
-  const btnFg   = isDark ? '#09090B' : '#FFFFFF';
+  const btnBg   = isDark ? '#F4F4F5' : '#FFFFFF';
+  const btnFg   = isDark ? '#09090B' : '#18181B';
+  const btnBorder = isDark ? 'none' : '1px solid rgba(124,58,237,0.28)';
 
   const navigate = useNavigate();
   const { user, isGuest } = useAuth();
@@ -301,6 +302,8 @@ function AnalyticsPage({ theme, toggleTheme }) {
                   width: `calc((100% - 8px) / ${availablePlatforms.length})`,
                   transform: `translate3d(${Math.max(0, availablePlatforms.findIndex(x => x.key === solvedTab)) * 100}%, 0, 0)`,
                   background: btnBg,
+                  border: isDark ? 'none' : '1px solid rgba(9,9,11,0.10)',
+                  boxShadow: isDark ? 'none' : '0 2px 8px -2px rgba(9,9,11,0.10)',
                 }}
               />
               {availablePlatforms.map(({ key, label }) => (
@@ -339,7 +342,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
               type="button"
               onClick={() => setShowSignIn(true)}
               className="shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
-              style={{ background: btnBg, color: btnFg }}
+              style={{ background: btnBg, color: btnFg, border: btnBorder }}
             >
               Sign In
             </button>
@@ -358,7 +361,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
               type="button"
               onClick={() => loadAnalytics(true)}
               className="shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
-              style={{ background: btnBg, color: btnFg }}
+              style={{ background: btnBg, color: btnFg, border: btnBorder }}
             >
               Retry
             </button>
@@ -700,11 +703,10 @@ function AnalyticsPage({ theme, toggleTheme }) {
                             className="w-8 h-8 rounded-lg flex items-center justify-center text-[11px] font-mono font-semibold shrink-0"
                             style={{
                               background: isLc
-                                ? (isDark ? 'rgba(212,168,94,0.12)' : 'rgba(161,98,7,0.10)')
-                                : (isDark ? 'rgba(167,139,250,0.12)' : 'rgba(124,58,237,0.08)'),
-                              color: isLc
-                                ? (isDark ? '#D4A85E' : '#A16207')
-                                : accent,
+                                ? (isDark ? 'rgba(167,139,250,0.12)' : '#FFFFFF')
+                                : (isDark ? 'rgba(95,168,133,0.12)' : '#FFFFFF'),
+                              color: isLc ? accent : (isDark ? '#6BBF97' : '#2F855A'),
+                              border: `1px solid ${border}`,
                             }}
                           >
                             {platformLabel}
@@ -827,7 +829,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
                 type="button"
                 onClick={() => handleStartLearning(selectedTopic)}
                 className="px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer"
-                style={{ background: btnBg, color: btnFg }}
+                style={{ background: btnBg, color: btnFg, border: btnBorder }}
               >
                 {selectedTopic.problems_solved >= 20 ? 'Open Master II' : selectedTopic.problems_solved > 0 ? 'Continue Topic' : 'Start Topic'}
               </button>

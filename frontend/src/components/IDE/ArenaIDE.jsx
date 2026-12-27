@@ -517,8 +517,9 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                       rel="noopener noreferrer"
                       className="btn-press inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-gpu"
                       style={{
-                        background: isDark ? '#F4F4F5' : '#09090B',
-                        color: isDark ? '#09090B' : '#FFFFFF',
+                        background: isDark ? '#F4F4F5' : '#FFFFFF',
+                        color: isDark ? '#09090B' : '#18181B',
+                        border: isDark ? 'none' : `1px solid ${border}`,
                       }}
                     >
                       <span>Open on {question.platform === 'codeforces' ? 'Codeforces' : 'LeetCode'}</span>

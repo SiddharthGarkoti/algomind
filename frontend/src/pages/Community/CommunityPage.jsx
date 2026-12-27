@@ -55,8 +55,8 @@ function CommunityPage({ theme, toggleTheme }) {
   const border   = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(9, 9, 11, 0.10)';
   const textPri  = isDark ? '#F4F4F5' : '#09090B';
   const textSec  = isDark ? '#A1A1AA' : '#52525B';
-  const primaryBtnBg = isDark ? '#F4F4F5' : '#09090B';
-  const primaryBtnFg = isDark ? '#09090B' : '#FFFFFF';
+  const primaryBtnBg = isDark ? '#F4F4F5' : '#FFFFFF';
+  const primaryBtnFg = isDark ? '#09090B' : '#18181B';
 
   const getTypeStyle = (type) => {
     if (type === 'tip') {

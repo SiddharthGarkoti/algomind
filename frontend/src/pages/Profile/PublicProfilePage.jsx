@@ -82,9 +82,10 @@ function DifficultyBar({ easy, medium, hard, total, isDark, surfLow, textPri, te
                       idx === 0 ? 'left-0' : idx === segments.length - 1 ? 'right-0' : 'left-1/2 -translate-x-1/2'
                     }`}
                     style={{
-                      background: isDark ? '#27272A' : '#09090B',
-                      color: '#F4F4F5',
-                      boxShadow: '0 8px 20px -6px rgba(0,0,0,0.45)',
+                      background: isDark ? '#27272A' : '#FFFFFF',
+                      color: isDark ? '#F4F4F5' : '#18181B',
+                      border: isDark ? 'none' : '1px solid rgba(9,9,11,0.10)',
+                      boxShadow: isDark ? '0 8px 20px -6px rgba(0,0,0,0.45)' : '0 8px 20px -6px rgba(9,9,11,0.16)',
                     }}
                   >
                     <span style={{ color: seg.color }}>{seg.label}</span>
@@ -120,8 +121,8 @@ function PublicProfilePage({ theme, toggleTheme }) {
   const textPri = isDark ? '#F4F4F5' : '#09090B';
   const textSec = isDark ? '#A1A1AA' : '#52525B';
   const accent  = isDark ? '#A78BFA' : '#7C3AED';
-  const btnBg   = isDark ? '#F4F4F5' : '#09090B';
-  const btnFg   = isDark ? '#09090B' : '#FFFFFF';
+  const btnBg   = isDark ? '#F4F4F5' : '#FFFFFF';
+  const btnFg   = isDark ? '#09090B' : '#18181B';
 
   const fetchProfile = useCallback(async (isInitial = false) => {
     if (isInitial) setLoading(true);
