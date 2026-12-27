@@ -96,23 +96,6 @@ function DifficultyBar({ easy, medium, hard, total, isDark, surfLow, textPri, te
           })}
         </div>
       </div>
-
-      {/* Clean legend: no %, generous spacing so labels & counts never merge */}
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs">
-        {segments.map((seg) => (
-          <div
-            key={seg.key}
-            className="inline-flex items-center gap-2 transition-opacity duration-150"
-            style={{ opacity: hovered !== null && hovered !== seg.key ? 0.45 : 1 }}
-            onMouseEnter={() => setHovered(seg.key)}
-            onMouseLeave={() => setHovered(null)}
-          >
-            <span className="w-2 h-2 rounded-full shrink-0" style={{ background: seg.color }} />
-            <span className="font-medium" style={{ color: textSec }}>{seg.label}</span>
-            <span className="font-mono font-semibold" style={{ color: textPri }}>{seg.val}</span>
-          </div>
-        ))}
-      </div>
     </div>
   );
 }
