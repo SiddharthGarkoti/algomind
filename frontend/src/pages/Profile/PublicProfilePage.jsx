@@ -396,32 +396,35 @@ function PublicProfilePage({ theme, toggleTheme }) {
                             </div>
                           </div>
 
-                          {/* Difficulty Distribution Bar + Clean Breakdown */}
-                          <div className="space-y-3">
-                            <div className="flex h-2 w-full rounded-full overflow-hidden gap-0.5" style={{ background: surfLow }}>
-                              {totalSolved > 0 && (
-                                <>
-                                  <div style={{ width: `${(easySolved / totalSolved) * 100}%`, background: isDark ? '#6BBF97' : '#2F855A' }} />
-                                  <div style={{ width: `${(medSolved / totalSolved) * 100}%`, background: isDark ? '#D4A85E' : '#A16207' }} />
-                                  <div style={{ width: `${(hardSolved / totalSolved) * 100}%`, background: isDark ? '#D97777' : '#B83232' }} />
-                                </>
-                              )}
-                            </div>
-
-                            <div className="grid grid-cols-3 gap-4 text-xs font-mono">
-                              <div className="flex items-center justify-between">
-                                <span style={{ color: isDark ? '#6BBF97' : '#2F855A' }}>Easy</span>
-                                <span style={{ color: textPri }}>{easySolved}</span>
-                              </div>
-                              <div className="flex items-center justify-between">
-                                <span style={{ color: isDark ? '#D4A85E' : '#A16207' }}>Medium</span>
-                                <span style={{ color: textPri }}>{medSolved}</span>
-                              </div>
-                              <div className="flex items-center justify-between">
-                                <span style={{ color: isDark ? '#D97777' : '#B83232' }}>Hard</span>
-                                <span style={{ color: textPri }}>{hardSolved}</span>
-                              </div>
-                            </div>
+                          {/* Difficulty Breakdown: 3 clear separate rows (impossible to misread) */}
+                          <div className="space-y-3 pt-1">
+                            {[
+                              { label: 'Easy',   val: easySolved, color: isDark ? '#6BBF97' : '#2F855A' },
+                              { label: 'Medium', val: medSolved,  color: isDark ? '#D4A85E' : '#A16207' },
+                              { label: 'Hard',   val: hardSolved, color: isDark ? '#D97777' : '#B83232' },
+                            ].map(({ label, val, color }) => {
+                              const pct = totalSolved > 0 ? Math.round((val / totalSolved) * 100) : 0;
+                              return (
+                                <div key={label} className="space-y-1">
+                                  <div className="flex items-center justify-between text-xs">
+                                    <span className="font-medium" style={{ color }}>{label}</span>
+                                    <span className="font-mono" style={{ color: textSec }}>
+                                      <strong style={{ color: textPri }}>{val}</strong> ({pct}%)
+                                    </span>
+                                  </div>
+                                  <div className="h-1.5 w-full rounded-full overflow-hidden" style={{ background: surfLow }}>
+                                    <div
+                                      className="h-full w-full rounded-full transition-transform duration-500 ease-out"
+                                      style={{
+                                        transform: `scaleX(${pct / 100})`,
+                                        transformOrigin: 'left center',
+                                        background: color,
+                                      }}
+                                    />
+                                  </div>
+                                </div>
+                              );
+                            })}
                           </div>
                         </section>
                       );
