@@ -122,6 +122,7 @@ class ConnectPlatformView(APIView):
         if fetch_warning:
             resp_data['warning'] = fetch_warning
 
+        _invalidate_user_analytics_cache(request.user.id)
         return Response(
             resp_data,
             status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
@@ -132,6 +133,7 @@ class ConnectPlatformView(APIView):
         if not platform:
             return Response({'detail': 'platform_name is required'}, status=status.HTTP_400_BAD_REQUEST)
         count, _ = PlatformProfile.objects.filter(user=request.user, platform_name=platform).delete()
+        _invalidate_user_analytics_cache(request.user.id)
         return Response({'detail': f'Disconnected {platform}', 'deleted': count > 0}, status=status.HTTP_200_OK)
 
 
@@ -362,6 +364,7 @@ class RefreshPlatformView(APIView):
 
         # Recalculate authentic Elo rating
         request.user.recalculate_rating()
+        _invalidate_user_analytics_cache(request.user.id)
 
         return Response(PlatformProfileSerializer(profile).data)
 

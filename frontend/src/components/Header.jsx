@@ -70,13 +70,15 @@ function Header({ theme, toggleTheme, onOpenChat }) {
   const [loadingNotifs,   setLoadingNotifs]   = useState(false);
   const [onlineFriends,   setOnlineFriends]   = useState(() => {
     try {
-      const c = JSON.parse(localStorage.getItem('algomind_api_cache_v1:/auth/friends/online/') || 'null');
+      const scope = user?.id ? String(user.id) : 'anon';
+      const c = JSON.parse(localStorage.getItem(`algomind_api_cache_v1:${scope}:/auth/friends/online/`) || localStorage.getItem('algomind_api_cache_v1:/auth/friends/online/') || 'null');
       return (c?.data?.friends ?? []).filter(f => f.is_online);
     } catch { return []; }
   });
   const [aiInsights,      setAiInsights]      = useState(() => {
     try {
-      const c = JSON.parse(localStorage.getItem('algomind_api_cache_v1:/auth/ai-insight/') || 'null');
+      const scope = user?.id ? String(user.id) : 'anon';
+      const c = JSON.parse(localStorage.getItem(`algomind_api_cache_v1:${scope}:/auth/ai-insight/`) || localStorage.getItem('algomind_api_cache_v1:/auth/ai-insight/') || 'null');
       if (Array.isArray(c?.data?.insights) && c.data.insights.length > 0) return c.data.insights;
     } catch {}
     return ['Loading insights...'];

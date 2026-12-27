@@ -57,8 +57,19 @@ export function clearApiCache(prefix = '') {
 export function getToken()        { return localStorage.getItem('access_token'); }
 export function getRefreshToken() { return localStorage.getItem('refresh_token'); }
 
-export function setTokens(access, refresh) {
-  clearApiCache();
+function getTokenUserScope() {
+  const token = getToken();
+  if (!token) return 'anon';
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return String(payload?.user_id || payload?.sub || 'auth');
+  } catch {
+    return 'auth';
+  }
+}
+
+export function setTokens(access, refresh, { preserveCache = false } = {}) {
+  if (!preserveCache) clearApiCache();
   localStorage.setItem('access_token', access);
   if (refresh) localStorage.setItem('refresh_token', refresh);
 }
@@ -97,7 +108,7 @@ async function refreshAccessToken() {
       }
 
       const data = await res.json();
-      setTokens(data.access, data.refresh);
+      setTokens(data.access, data.refresh, { preserveCache: true });
       return data.access;
     } finally {
       refreshPromise = null;
@@ -177,8 +188,9 @@ const api = {
     const noCache = options?.noCache || isVolatile || false;
     const persistentTtl = getPersistentTtl(path);
     const ttl = options?.ttl || persistentTtl || DEFAULT_TTL_MS;
-    const cacheKey = `${getToken() || 'anon'}:${path}`;
-    const lsKey = `${LS_CACHE_PREFIX}${path}`;
+    const userScope = getTokenUserScope();
+    const cacheKey = `${userScope}:${path}`;
+    const lsKey = `${LS_CACHE_PREFIX}${userScope}:${path}`;
 
     if (!noCache) {
       // 1. Check RAM cache (fastest)

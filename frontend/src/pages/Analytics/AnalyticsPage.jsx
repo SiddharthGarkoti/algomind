@@ -88,43 +88,85 @@ function AnalyticsPage({ theme, toggleTheme }) {
   const btnFg   = isDark ? '#09090B' : '#FFFFFF';
 
   const navigate = useNavigate();
-  const { isGuest } = useAuth();
+  const { user, isGuest } = useAuth();
+  const userId = user?.id ?? 'guest';
+
+  const readCachedDash = () => {
+    try {
+      const a = JSON.parse(localStorage.getItem(`algomind_dash_analytics_${userId}`) || 'null');
+      if (a?.platforms) return a;
+    } catch {}
+    try {
+      const scope = user?.id ? String(user.id) : 'anon';
+      const raw = JSON.parse(localStorage.getItem(`algomind_api_cache_v1:${scope}:/analytics/dashboard/`) || 'null');
+      if (raw?.data?.platforms) return raw.data;
+    } catch {}
+    return null;
+  };
+  const initialDash = readCachedDash();
 
   const [solvedTab,       setSolvedTab]       = useState('total');
-  const [platforms,       setPlatforms]       = useState(null);
-  const [summary,         setSummary]         = useState(null);
-  const [rawTopics,       setRawTopics]       = useState([]);
+  const [platforms,       setPlatforms]       = useState(() => initialDash?.platforms ?? null);
+  const [summary,         setSummary]         = useState(() => initialDash?.summary ?? null);
+  const [rawTopics,       setRawTopics]       = useState(() => initialDash?.weakAreas ?? []);
   const [recentSubs,      setRecentSubs]      = useState([]);
+  const [loadError,       setLoadError]       = useState('');
   const [refreshing,      setRefreshing]      = useState('');
   const [showSignIn,      setShowSignIn]      = useState(false);
   const [selectedTopic,   setSelectedTopic]   = useState(null);
   const [showAllMastered, setShowAllMastered] = useState(false);
   const [showAllNovice,   setShowAllNovice]   = useState(false);
 
-  const hasRealData = platforms !== null && platforms.length > 0;
+  const hasRealData = Array.isArray(platforms) && platforms.length > 0;
+
+  const loadAnalytics = async (bypassCache = false) => {
+    setLoadError('');
+    const opts = bypassCache ? { noCache: true } : {};
+
+    try {
+      const d = await api.get('/analytics/dashboard/', opts);
+      const nextPlats = Array.isArray(d?.platforms) ? d.platforms : [];
+      const nextSumm = d?.summary ?? {};
+      setPlatforms(nextPlats);
+      setSummary(nextSumm);
+      try {
+        const prev = JSON.parse(localStorage.getItem(`algomind_dash_analytics_${userId}`) || '{}');
+        localStorage.setItem(`algomind_dash_analytics_${userId}`, JSON.stringify({
+          ...prev,
+          platforms: nextPlats,
+          summary: nextSumm,
+          ts: Date.now(),
+        }));
+      } catch {}
+    } catch (err) {
+      setLoadError(err?.detail || err?.message || 'Could not load analytics data right now.');
+      setPlatforms(prev => (prev === null ? [] : prev));
+    }
+
+    api.get('/analytics/weak-areas/', opts)
+      .then(d => {
+        const list = Array.isArray(d?.weak_areas) ? d.weak_areas : [];
+        setRawTopics(list);
+      })
+      .catch(() => {});
+
+    api.get('/analytics/recent-submissions/', opts)
+      .then(d => {
+        setRecentSubs(Array.isArray(d?.submissions) ? d.submissions : []);
+      })
+      .catch(() => {});
+  };
 
   useEffect(() => {
-    api.get('/analytics/dashboard/')
-      .then(d => {
-        setPlatforms(d.platforms ?? []);
-        setSummary(d.summary ?? {});
-      })
-      .catch(() => setPlatforms([]));
-
-    api.get('/analytics/weak-areas/')
-      .then(d => setRawTopics(d.weak_areas ?? []))
-      .catch(() => {});
-
-    api.get('/analytics/recent-submissions/')
-      .then(d => setRecentSubs(d?.submissions ?? []))
-      .catch(() => {});
-  }, []);
+    loadAnalytics(false);
+  }, [userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const refreshPlatform = async (platform) => {
     setRefreshing(platform);
     try {
       const updated = await api.post(`/analytics/refresh/${platform}/`);
-      setPlatforms(prev => prev.map(p => p.platform_name === platform ? updated : p));
+      setPlatforms(prev => (Array.isArray(prev) ? prev.map(p => p.platform_name === platform ? updated : p) : [updated]));
+      loadAnalytics(true);
     } catch { /* ignore */ }
     finally { setRefreshing(''); }
   };
@@ -159,7 +201,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
       rating:        s.rating ?? 0,
       currentStreak: cStreak,
       maxStreak:     mStreak,
-      url:           platformName === 'leetcode'   ? `https://leetcode.com/${p?.handle ?? ''}`
+      url:           platformName === 'leetcode'   ? `https://leetcode.com/u/${p?.handle ?? ''}/`
                    : platformName === 'codeforces' ? `https://codeforces.com/profile/${p?.handle ?? ''}`
                    : null,
     };
@@ -268,8 +310,27 @@ function AnalyticsPage({ theme, toggleTheme }) {
           </div>
         )}
 
+        {/* Error banner with Retry (never falsely claims no platforms connected) */}
+        {loadError && (
+          <div className="flex items-center justify-between gap-4 rounded-xl px-4 py-3"
+            style={{ background: isDark ? 'rgba(217,119,119,0.10)' : 'rgba(184,50,50,0.08)', border: `1px solid ${isDark ? 'rgba(217,119,119,0.28)' : 'rgba(184,50,50,0.22)'}` }}>
+            <div>
+              <p className="text-xs font-semibold" style={{ color: isDark ? '#D97777' : '#B83232' }}>Analytics failed to load</p>
+              <p className="text-xs mt-0.5" style={{ color: textSec }}>{loadError}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => loadAnalytics(true)}
+              className="shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
+              style={{ background: btnBg, color: btnFg }}
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
         {/* No platforms banner */}
-        {platforms !== null && !hasRealData && (
+        {platforms !== null && !hasRealData && !loadError && (
           <div className="flex items-center justify-between gap-4 rounded-xl px-4 py-3"
             style={{ background: cardBg, border: `1px solid ${border}` }}>
             <div>
@@ -448,7 +509,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
                               <span className={`material-symbols-outlined !text-[16px] ${refreshing === p.platform_name ? 'animate-spin' : ''}`}>sync</span>
                             </button>
                             <a
-                              href={p.platform_name === 'leetcode' ? `https://leetcode.com/${p.handle}` : `https://codeforces.com/profile/${p.handle}`}
+                              href={p.platform_name === 'leetcode' ? `https://leetcode.com/u/${p.handle}/` : `https://codeforces.com/profile/${p.handle}`}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="w-8 h-8 rounded-lg flex items-center justify-center"

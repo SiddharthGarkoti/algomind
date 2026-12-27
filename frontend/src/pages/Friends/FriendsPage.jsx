@@ -14,7 +14,12 @@ function FriendsPage({ theme, toggleTheme }) {
   const navigate = useNavigate();
 
   const readCache = (path) => {
-    try { return JSON.parse(localStorage.getItem(`algomind_api_cache_v1:${path}`) || 'null')?.data ?? null; } catch { return null; }
+    const scope = user?.id ? String(user.id) : 'anon';
+    try {
+      const scoped = JSON.parse(localStorage.getItem(`algomind_api_cache_v1:${scope}:${path}`) || 'null')?.data;
+      if (scoped !== undefined) return scoped;
+      return JSON.parse(localStorage.getItem(`algomind_api_cache_v1:${path}`) || 'null')?.data ?? null;
+    } catch { return null; }
   };
   const cachedLb = readCache('/auth/leaderboard/?limit=50');
   const cachedFriendsRaw = readCache('/friends/list/');
