@@ -42,6 +42,81 @@ function formatSubDate(ts) {
   }
 }
 
+function DifficultyBar({ easy, medium, hard, total, isDark, surfLow, textPri, textSec }) {
+  const [hovered, setHovered] = useState(null); // 'easy' | 'medium' | 'hard' | null
+  const segments = [
+    { key: 'easy',   label: 'Easy',   val: easy,   color: isDark ? '#6BBF97' : '#2F855A' },
+    { key: 'medium', label: 'Medium', val: medium, color: isDark ? '#D4A85E' : '#A16207' },
+    { key: 'hard',   label: 'Hard',   val: hard,   color: isDark ? '#D97777' : '#B83232' },
+  ];
+
+  return (
+    <div className="space-y-3 pt-1">
+      {/* Single segmented bar with per-segment hover tooltip */}
+      <div className="relative pt-1">
+        <div
+          className="flex h-2.5 w-full rounded-full gap-1"
+          style={{ background: surfLow }}
+          onMouseLeave={() => setHovered(null)}
+        >
+          {total > 0 && segments.map((seg, idx) => {
+            if (seg.val <= 0) return null;
+            const widthPct = (seg.val / total) * 100;
+            const isActive = hovered === seg.key;
+            const isDimmed = hovered !== null && !isActive;
+            return (
+              <div
+                key={seg.key}
+                className="relative h-full first:rounded-l-full last:rounded-r-full transition-opacity duration-150 cursor-default"
+                style={{
+                  width: `${widthPct}%`,
+                  minWidth: '8px',
+                  background: seg.color,
+                  opacity: isDimmed ? 0.35 : 1,
+                }}
+                onMouseEnter={() => setHovered(seg.key)}
+              >
+                {isActive && (
+                  <div
+                    className={`pointer-events-none absolute -top-9 px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold whitespace-nowrap z-20 ${
+                      idx === 0 ? 'left-0' : idx === segments.length - 1 ? 'right-0' : 'left-1/2 -translate-x-1/2'
+                    }`}
+                    style={{
+                      background: isDark ? '#27272A' : '#09090B',
+                      color: '#F4F4F5',
+                      boxShadow: '0 8px 20px -6px rgba(0,0,0,0.45)',
+                    }}
+                  >
+                    <span style={{ color: seg.color }}>{seg.label}</span>
+                    <span className="ml-1.5">{seg.val}</span>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Clean legend: no %, generous spacing so labels & counts never merge */}
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs">
+        {segments.map((seg) => (
+          <div
+            key={seg.key}
+            className="inline-flex items-center gap-2 transition-opacity duration-150"
+            style={{ opacity: hovered !== null && hovered !== seg.key ? 0.45 : 1 }}
+            onMouseEnter={() => setHovered(seg.key)}
+            onMouseLeave={() => setHovered(null)}
+          >
+            <span className="w-2 h-2 rounded-full shrink-0" style={{ background: seg.color }} />
+            <span className="font-medium" style={{ color: textSec }}>{seg.label}</span>
+            <span className="font-mono font-semibold" style={{ color: textPri }}>{seg.val}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function PublicProfilePage({ theme, toggleTheme }) {
   const { username } = useParams();
   const navigate = useNavigate();
@@ -396,36 +471,16 @@ function PublicProfilePage({ theme, toggleTheme }) {
                             </div>
                           </div>
 
-                          {/* Difficulty Breakdown: 3 clear separate rows (impossible to misread) */}
-                          <div className="space-y-3 pt-1">
-                            {[
-                              { label: 'Easy',   val: easySolved, color: isDark ? '#6BBF97' : '#2F855A' },
-                              { label: 'Medium', val: medSolved,  color: isDark ? '#D4A85E' : '#A16207' },
-                              { label: 'Hard',   val: hardSolved, color: isDark ? '#D97777' : '#B83232' },
-                            ].map(({ label, val, color }) => {
-                              const pct = totalSolved > 0 ? Math.round((val / totalSolved) * 100) : 0;
-                              return (
-                                <div key={label} className="space-y-1">
-                                  <div className="flex items-center justify-between text-xs">
-                                    <span className="font-medium" style={{ color }}>{label}</span>
-                                    <span className="font-mono" style={{ color: textSec }}>
-                                      <strong style={{ color: textPri }}>{val}</strong> ({pct}%)
-                                    </span>
-                                  </div>
-                                  <div className="h-1.5 w-full rounded-full overflow-hidden" style={{ background: surfLow }}>
-                                    <div
-                                      className="h-full w-full rounded-full transition-transform duration-500 ease-out"
-                                      style={{
-                                        transform: `scaleX(${pct / 100})`,
-                                        transformOrigin: 'left center',
-                                        background: color,
-                                      }}
-                                    />
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
+                          <DifficultyBar
+                            easy={easySolved}
+                            medium={medSolved}
+                            hard={hardSolved}
+                            total={totalSolved}
+                            isDark={isDark}
+                            surfLow={surfLow}
+                            textPri={textPri}
+                            textSec={textSec}
+                          />
                         </section>
                       );
                     })}
