@@ -105,11 +105,24 @@ function AnalyticsPage({ theme, toggleTheme }) {
   };
   const initialDash = readCachedDash();
 
+  const readCachedRecent = () => {
+    try {
+      const cached = JSON.parse(localStorage.getItem(`algomind_analytics_recent_${userId}`) || 'null');
+      if (Array.isArray(cached) && cached.length > 0) return cached;
+    } catch {}
+    try {
+      const scope = user?.id ? String(user.id) : 'anon';
+      const raw = JSON.parse(localStorage.getItem(`algomind_api_cache_v1:${scope}:/analytics/recent-submissions/`) || 'null');
+      if (Array.isArray(raw?.data?.submissions)) return raw.data.submissions;
+    } catch {}
+    return [];
+  };
+
   const [solvedTab,       setSolvedTab]       = useState('total');
   const [platforms,       setPlatforms]       = useState(() => initialDash?.platforms ?? null);
   const [summary,         setSummary]         = useState(() => initialDash?.summary ?? null);
   const [rawTopics,       setRawTopics]       = useState(() => initialDash?.weakAreas ?? []);
-  const [recentSubs,      setRecentSubs]      = useState([]);
+  const [recentSubs,      setRecentSubs]      = useState(() => readCachedRecent());
   const [loadError,       setLoadError]       = useState('');
   const [refreshing,      setRefreshing]      = useState('');
   const [showSignIn,      setShowSignIn]      = useState(false);
@@ -147,12 +160,18 @@ function AnalyticsPage({ theme, toggleTheme }) {
       .then(d => {
         const list = Array.isArray(d?.weak_areas) ? d.weak_areas : [];
         setRawTopics(list);
+        try {
+          const prev = JSON.parse(localStorage.getItem(`algomind_dash_analytics_${userId}`) || '{}');
+          localStorage.setItem(`algomind_dash_analytics_${userId}`, JSON.stringify({ ...prev, weakAreas: list, ts: Date.now() }));
+        } catch {}
       })
       .catch(() => {});
 
     api.get('/analytics/recent-submissions/', opts)
       .then(d => {
-        setRecentSubs(Array.isArray(d?.submissions) ? d.submissions : []);
+        const subs = Array.isArray(d?.submissions) ? d.submissions : [];
+        setRecentSubs(subs);
+        try { localStorage.setItem(`algomind_analytics_recent_${userId}`, JSON.stringify(subs)); } catch {}
       })
       .catch(() => {});
   };
@@ -266,14 +285,31 @@ function AnalyticsPage({ theme, toggleTheme }) {
             </p>
           </div>
           {platforms !== null && availablePlatforms.length > 1 && (
-            <div className="flex items-center gap-1 p-1 rounded-lg self-start sm:self-auto" style={{ background: surfLow, border: `1px solid ${border}` }}>
+            <div
+              className="relative inline-grid p-1 rounded-lg self-start sm:self-auto"
+              style={{
+                gridTemplateColumns: `repeat(${availablePlatforms.length}, minmax(76px, 1fr))`,
+                background: surfLow,
+                border: `1px solid ${border}`,
+              }}
+            >
+              {/* Smooth 60fps GPU sliding active pill */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1 bottom-1 left-1 rounded-md transition-transform duration-200 ease-out will-change-transform"
+                style={{
+                  width: `calc((100% - 8px) / ${availablePlatforms.length})`,
+                  transform: `translate3d(${Math.max(0, availablePlatforms.findIndex(x => x.key === solvedTab)) * 100}%, 0, 0)`,
+                  background: btnBg,
+                }}
+              />
               {availablePlatforms.map(({ key, label }) => (
                 <button
                   key={key}
                   type="button"
                   onClick={() => setSolvedTab(key)}
-                  className="px-3 py-1 rounded-md text-xs font-medium transition-gpu cursor-pointer"
-                  style={solvedTab === key ? { background: btnBg, color: btnFg } : { color: textSec }}
+                  className="relative z-[1] px-3 py-1.5 rounded-md text-xs font-medium transition-colors duration-150 cursor-pointer"
+                  style={{ color: solvedTab === key ? btnFg : textSec }}
                 >
                   {label}
                 </button>
@@ -581,10 +617,8 @@ function AnalyticsPage({ theme, toggleTheme }) {
                           key={t.slug}
                           type="button"
                           onClick={() => setSelectedTopic(t)}
-                          className="w-full text-left px-5 py-3.5 flex items-center justify-between gap-3 transition-colors cursor-pointer"
+                          className="analytics-topic-row w-full text-left px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-black/[0.025] dark:hover:bg-white/[0.03] cursor-pointer"
                           style={{ borderColor: border }}
-                          onMouseEnter={e => { e.currentTarget.style.background = isDark ? 'rgba(255,255,255,0.03)' : 'rgba(9,9,11,0.025)'; }}
-                          onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
                         >
                           <div className="min-w-0">
                             <p className="text-sm font-medium truncate" style={{ color: textPri }}>{t.name}</p>
@@ -622,13 +656,18 @@ function AnalyticsPage({ theme, toggleTheme }) {
               </div>
             </div>
 
-            {/* Recent Accepted Submissions Matrix */}
-            <section className="rounded-2xl overflow-hidden" style={{ background: cardBg, border: `1px solid ${border}` }}>
-              <div className="flex items-center justify-between px-5 py-4" style={{ borderBottom: `1px solid ${border}` }}>
+            {/* Recent Accepted Submissions — Single-row separated list, 60fps slide-through */}
+            <section className="rounded-2xl p-5 sm:p-6 space-y-4" style={{ background: cardBg, border: `1px solid ${border}` }}>
+              <div className="flex items-baseline justify-between gap-2 pb-1">
                 <div>
                   <h2 className="font-semibold" style={{ color: textPri }}>Recent Accepted Submissions</h2>
                   <p className="text-xs mt-0.5" style={{ color: textSec }}>Latest verified solves from connected platforms</p>
                 </div>
+                {recentSubs.length > 0 && (
+                  <span className="text-xs font-mono" style={{ color: textSec }}>
+                    {Math.min(recentSubs.length, 10)} shown
+                  </span>
+                )}
               </div>
 
               {recentSubs.length === 0 ? (
@@ -636,35 +675,67 @@ function AnalyticsPage({ theme, toggleTheme }) {
                   No recent submissions found yet.
                 </p>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0" style={{ borderColor: border }}>
+                <div className="flex flex-col gap-2.5">
                   {recentSubs.slice(0, 10).map((sub, i) => {
-                    const platformLabel = sub.platform === 'leetcode' ? 'LC' : 'CF';
-                    const dateStr = sub.timestamp ? new Date(sub.timestamp * 1000).toLocaleDateString() : '—';
+                    const isLc = sub.platform === 'leetcode';
+                    const platformLabel = isLc ? 'LC' : 'CF';
+                    const dateStr = sub.timestamp
+                      ? new Date((sub.timestamp > 1e12 ? sub.timestamp : sub.timestamp * 1000)).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+                      : '—';
                     return (
                       <a
                         key={sub.slug ?? i}
                         href={sub.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center justify-between gap-3 px-5 py-3.5 transition-colors"
-                        style={{ borderBottom: i < Math.min(recentSubs.length, 10) - 2 ? `1px solid ${border}` : 'none' }}
-                        onMouseEnter={e => { e.currentTarget.style.background = isDark ? 'rgba(255,255,255,0.03)' : 'rgba(9,9,11,0.025)'; }}
-                        onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
+                        className="analytics-sub-row flex items-center justify-between gap-4 px-4 sm:px-5 py-3.5 rounded-xl hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
+                        style={{
+                          background: surfLow,
+                          border: `1px solid ${border}`,
+                          animationDelay: `${Math.min(i, 8) * 35}ms`,
+                        }}
                       >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <span className="w-7 h-7 rounded-md flex items-center justify-center text-[11px] font-mono font-semibold shrink-0"
-                            style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}>
+                        <div className="flex items-center gap-3.5 min-w-0">
+                          <span
+                            className="w-8 h-8 rounded-lg flex items-center justify-center text-[11px] font-mono font-semibold shrink-0"
+                            style={{
+                              background: isLc
+                                ? (isDark ? 'rgba(212,168,94,0.12)' : 'rgba(161,98,7,0.10)')
+                                : (isDark ? 'rgba(167,139,250,0.12)' : 'rgba(124,58,237,0.08)'),
+                              color: isLc
+                                ? (isDark ? '#D4A85E' : '#A16207')
+                                : accent,
+                            }}
+                          >
                             {platformLabel}
                           </span>
                           <div className="min-w-0">
-                            <p className="text-sm font-medium truncate" style={{ color: textPri }}>{sub.title}</p>
-                            <p className="text-xs font-mono" style={{ color: textSec }}>{sub.language} · {dateStr}</p>
+                            <p className="text-sm font-medium truncate" style={{ color: textPri }}>
+                              {sub.title}
+                            </p>
+                            <p className="text-xs font-mono mt-0.5 truncate" style={{ color: textSec }}>
+                              {sub.language || '—'} · {dateStr}
+                            </p>
                           </div>
                         </div>
-                        <span className="text-xs font-medium px-2 py-0.5 rounded-md shrink-0"
-                          style={{ background: isDark ? 'rgba(95,168,133,0.12)' : 'rgba(47,133,90,0.10)', color: isDark ? '#6BBF97' : '#2F855A' }}>
-                          Accepted
-                        </span>
+
+                        <div className="flex items-center gap-3 shrink-0">
+                          <span
+                            className="text-xs font-medium px-2.5 py-1 rounded-md"
+                            style={{
+                              background: isDark ? 'rgba(95,168,133,0.12)' : 'rgba(47,133,90,0.10)',
+                              color: isDark ? '#6BBF97' : '#2F855A',
+                            }}
+                          >
+                            Accepted
+                          </span>
+                          <span
+                            className="analytics-sub-arrow material-symbols-outlined !text-[16px] opacity-40"
+                            style={{ color: textSec }}
+                          >
+                            arrow_forward
+                          </span>
+                        </div>
                       </a>
                     );
                   })}
