@@ -451,6 +451,19 @@ class VerifySolvedView(APIView):
         except PlatformProfile.DoesNotExist:
             return Response({'verified': False, 'detail': f'{platform} not connected. Add your handle in Settings.'})
 
+        from .models import VerifiedProblem
+        from django.core.cache import cache
+
+        # Fast path: already verified in DB — skip hitting LeetCode/Codeforces again
+        if VerifiedProblem.objects.filter(user=request.user, platform=platform, slug=slug).exists():
+            return Response({
+                'verified': True,
+                'already_credited': True,
+                'points_awarded': 0,
+                'new_rating': request.user.rating,
+                'detail': 'Problem already solved. No points on resubmission.'
+            })
+
         if platform == 'leetcode':
             from challenges.views import _lc_accepted_slugs
             accepted = _lc_accepted_slugs(profile.handle, limit=100)
@@ -463,28 +476,20 @@ class VerifySolvedView(APIView):
             return Response({'verified': False, 'detail': 'Unsupported platform.'})
 
         if verified:
-            from .models import VerifiedProblem
-            already_done = VerifiedProblem.objects.filter(
-                user=request.user,
-                platform=platform,
-                slug=slug
-            ).exists()
-
-            if already_done:
-                return Response({
-                    'verified': True,
-                    'already_credited': True,
-                    'points_awarded': 0,
-                    'new_rating': request.user.rating,
-                    'detail': 'Problem already solved. No points on resubmission.'
-                })
-
             VerifiedProblem.objects.create(
                 user=request.user,
                 platform=platform,
                 slug=slug,
                 is_plan=is_plan
             )
+
+            # Immediately update Redis accepted-slugs cache so solved-slugs/ reflects this instantaneously
+            if platform == 'leetcode' and profile.handle:
+                cache_key = f'lc_accepted_slugs:{profile.handle.lower()}'
+                cached = cache.get(cache_key)
+                if isinstance(cached, list) and slug not in cached:
+                    cached.append(slug)
+                    cache.set(cache_key, cached, timeout=600)
 
             # Determine difficulty if not provided
             if not difficulty or difficulty not in ['easy', 'medium', 'hard']:

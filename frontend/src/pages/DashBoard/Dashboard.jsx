@@ -463,15 +463,23 @@ function Dashboard({ theme, toggleTheme }) {
     };
 
     syncCompletedState();
+    const requestPendingAccepted = () => {
+      try {
+        window.postMessage({ type: 'ALGOMIND_CONSUME_PENDING_ACCEPTED' }, '*');
+      } catch { }
+    };
+
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
         syncCompletedState();
+        requestPendingAccepted();
         replayPendingAnimations();
         checkSolvedOnReturn(true);
       }
     };
     const onFocus = () => {
       syncCompletedState();
+      requestPendingAccepted();
       replayPendingAnimations();
       checkSolvedOnReturn(true);
     };
@@ -506,7 +514,8 @@ function Dashboard({ theme, toggleTheme }) {
     window.addEventListener('algomind:plan-updated', onPlanUpdated);
     window.addEventListener('storage', onStorage);
     window.addEventListener('message', onExtensionMessage);
-    // Replay any queued animation when Dashboard mounts visibly
+    // Pull queued extension events ONLY AFTER listener is attached, then replay pending animations
+    requestPendingAccepted();
     replayPendingAnimations();
     return () => {
       window.removeEventListener('focus', onFocus);
@@ -857,13 +866,70 @@ function Dashboard({ theme, toggleTheme }) {
     return updatedRows;
   };
 
+  /* Live ref-backed check (never reads stale React closure inside window message listeners) */
+  const isRowDoneLive = (itemOrTitle) => {
+    const liveDone = completedKeysRef.current || new Set();
+    if (typeof itemOrTitle === 'object' && itemOrTitle !== null) {
+      const k = normalizeKey(itemOrTitle.title);
+      const slugK = normalizeKey(itemOrTitle.slug);
+      const match = findArenaMatch(itemOrTitle.title);
+      return (
+        Boolean(itemOrTitle.isDone) ||
+        Boolean(itemOrTitle.isVerified) ||
+        liveDone.has(k) ||
+        (slugK && liveDone.has(slugK)) ||
+        (match ? liveDone.has(normalizeKey(match.slug)) : false)
+      );
+    }
+    const k = normalizeKey(itemOrTitle);
+    const match = findArenaMatch(itemOrTitle);
+    return liveDone.has(k) || (match ? liveDone.has(normalizeKey(match.slug)) : false);
+  };
+
+  /* Revert a local optimistic solve ONLY if server explicitly confirms it was NOT found after retry */
+  const revertUnverifiedSolve = (planIds, keysToRevert) => {
+    const revertSet = new Set(keysToRevert.filter(Boolean));
+    if (planIds.length > 0) {
+      try {
+        const pKey = `algomind_plan_v2_${userId}`;
+        const saved = JSON.parse(localStorage.getItem(pKey) || 'null');
+        if (saved) {
+          const idSet = new Set(planIds);
+          localStorage.setItem(pKey, JSON.stringify({
+            ...saved,
+            done: (saved.done ?? []).filter((id) => !idSet.has(id)),
+            verified: (saved.verified ?? []).filter((id) => !idSet.has(id)),
+          }));
+        }
+      } catch { }
+      setPlanQuestions((prev) => {
+        const idSet = new Set(planIds);
+        const reverted = prev.map((r) => (idSet.has(r.id) ? { ...r, isDone: false, isVerified: false } : r));
+        try {
+          localStorage.setItem(`algomind_dashboard_plan_cache_${userId}`, JSON.stringify(reverted));
+        } catch { }
+        return reverted;
+      });
+    }
+    if (revertSet.size > 0) {
+      setCompletedKeys((prev) => {
+        const next = new Set([...prev].filter((k) => !revertSet.has(k)));
+        completedKeysRef.current = next;
+        try {
+          localStorage.setItem('algomind_completed_questions', JSON.stringify([...next]));
+        } catch { }
+        return next;
+      });
+    }
+  };
+
   /* Handle instant Accepted notification pushed from AlgoMind-Extension */
   const applyAcceptedSolveFromExtension = ({ slug, title, platform }) => {
     const currentRows = planQuestionsRef.current || [];
     const matchedPlanRows = currentRows.filter((r) => {
       const rs = normalizeKey(r.slug || urlToSlug(r.href));
       const rt = normalizeKey(r.title);
-      return ((slug && rs === slug) || (title && rt === title)) && !isQuestionDone(r);
+      return ((slug && rs === slug) || (title && rt === title)) && !isRowDoneLive(r);
     });
 
     const newlyDonePlanIds = matchedPlanRows.map((r) => r.id);
@@ -878,7 +944,7 @@ function Dashboard({ theme, toggleTheme }) {
     if (daily) {
       const ds = normalizeKey(urlToSlug(daily.url));
       const dt = normalizeKey(daily.title);
-      if (((slug && ds === slug) || (title && dt === title)) && !isQuestionDone(daily.title)) {
+      if (((slug && ds === slug) || (title && dt === title)) && !isRowDoneLive(daily.title)) {
         newlyDoneKeys.push(dt);
         if (ds) newlyDoneKeys.push(ds);
       }
@@ -889,6 +955,7 @@ function Dashboard({ theme, toggleTheme }) {
       if (slug) {
         setCompletedKeys((prev) => {
           const next = new Set([...prev, slug]);
+          completedKeysRef.current = next;
           try { localStorage.setItem('algomind_completed_questions', JSON.stringify([...next])); } catch { }
           return next;
         });
@@ -902,20 +969,33 @@ function Dashboard({ theme, toggleTheme }) {
 
     triggerVerifiedSequence(newlyDonePlanIds, dedupKeys, currentRows, { updatedRows });
 
-    // Fire ONE single-slug backend verify call to persist DB + rating (no burst)
+    // Confirm once with the backend after a short settle delay so LeetCode GraphQL has indexed it.
+    // Reverts ONLY if the server explicitly confirms "Submission not found" on a retry (never on network error / not connected).
     if (user?.id && slug) {
-      api.post('/analytics/verify-solved/', {
-        platform: platform || 'leetcode',
-        slug,
-        difficulty: matchedPlanRows[0]?.difficulty || 'medium',
-        is_plan: matchedPlanRows.length > 0,
-      }).then((res) => {
-        if (res?.new_rating && updateUser) updateUser({ rating: res.new_rating });
-      }).catch(() => { });
+      const verifyOnce = (attempt) => {
+        api.post('/analytics/verify-solved/', {
+          platform: platform || 'leetcode',
+          slug,
+          difficulty: matchedPlanRows[0]?.difficulty || 'medium',
+          is_plan: matchedPlanRows.length > 0,
+        }).then((res) => {
+          if (res?.verified) {
+            if (res?.new_rating && updateUser) updateUser({ rating: res.new_rating });
+            return;
+          }
+          const notFound = String(res?.detail || '').toLowerCase().includes('not found');
+          if (notFound && attempt === 0) {
+            scheduleAnimTimeout(() => verifyOnce(1), 5000);
+          } else if (notFound && attempt >= 1) {
+            revertUnverifiedSolve(newlyDonePlanIds, dedupKeys);
+          }
+        }).catch(() => { });
+      };
+      scheduleAnimTimeout(() => verifyOnce(0), 2500);
     }
   };
 
-  /* Auto-check backend ONCE on return from solving (no manual ticking allowed on Dashboard) */
+  /* Auto-check backend ONCE on return from solving (fallback when extension is not installed) */
   const checkSolvedOnReturn = async (forceRefresh = false) => {
     if (!user?.id) return;
     let pending = null;
@@ -923,7 +1003,7 @@ function Dashboard({ theme, toggleTheme }) {
     if (!pending) return;
 
     const nowMs = Date.now();
-    if (nowMs - lastAutoCheckRef.current < 30_000) return;
+    if (nowMs - lastAutoCheckRef.current < 12_000) return;
     lastAutoCheckRef.current = nowMs;
 
     setVerifyingCheck(true);
@@ -940,7 +1020,7 @@ function Dashboard({ theme, toggleTheme }) {
 
       for (const row of currentRows) {
         const s = normalizeKey(row.slug || urlToSlug(row.href));
-        if (s && remoteSlugs.has(s) && !isQuestionDone(row)) {
+        if (s && remoteSlugs.has(s) && !isRowDoneLive(row)) {
           newlyDonePlanIds.push(row.id);
           newlyDoneKeys.push(normalizeKey(row.title), s);
         }
@@ -949,7 +1029,7 @@ function Dashboard({ theme, toggleTheme }) {
       const daily = dailyQuestionRef.current;
       if (daily) {
         const ds = normalizeKey(urlToSlug(daily.url));
-        if (ds && remoteSlugs.has(ds) && !isQuestionDone(daily.title)) {
+        if (ds && remoteSlugs.has(ds) && !isRowDoneLive(daily.title)) {
           newlyDoneKeys.push(normalizeKey(daily.title), ds);
         }
       }

@@ -1656,7 +1656,14 @@ function PlanViewPage({ theme, toggleTheme }) {
   }, [allCompDone, topicId, completedSet, topicQueue, currentIdx]);
 
   /* ── Auto-verify when AlgoMind extension detects an Accepted submission ── */
+  const extVerifySentRef = useRef(new Set());
   useEffect(() => {
+    const requestPending = () => {
+      try {
+        window.postMessage({ type: 'ALGOMIND_CONSUME_PENDING_ACCEPTED' }, '*');
+      } catch {}
+    };
+
     const onMessage = (event) => {
       if (event.source !== window) return;
       const data = event.data;
@@ -1677,22 +1684,33 @@ function PlanViewPage({ theme, toggleTheme }) {
           setVerified((prev) => new Set([...prev, match.id]));
           setDone((prev) => new Set([...prev, match.id]));
           setToast({ msg: `${match.title} accepted — synced automatically!`, ok: true });
-          if (isAuthenticated && !verified.has(match.id)) {
-            api.post('/analytics/verify-solved/', {
-              platform: data.platform || 'leetcode',
-              slug: acceptedSlug,
-              difficulty: (match.difficulty || 'medium').toLowerCase(),
-              is_plan: true,
-            }).then((res) => {
-              if (res?.new_rating && updateUser) updateUser({ rating: res.new_rating });
-            }).catch(() => {});
+          if (isAuthenticated && !verified.has(match.id) && !extVerifySentRef.current.has(acceptedSlug)) {
+            extVerifySentRef.current.add(acceptedSlug);
+            setTimeout(() => {
+              api.post('/analytics/verify-solved/', {
+                platform: data.platform || 'leetcode',
+                slug: acceptedSlug,
+                difficulty: (match.difficulty || 'medium').toLowerCase(),
+                is_plan: true,
+              }).then((res) => {
+                if (res?.new_rating && updateUser) updateUser({ rating: res.new_rating });
+              }).catch(() => {});
+            }, 2500);
           }
           break;
         }
       }
     };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') requestPending();
+    };
     window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
+    document.addEventListener('visibilitychange', onVisibility);
+    requestPending();
+    return () => {
+      window.removeEventListener('message', onMessage);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, [topic, topicQueue, isAuthenticated, verified, updateUser]);
 
   const askAI = useCallback((problem) => {

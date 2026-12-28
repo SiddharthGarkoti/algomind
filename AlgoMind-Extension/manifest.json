@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AlgoMind Fair Play",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Enforces fair play during AlgoMind challenges and detects Accepted LeetCode submissions to sync Plan and Dashboard progress.",
   "permissions": [
     "tabs",
@@ -15,6 +15,7 @@
     "*://leetcode.com/*",
     "*://codeforces.com/*",
     "*://localhost/*",
+    "*://127.0.0.1/*",
     "*://*.onrender.com/*"
   ],
   "background": {
@@ -25,6 +26,7 @@
     {
       "matches": [
         "*://localhost/*",
+        "*://127.0.0.1/*",
         "*://*.onrender.com/*"
       ],
       "js": ["content/algomind.js"],

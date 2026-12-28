@@ -59,14 +59,24 @@ function hideWarningOverlay() {
 // ─── Notify Background of Violation ────────────────────────────────────────────
 function reportViolation(reason) {
   log('Reporting violation to BG:', reason);
-  chrome.runtime.sendMessage({ type: 'ALGOMIND_PLATFORM_VIOLATION', reason });
+  if (!chrome.runtime?.id) return;
+  try {
+    chrome.runtime.sendMessage({ type: 'ALGOMIND_PLATFORM_VIOLATION', reason }, () => {
+      if (chrome.runtime.lastError) log('Violation send fail:', chrome.runtime.lastError.message);
+    });
+  } catch { }
 }
 
 // ─── LeetCode Submission Watcher (DOM-only, zero extra API calls) ─────────────
 const SUBMIT_ARM_WINDOW_MS = 45_000;
 const ACCEPTED_DEDUPE_MS = 15_000;
+const MUTATION_THROTTLE_MS = 250;
 let submitArmedUntil = 0;
 let submitArmedSlug = '';
+let preSubmitPath = '';
+let preSubmitResultEl = null;
+let sawPendingState = false;
+let lastMutationCheckAt = 0;
 let lastReportedSlug = '';
 let lastReportedAt = 0;
 let lcSlugTracked = false;
@@ -79,10 +89,17 @@ function getLeetCodeSlug() {
 }
 
 function getLeetCodeTitle(slug) {
-  const titleEl = document.querySelector('[data-cy="question-title"], a[href^="/problems/"]');
+  const titleEl =
+    document.querySelector(`[data-cy="question-title"]`) ||
+    document.querySelector(`a[href="/problems/${slug}/"]`) ||
+    document.querySelector(`a[href^="/problems/${slug}/description"]`);
   const raw = titleEl?.textContent?.trim() || '';
   if (raw) {
     return raw.replace(/^\d+\.\s*/, '').trim();
+  }
+  const docTitle = (document.title || '').replace(/\s*-\s*LeetCode\s*$/i, '').trim();
+  if (docTitle && !/^leetcode$/i.test(docTitle)) {
+    return docTitle.replace(/^\d+\.\s*/, '').trim();
   }
   return slug
     .split('-')
@@ -106,27 +123,47 @@ function showSyncBanner(text) {
   } catch { }
 }
 
-function hasAcceptedVerdict() {
+function findSubmissionResultEl() {
   const exactEl = document.querySelector('[data-e2e-locator="submission-result"]');
-  if (exactEl) {
-    const txt = (exactEl.textContent || '').trim();
-    return /^accepted$/i.test(txt);
-  }
+  if (exactEl) return exactEl;
   const fallbackEls = document.querySelectorAll('span[class*="green"], div[class*="green"]');
   for (const el of fallbackEls) {
     const txt = (el.textContent || '').trim();
     if (/^accepted$/i.test(txt) && el.closest('[class*="submission"], main, [role="tabpanel"]')) {
-      return true;
+      return el;
     }
   }
-  return false;
+  return null;
+}
+
+function hasFreshAcceptedVerdict() {
+  const resultEl = findSubmissionResultEl();
+  const path = window.location.pathname;
+
+  if (!resultEl) {
+    // Result disappeared or judging started — clear gate so next Accepted counts as fresh
+    sawPendingState = true;
+    return false;
+  }
+
+  const txt = (resultEl.textContent || '').trim();
+  if (!/^accepted$/i.test(txt)) {
+    // Saw "Judging", "Wrong Answer", etc. — next "Accepted" is guaranteed fresh
+    sawPendingState = true;
+    return false;
+  }
+
+  // Prevent false positive from an OLD already-Accepted panel still open when Submit was clicked
+  const isNewSubmissionRoute = /\/submissions\/\d+/i.test(path) && path !== preSubmitPath;
+  const isNewDomNode = resultEl !== preSubmitResultEl;
+  return isNewSubmissionRoute || isNewDomNode || sawPendingState;
 }
 
 function checkLeetCodeAccepted() {
   const slug = getLeetCodeSlug();
   if (!slug) return;
   if (Date.now() > submitArmedUntil || submitArmedSlug !== slug) return;
-  if (!hasAcceptedVerdict()) return;
+  if (!hasFreshAcceptedVerdict()) return;
 
   const now = Date.now();
   if (lastReportedSlug === slug && now - lastReportedAt < ACCEPTED_DEDUPE_MS) return;
@@ -135,6 +172,7 @@ function checkLeetCodeAccepted() {
   submitArmedUntil = 0;
 
   if (acceptedPollTimer) { clearInterval(acceptedPollTimer); acceptedPollTimer = null; }
+  if (!chrome.runtime?.id) return;
 
   const title = getLeetCodeTitle(slug);
   try {
@@ -157,6 +195,9 @@ function armSubmissionWatch(slug) {
   if (!slug) return;
   submitArmedSlug = slug;
   submitArmedUntil = Date.now() + SUBMIT_ARM_WINDOW_MS;
+  preSubmitPath = window.location.pathname;
+  preSubmitResultEl = findSubmissionResultEl();
+  sawPendingState = !preSubmitResultEl;
   if (acceptedPollTimer) clearInterval(acceptedPollTimer);
   // Lightweight short poll ONLY for 45s after clicking Submit (zero network calls)
   acceptedPollTimer = setInterval(() => {
@@ -166,7 +207,7 @@ function armSubmissionWatch(slug) {
       return;
     }
     checkLeetCodeAccepted();
-  }, 900);
+  }, 750);
 }
 
 function refreshTrackFlagForSlug() {
@@ -175,6 +216,7 @@ function refreshTrackFlagForSlug() {
   if (!slug || slug === lastCheckedTrackSlug) return;
   lastCheckedTrackSlug = slug;
   submitArmedUntil = 0;
+  if (!chrome.runtime?.id) return;
   try {
     chrome.runtime.sendMessage({ type: 'ALGOMIND_SHOULD_TRACK_SLUG', slug }, (res) => {
       if (chrome.runtime.lastError) return;
@@ -234,7 +276,11 @@ const observer = new MutationObserver(() => {
     runCheck();
   }
   if (submitArmedUntil > Date.now()) {
-    checkLeetCodeAccepted();
+    const now = Date.now();
+    if (now - lastMutationCheckAt >= MUTATION_THROTTLE_MS) {
+      lastMutationCheckAt = now;
+      checkLeetCodeAccepted();
+    }
   }
 });
 

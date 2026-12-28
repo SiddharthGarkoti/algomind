@@ -54,6 +54,8 @@ let state = {
 // Practice solve tracking (persists independently of Fair Play challenge state)
 let trackedSolves = {};     // { [slug]: { slug, title, url, platform, source, ts } }
 let pendingAccepted = [];   // [{ slug, title, url, platform, source, ts }]
+let recentAccepted = {};    // { [slug]: ts } — survives pendingAccepted flush for 60s
+const RECENT_ACCEPTED_DEDUPE_MS = 60_000;
 
 function pruneTrackedSolves() {
   const now = Date.now();
@@ -61,6 +63,12 @@ function pruneTrackedSolves() {
   for (const [slug, entry] of Object.entries(trackedSolves)) {
     if (!entry || now - (entry.ts || 0) > TRACK_TTL_MS) {
       delete trackedSolves[slug];
+      changed = true;
+    }
+  }
+  for (const [slug, ts] of Object.entries(recentAccepted)) {
+    if (!ts || now - ts > RECENT_ACCEPTED_DEDUPE_MS) {
+      delete recentAccepted[slug];
       changed = true;
     }
   }
@@ -72,17 +80,25 @@ async function saveTrackingState() {
   await chrome.storage.local.set({
     algomind_tracked_solves: trackedSolves,
     algomind_pending_accepted: pendingAccepted.slice(-MAX_PENDING_ACCEPTED),
+    algomind_recent_accepted: recentAccepted,
   });
 }
 
 async function loadTrackingState() {
-  const data = await chrome.storage.local.get(['algomind_tracked_solves', 'algomind_pending_accepted']);
+  const data = await chrome.storage.local.get([
+    'algomind_tracked_solves',
+    'algomind_pending_accepted',
+    'algomind_recent_accepted',
+  ]);
   trackedSolves = (data.algomind_tracked_solves && typeof data.algomind_tracked_solves === 'object')
     ? data.algomind_tracked_solves
     : {};
   pendingAccepted = Array.isArray(data.algomind_pending_accepted)
     ? data.algomind_pending_accepted
     : [];
+  recentAccepted = (data.algomind_recent_accepted && typeof data.algomind_recent_accepted === 'object')
+    ? data.algomind_recent_accepted
+    : {};
   if (pruneTrackedSolves()) await saveTrackingState();
 }
 
@@ -104,11 +120,11 @@ async function recordAcceptedSubmission(entry) {
   const tracked = trackedSolves[slug];
   const now = Date.now();
 
-  // Deduplicate rapid repeats for the same slug (within 60s)
-  const duplicate = pendingAccepted.some(
-    (p) => p.slug === slug && now - (p.ts || 0) < 60_000
-  );
-  if (duplicate) return { recorded: false, duplicate: true };
+  // Deduplicate even AFTER pendingAccepted was already consumed by a tab
+  const lastAt = recentAccepted[slug] || 0;
+  if (now - lastAt < RECENT_ACCEPTED_DEDUPE_MS) {
+    return { recorded: false, duplicate: true };
+  }
 
   const event = {
     type: 'ALGOMIND_SUBMISSION_ACCEPTED',
@@ -120,6 +136,7 @@ async function recordAcceptedSubmission(entry) {
     ts: now,
   };
 
+  recentAccepted[slug] = now;
   pendingAccepted.push(event);
   if (pendingAccepted.length > MAX_PENDING_ACCEPTED) {
     pendingAccepted = pendingAccepted.slice(-MAX_PENDING_ACCEPTED);
@@ -246,7 +263,13 @@ async function recordViolation(reason) {
   await saveState();
 
   // Notify React app so it can call /party/<code>/strike/ and refresh UI
-  notifyAlgomindTab({ type: 'ALGOMIND_VIOLATION', strikes: state.strikes, reason });
+  notifyAlgomindTab({ type: 'ALGOMIND_VIOLATION', strikes: state.strikes, maxStrikes: state.maxStrikes, reason });
+  // Also show strike banner on open challenge platform tabs
+  for (const tabId of state.challengeTabIds) {
+    chrome.tabs.sendMessage(tabId, { type: 'ALGOMIND_VIOLATION', strikes: state.strikes, maxStrikes: state.maxStrikes, reason }, () => {
+      if (chrome.runtime.lastError) log('Challenge tab msg fail:', chrome.runtime.lastError.message);
+    });
+  }
 
   // Auto-forfeit when max reached
   if (state.strikes >= state.maxStrikes) {
@@ -305,8 +328,8 @@ function isRestrictedUrl(url) {
 
 function isAlgomindUrl(url) {
   if (!url) return false;
-  // localhost dev or deployed Render URL
-  return url.includes('localhost') || url.includes('algomind') || url.includes('onrender.com');
+  // localhost/127.0.0.1 dev or deployed Render/algomind URL
+  return url.includes('localhost') || url.includes('127.0.0.1') || url.includes('algomind') || url.includes('onrender.com');
 }
 
 // ─── Continuous Violation Checking ─────────────────────────────────────────────
@@ -498,6 +521,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
     case 'ALGOMIND_PULSE_ACK':
       sendResponse({ alive: state.active });
+      break;
+
+    case 'ALGOMIND_PLATFORM_VIOLATION':
+      recordViolation(msg.reason || 'Visited restricted page');
+      sendResponse({ status: 'ok' });
       break;
 
     case 'ALGOMIND_TRACK_SOLVE': {

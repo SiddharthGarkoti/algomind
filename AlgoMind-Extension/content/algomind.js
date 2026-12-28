@@ -13,7 +13,7 @@ const log = (...args) => DEBUG && console.log('[AlgoMind CS]', ...args);
 const sentinel = document.createElement('div');
 sentinel.id = '__algomind_extension_installed__';
 sentinel.style.display = 'none';
-sentinel.setAttribute('data-version', '1.1.0');
+sentinel.setAttribute('data-version', '1.1.1');
 document.documentElement.appendChild(sentinel);
 log('Sentinel injected for React detection.');
 
@@ -99,11 +99,8 @@ function flushPendingAccepted() {
   } catch { }
 }
 
-// Pull any queued accepted submissions right away and whenever user returns to this tab
-flushPendingAccepted();
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') flushPendingAccepted();
-});
+// React explicitly sends ALGOMIND_CONSUME_PENDING_ACCEPTED after mounting its listener
+// so queued events are never popped and dropped before React is ready.
 
 // ─── 3. Forward Background → React App Messages ────────────────────────────────
 chrome.runtime.onMessage.addListener((msg) => {
