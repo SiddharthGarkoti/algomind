@@ -91,52 +91,6 @@ body {
   color: #d4d4d8;
 }
 
-.sync-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 11px;
-  border-radius: 10px;
-  background: #151519;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.sync-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.sync-title { font-size: 12px; font-weight: 600; color: #f4f4f5; }
-.sync-sub { font-size: 10.5px; color: #8b8b95; }
-
-.switch {
-  position: relative;
-  display: inline-block;
-  width: 34px;
-  height: 18px;
-  flex-shrink: 0;
-}
-.switch input { opacity: 0; width: 0; height: 0; }
-.slider {
-  position: absolute;
-  inset: 0;
-  cursor: pointer;
-  background: #27272a;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 9999px;
-  transition: background-color 180ms ease;
-}
-.slider::before {
-  content: '';
-  position: absolute;
-  width: 12px;
-  height: 12px;
-  left: 2px;
-  top: 2px;
-  border-radius: 9999px;
-  background: #a1a1aa;
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease;
-}
-.switch input:checked + .slider { background: #f4f4f5; border-color: #f4f4f5; }
-.switch input:checked + .slider::before { background: #09090b; transform: translateX(16px); }
-
 /* Strike Bar */
 .strike-block {
   display: flex;
