@@ -13,7 +13,7 @@ const log = (...args) => DEBUG && console.log('[AlgoMind CS]', ...args);
 const sentinel = document.createElement('div');
 sentinel.id = '__algomind_extension_installed__';
 sentinel.style.display = 'none';
-sentinel.setAttribute('data-version', '1.0.0');
+sentinel.setAttribute('data-version', '1.1.0');
 document.documentElement.appendChild(sentinel);
 log('Sentinel injected for React detection.');
 
@@ -64,9 +64,45 @@ window.addEventListener('message', (event) => {
       window.postMessage({ type: 'ALGOMIND_PONG', installed: true }, '*');
       break;
 
+    case 'ALGOMIND_TRACK_SOLVE':
+      safeSendToBackground(
+        {
+          type: 'ALGOMIND_TRACK_SOLVE',
+          slug: event.data.slug,
+          title: event.data.title,
+          url: event.data.url,
+          platform: event.data.platform || 'leetcode',
+          source: event.data.source || 'dashboard',
+        },
+        'track-solve'
+      );
+      break;
+
+    case 'ALGOMIND_CONSUME_PENDING_ACCEPTED':
+      flushPendingAccepted();
+      break;
+
     default:
       break;
   }
+});
+
+function flushPendingAccepted() {
+  try {
+    chrome.runtime.sendMessage({ type: 'ALGOMIND_CONSUME_PENDING_ACCEPTED' }, (response) => {
+      if (chrome.runtime.lastError) return;
+      const items = response?.items || [];
+      for (const item of items) {
+        window.postMessage(item, '*');
+      }
+    });
+  } catch { }
+}
+
+// Pull any queued accepted submissions right away and whenever user returns to this tab
+flushPendingAccepted();
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') flushPendingAccepted();
 });
 
 // ─── 3. Forward Background → React App Messages ────────────────────────────────

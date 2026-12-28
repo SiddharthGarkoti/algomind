@@ -62,6 +62,150 @@ function reportViolation(reason) {
   chrome.runtime.sendMessage({ type: 'ALGOMIND_PLATFORM_VIOLATION', reason });
 }
 
+// ─── LeetCode Submission Watcher (DOM-only, zero extra API calls) ─────────────
+const SUBMIT_ARM_WINDOW_MS = 45_000;
+const ACCEPTED_DEDUPE_MS = 15_000;
+let submitArmedUntil = 0;
+let submitArmedSlug = '';
+let lastReportedSlug = '';
+let lastReportedAt = 0;
+let lcSlugTracked = false;
+let lastCheckedTrackSlug = '';
+let acceptedPollTimer = null;
+
+function getLeetCodeSlug() {
+  const m = window.location.pathname.match(/^\/problems\/([^/?#]+)/i);
+  return m ? m[1].toLowerCase() : '';
+}
+
+function getLeetCodeTitle(slug) {
+  const titleEl = document.querySelector('[data-cy="question-title"], a[href^="/problems/"]');
+  const raw = titleEl?.textContent?.trim() || '';
+  if (raw) {
+    return raw.replace(/^\d+\.\s*/, '').trim();
+  }
+  return slug
+    .split('-')
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
+}
+
+function showSyncBanner(text) {
+  try {
+    const existing = document.getElementById('algomind-sync-banner');
+    if (existing) existing.remove();
+    const banner = document.createElement('div');
+    banner.id = 'algomind-sync-banner';
+    banner.style.cssText =
+      'position:fixed;top:16px;right:16px;z-index:2147483647;padding:10px 14px;border-radius:10px;' +
+      'background:#121215;color:#F4F4F5;border:1px solid rgba(107,191,151,0.45);' +
+      'font:600 12px/1.3 system-ui,-apple-system,sans-serif;box-shadow:0 12px 30px -12px rgba(0,0,0,0.65);';
+    banner.textContent = text;
+    document.body.appendChild(banner);
+    setTimeout(() => banner.remove(), 3500);
+  } catch { }
+}
+
+function hasAcceptedVerdict() {
+  const exactEl = document.querySelector('[data-e2e-locator="submission-result"]');
+  if (exactEl) {
+    const txt = (exactEl.textContent || '').trim();
+    return /^accepted$/i.test(txt);
+  }
+  const fallbackEls = document.querySelectorAll('span[class*="green"], div[class*="green"]');
+  for (const el of fallbackEls) {
+    const txt = (el.textContent || '').trim();
+    if (/^accepted$/i.test(txt) && el.closest('[class*="submission"], main, [role="tabpanel"]')) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function checkLeetCodeAccepted() {
+  const slug = getLeetCodeSlug();
+  if (!slug) return;
+  if (Date.now() > submitArmedUntil || submitArmedSlug !== slug) return;
+  if (!hasAcceptedVerdict()) return;
+
+  const now = Date.now();
+  if (lastReportedSlug === slug && now - lastReportedAt < ACCEPTED_DEDUPE_MS) return;
+  lastReportedSlug = slug;
+  lastReportedAt = now;
+  submitArmedUntil = 0;
+
+  if (acceptedPollTimer) { clearInterval(acceptedPollTimer); acceptedPollTimer = null; }
+
+  const title = getLeetCodeTitle(slug);
+  try {
+    chrome.runtime.sendMessage({
+      type: 'ALGOMIND_SUBMISSION_ACCEPTED',
+      platform: 'leetcode',
+      slug,
+      title,
+      url: `https://leetcode.com/problems/${slug}/`,
+    }, (res) => {
+      if (chrome.runtime.lastError) return;
+      if (res?.recorded) {
+        showSyncBanner(`AlgoMind: ${title} accepted — syncing progress`);
+      }
+    });
+  } catch { }
+}
+
+function armSubmissionWatch(slug) {
+  if (!slug) return;
+  submitArmedSlug = slug;
+  submitArmedUntil = Date.now() + SUBMIT_ARM_WINDOW_MS;
+  if (acceptedPollTimer) clearInterval(acceptedPollTimer);
+  // Lightweight short poll ONLY for 45s after clicking Submit (zero network calls)
+  acceptedPollTimer = setInterval(() => {
+    if (Date.now() > submitArmedUntil) {
+      clearInterval(acceptedPollTimer);
+      acceptedPollTimer = null;
+      return;
+    }
+    checkLeetCodeAccepted();
+  }, 900);
+}
+
+function refreshTrackFlagForSlug() {
+  if (currentPlatform() !== 'leetcode.com') return;
+  const slug = getLeetCodeSlug();
+  if (!slug || slug === lastCheckedTrackSlug) return;
+  lastCheckedTrackSlug = slug;
+  submitArmedUntil = 0;
+  try {
+    chrome.runtime.sendMessage({ type: 'ALGOMIND_SHOULD_TRACK_SLUG', slug }, (res) => {
+      if (chrome.runtime.lastError) return;
+      lcSlugTracked = Boolean(res?.tracked || res?.challengeActive);
+      log('Track check for', slug, '=>', res);
+    });
+  } catch { }
+}
+
+// Arm ONLY when user actually submits (prevents false positives on previously solved problems)
+document.addEventListener('click', (e) => {
+  if (currentPlatform() !== 'leetcode.com') return;
+  const slug = getLeetCodeSlug();
+  if (!slug) return;
+  const btn = e.target?.closest?.('button, [role="button"]');
+  if (!btn) return;
+  const locator = btn.getAttribute('data-e2e-locator') || '';
+  const text = (btn.textContent || '').trim();
+  if (locator === 'console-submit-button' || /^submit$/i.test(text)) {
+    armSubmissionWatch(slug);
+  }
+}, true);
+
+document.addEventListener('keydown', (e) => {
+  if (currentPlatform() !== 'leetcode.com') return;
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    const slug = getLeetCodeSlug();
+    if (slug) armSubmissionWatch(slug);
+  }
+}, true);
+
 // ─── Main Check Logic ───────────────────────────────────────────────────────────
 function runCheck() {
   const platform = currentPlatform();
@@ -74,18 +218,23 @@ function runCheck() {
   } else {
     hideWarningOverlay();
   }
+
+  refreshTrackFlagForSlug();
 }
 
 // ─── URL Change Observer (SPA-safe) ────────────────────────────────────────────
 let lastUrl = window.location.href;
 
-// Monitor DOM mutations for SPA navigation changes
+// Monitor DOM mutations for SPA navigation changes and armed Accepted result
 const observer = new MutationObserver(() => {
   const current = window.location.href;
   if (current !== lastUrl) {
     lastUrl = current;
     log('URL changed to:', current);
     runCheck();
+  }
+  if (submitArmedUntil > Date.now()) {
+    checkLeetCodeAccepted();
   }
 });
 

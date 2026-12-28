@@ -35,6 +35,9 @@ const RESTRICTED_PATHS = {
 };
 
 // ─── State ─────────────────────────────────────────────────────────────────────
+const TRACK_TTL_MS = 2 * 60 * 60 * 1000;   // 2 hours max per redirected solve
+const MAX_PENDING_ACCEPTED = 20;
+
 let state = {
   active: false,
   partyCode: null,
@@ -47,6 +50,87 @@ let state = {
   pendingTabIds: new Set(),  // tabs in grace period
   lastViolationAt: 0,          // timestamp of last recorded violation (for debounce)
 };
+
+// Practice solve tracking (persists independently of Fair Play challenge state)
+let trackedSolves = {};     // { [slug]: { slug, title, url, platform, source, ts } }
+let pendingAccepted = [];   // [{ slug, title, url, platform, source, ts }]
+
+function pruneTrackedSolves() {
+  const now = Date.now();
+  let changed = false;
+  for (const [slug, entry] of Object.entries(trackedSolves)) {
+    if (!entry || now - (entry.ts || 0) > TRACK_TTL_MS) {
+      delete trackedSolves[slug];
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+async function saveTrackingState() {
+  pruneTrackedSolves();
+  await chrome.storage.local.set({
+    algomind_tracked_solves: trackedSolves,
+    algomind_pending_accepted: pendingAccepted.slice(-MAX_PENDING_ACCEPTED),
+  });
+}
+
+async function loadTrackingState() {
+  const data = await chrome.storage.local.get(['algomind_tracked_solves', 'algomind_pending_accepted']);
+  trackedSolves = (data.algomind_tracked_solves && typeof data.algomind_tracked_solves === 'object')
+    ? data.algomind_tracked_solves
+    : {};
+  pendingAccepted = Array.isArray(data.algomind_pending_accepted)
+    ? data.algomind_pending_accepted
+    : [];
+  if (pruneTrackedSolves()) await saveTrackingState();
+}
+
+async function broadcastToAlgomindTabs(payload) {
+  const tabs = await chrome.tabs.query({}).catch(() => []);
+  const targets = tabs.filter(t => t.id && isAlgomindUrl(t.url || ''));
+  for (const t of targets) {
+    chrome.tabs.sendMessage(t.id, payload, () => {
+      if (chrome.runtime.lastError) log('Broadcast fail:', chrome.runtime.lastError.message);
+    });
+  }
+}
+
+async function recordAcceptedSubmission(entry) {
+  const slug = String(entry?.slug || '').trim().toLowerCase();
+  if (!slug) return { recorded: false };
+
+  await loadTrackingState();
+  const tracked = trackedSolves[slug];
+  const now = Date.now();
+
+  // Deduplicate rapid repeats for the same slug (within 60s)
+  const duplicate = pendingAccepted.some(
+    (p) => p.slug === slug && now - (p.ts || 0) < 60_000
+  );
+  if (duplicate) return { recorded: false, duplicate: true };
+
+  const event = {
+    type: 'ALGOMIND_SUBMISSION_ACCEPTED',
+    platform: entry.platform || tracked?.platform || 'leetcode',
+    slug,
+    title: entry.title || tracked?.title || slug,
+    url: entry.url || tracked?.url || `https://leetcode.com/problems/${slug}/`,
+    source: tracked?.source || 'extension',
+    ts: now,
+  };
+
+  pendingAccepted.push(event);
+  if (pendingAccepted.length > MAX_PENDING_ACCEPTED) {
+    pendingAccepted = pendingAccepted.slice(-MAX_PENDING_ACCEPTED);
+  }
+  if (tracked) delete trackedSolves[slug];
+  await saveTrackingState();
+
+  // Relay to every open AlgoMind tab so Dashboard & PlanView update immediately
+  await broadcastToAlgomindTabs(event);
+  return { recorded: true, tracked: Boolean(tracked) };
+}
 
 // ─── Persistence ───────────────────────────────────────────────────────────────
 async function saveState() {
@@ -416,6 +500,49 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       sendResponse({ alive: state.active });
       break;
 
+    case 'ALGOMIND_TRACK_SOLVE': {
+      const slug = String(msg.slug || '').trim().toLowerCase();
+      if (slug) {
+        loadTrackingState().then(async () => {
+          trackedSolves[slug] = {
+            slug,
+            title: msg.title || slug,
+            url: msg.url || `https://leetcode.com/problems/${slug}/`,
+            platform: msg.platform || 'leetcode',
+            source: msg.source || 'dashboard',
+            ts: Date.now(),
+          };
+          await saveTrackingState();
+          sendResponse({ status: 'ok', slug });
+        });
+        return true;
+      }
+      sendResponse({ status: 'ignored' });
+      break;
+    }
+
+    case 'ALGOMIND_SHOULD_TRACK_SLUG': {
+      const slug = String(msg.slug || '').trim().toLowerCase();
+      loadTrackingState().then(() => {
+        const tracked = Boolean(slug && trackedSolves[slug]);
+        sendResponse({ tracked, challengeActive: Boolean(state.active), trackOnSubmit: true });
+      });
+      return true;
+    }
+
+    case 'ALGOMIND_SUBMISSION_ACCEPTED':
+      recordAcceptedSubmission(msg).then((result) => sendResponse(result));
+      return true;
+
+    case 'ALGOMIND_CONSUME_PENDING_ACCEPTED':
+      loadTrackingState().then(async () => {
+        const items = [...pendingAccepted];
+        pendingAccepted = [];
+        await saveTrackingState();
+        sendResponse({ items });
+      });
+      return true;
+
     default:
       break;
   }
@@ -425,6 +552,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 // ─── Startup ───────────────────────────────────────────────────────────────────
 (async () => {
   await loadState();
+  await loadTrackingState();
   if (state.active) {
     log('Resuming active challenge after service worker restart.');
     runHeartbeatLoop();

@@ -261,6 +261,87 @@ const DEFAULT_ARRAYS_PLAN = [
   },
 ];
 
+/* Extra same-topic problems when all 3 compulsory rows in the default Arrays topic are done */
+const DEFAULT_ARRAYS_EXTRAS = [
+  {
+    id: 'arr-1-d',
+    topicId: 'arrays-1',
+    title: 'Rotate Array',
+    difficulty: 'medium',
+    category: 'Arrays & Prefix Sum',
+    slug: 'rotate-array',
+    href: 'https://leetcode.com/problems/rotate-array/',
+    platform: 'leetcode',
+    isOptional: true,
+    isDone: false,
+    isVerified: false,
+  },
+  {
+    id: 'arr-1-e',
+    topicId: 'arrays-1',
+    title: 'Find Minimum in Rotated Sorted Array',
+    difficulty: 'medium',
+    category: 'Arrays & Prefix Sum',
+    slug: 'find-minimum-in-rotated-sorted-array',
+    href: 'https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/',
+    platform: 'leetcode',
+    isOptional: true,
+    isDone: false,
+    isVerified: false,
+  },
+];
+
+function getSameTopicExtras(topicId, topicName, existingTitlesLower, userId) {
+  const extras = [];
+  const seen = new Set(existingTitlesLower);
+
+  const pushIfNew = (item) => {
+    const key = String(item?.title || '').trim().toLowerCase();
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    extras.push(item);
+  };
+
+  try {
+    const pool = JSON.parse(localStorage.getItem(`algomind_dashboard_topic_pool_${userId}`) || 'null');
+    if (pool && Array.isArray(pool.rows) && (!topicId || pool.topicId === topicId)) {
+      for (const r of pool.rows) {
+        if (!r.isDone) pushIfNew(r);
+      }
+    }
+  } catch { }
+
+  if (topicId === 'arrays-1') {
+    for (const r of DEFAULT_ARRAYS_EXTRAS) pushIfNew(r);
+  }
+
+  // Fallback to TOPIC_PROBLEMS curated problems matching the same topic name/slug
+  const slugHint = String(topicId || topicName || '')
+    .replace(/-\d+$/, '')
+    .toLowerCase()
+    .replace(/[^a-z]+/g, '-');
+  const curated = getProblemsForTopic(slugHint || 'arrays');
+  for (const p of curated) {
+    const pSlug = String(p.url || '').match(/leetcode\.com\/problems\/([^/?#]+)/i)?.[1]
+      || String(p.title || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    pushIfNew({
+      id: `extra-${topicId || 'topic'}-${pSlug}`,
+      topicId: topicId || 'arrays-1',
+      title: p.title,
+      difficulty: (p.difficulty || 'medium').toLowerCase(),
+      category: topicName || 'Arrays & Prefix Sum',
+      slug: pSlug,
+      href: p.url,
+      platform: p.platform || 'leetcode',
+      isOptional: true,
+      isDone: false,
+      isVerified: false,
+    });
+  }
+
+  return extras;
+}
+
 function readPlanSnapshotSync(userId) {
   // One-time clean reset so user can verify flip -> slide-down -> renumber animation
   try {
@@ -319,8 +400,14 @@ function Dashboard({ theme, toggleTheme }) {
   const [slidingDownKeys, setSlidingDownKeys] = useState(() => new Set());
   const [shiftingUpActive, setShiftingUpActive] = useState(false);
   const [heldTopOrderIds, setHeldTopOrderIds] = useState(null);
+  const [suppressDoneKeys, setSuppressDoneKeys] = useState(() => new Set());
   const planModRef = useRef(null);
   const lastAutoCheckRef = useRef(0);
+  const animTimerRef = useRef([]);
+  const animPlayingRef = useRef(false);
+  const planQuestionsRef = useRef(planQuestions);
+  const completedKeysRef = useRef(null);
+  const dailyQuestionRef = useRef(null);
   const [completedKeys, setCompletedKeys] = useState(() => {
     try {
       return new Set(JSON.parse(localStorage.getItem('algomind_completed_questions') || '[]'));
@@ -379,11 +466,13 @@ function Dashboard({ theme, toggleTheme }) {
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
         syncCompletedState();
+        replayPendingAnimations();
         checkSolvedOnReturn(true);
       }
     };
     const onFocus = () => {
       syncCompletedState();
+      replayPendingAnimations();
       checkSolvedOnReturn(true);
     };
     const onPlanUpdated = (e) => {
@@ -399,15 +488,34 @@ function Dashboard({ theme, toggleTheme }) {
         setPlanQuestions(readPlanSnapshotSync(userId));
       }
     };
+    const onExtensionMessage = (event) => {
+      if (event.source !== window) return;
+      const data = event.data;
+      if (!data || data.type !== 'ALGOMIND_SUBMISSION_ACCEPTED') return;
+      const slug = normalizeKey(data.slug || urlToSlug(data.url));
+      const title = normalizeKey(data.title);
+      if (!slug && !title) return;
+      applyAcceptedSolveFromExtension({
+        slug,
+        title,
+        platform: data.platform || 'leetcode',
+      });
+    };
     window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('algomind:plan-updated', onPlanUpdated);
     window.addEventListener('storage', onStorage);
+    window.addEventListener('message', onExtensionMessage);
+    // Replay any queued animation when Dashboard mounts visibly
+    replayPendingAnimations();
     return () => {
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('algomind:plan-updated', onPlanUpdated);
       window.removeEventListener('storage', onStorage);
+      window.removeEventListener('message', onExtensionMessage);
+      animTimerRef.current.forEach((id) => clearTimeout(id));
+      animTimerRef.current = [];
     };
   }, [userId, weakAreas]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -535,6 +643,10 @@ function Dashboard({ theme, toggleTheme }) {
     if (typeof itemOrTitle === 'object' && itemOrTitle !== null) {
       const k = normalizeKey(itemOrTitle.title);
       const slugK = normalizeKey(itemOrTitle.slug);
+      // Hold unsolved visual state briefly right before the flip animation plays
+      if (suppressDoneKeys.has(k) || (slugK && suppressDoneKeys.has(slugK))) {
+        return false;
+      }
       const match = findArenaMatch(itemOrTitle.title);
       return (
         Boolean(itemOrTitle.isDone) ||
@@ -545,6 +657,7 @@ function Dashboard({ theme, toggleTheme }) {
       );
     }
     const k = normalizeKey(itemOrTitle);
+    if (suppressDoneKeys.has(k)) return false;
     const match = findArenaMatch(itemOrTitle);
     return completedKeys.has(k) || (match ? completedKeys.has(normalizeKey(match.slug)) : false);
   };
@@ -563,27 +676,243 @@ function Dashboard({ theme, toggleTheme }) {
     return '';
   };
 
-  /* 2-phase animation: (1) flip number/circle -> green tick, (2) slide completed row down & renumber remaining */
-  const triggerVerifiedSequence = (newlyDonePlanIds, newlyDoneKeys, currentRows) => {
-    if (newlyDonePlanIds.length > 0 && currentRows.length > 0) {
-      setHeldTopOrderIds(currentRows.map((r) => r.id));
-    }
-    setFlippingKeys((prev) => new Set([...prev, ...newlyDoneKeys]));
-    setJustCompletedKeys((prev) => new Set([...prev, ...newlyDoneKeys]));
+  /* Keep latest state readable inside event listeners */
+  planQuestionsRef.current = planQuestions;
+  completedKeysRef.current = completedKeys;
 
-    setTimeout(() => {
-      if (newlyDonePlanIds.length > 0) {
-        setHeldTopOrderIds(null);
-        setSlidingDownKeys(new Set(newlyDoneKeys));
-        setShiftingUpActive(true);
+  const scheduleAnimTimeout = (fn, ms) => {
+    const id = setTimeout(fn, ms);
+    animTimerRef.current.push(id);
+    return id;
+  };
+
+  const readPendingAnimQueue = () => {
+    try {
+      const q = JSON.parse(localStorage.getItem(`algomind_pending_anim_${userId}`) || 'null');
+      return Array.isArray(q) ? q : [];
+    } catch { return []; }
+  };
+
+  const writePendingAnimQueue = (q) => {
+    try {
+      if (!q || q.length === 0) localStorage.removeItem(`algomind_pending_anim_${userId}`);
+      else localStorage.setItem(`algomind_pending_anim_${userId}`, JSON.stringify(q.slice(-10)));
+    } catch { }
+  };
+
+  const maybeRefillSameTopicAfterComplete = (rowsAfterSolve) => {
+    if (!Array.isArray(rowsAfterSolve) || rowsAfterSolve.length === 0) return;
+    const doneSetLocal = completedKeysRef.current || new Set();
+    const allDone = rowsAfterSolve.every((r) => {
+      const k = normalizeKey(r.title);
+      const s = normalizeKey(r.slug);
+      return r.isDone || r.isVerified || doneSetLocal.has(k) || (s && doneSetLocal.has(s));
+    });
+    if (!allDone) return;
+
+    const first = rowsAfterSolve[0];
+    const existingTitles = new Set(rowsAfterSolve.map((r) => normalizeKey(r.title)));
+    const extras = getSameTopicExtras(first.topicId, first.category, existingTitles, userId)
+      .filter((r) => {
+        const k = normalizeKey(r.title);
+        const s = normalizeKey(r.slug);
+        return !doneSetLocal.has(k) && !(s && doneSetLocal.has(s));
+      });
+    if (extras.length === 0) return;
+
+    const nextRows = [...extras, ...rowsAfterSolve.filter((r) => !extras.some((e) => e.id === r.id))].slice(0, 3);
+    setPlanQuestions(nextRows);
+    try {
+      localStorage.setItem(`algomind_dashboard_plan_cache_${userId}`, JSON.stringify(nextRows));
+    } catch { }
+  };
+
+  /* 3-stage visible animation when returning to Dashboard:
+     (0) Brief settle pause showing row number (01/02/03)
+     (1) Hold row order, 3D-flip number -> green tick & draw checkmark
+     (2) Release order: solved row slides smoothly down, unsolved rows shift up & renumber
+     (3) If all questions in current plan are now done, pull more from the SAME topic */
+  const triggerVerifiedSequence = (newlyDonePlanIds, newlyDoneKeys, currentRows, { updatedRows = null } = {}) => {
+    if (!newlyDoneKeys || newlyDoneKeys.length === 0) return;
+
+    // If tab is hidden right now, queue the animation so the user sees it when returning
+    if (document.visibilityState !== 'visible') {
+      const q = readPendingAnimQueue();
+      q.push({
+        ids: newlyDonePlanIds,
+        keys: newlyDoneKeys,
+        orderIds: (currentRows || []).map((r) => r.id),
+        ts: Date.now(),
+      });
+      writePendingAnimQueue(q);
+      setSuppressDoneKeys((prev) => new Set([...prev, ...newlyDoneKeys]));
+      return;
+    }
+
+    if (animPlayingRef.current) {
+      const q = readPendingAnimQueue();
+      q.push({
+        ids: newlyDonePlanIds,
+        keys: newlyDoneKeys,
+        orderIds: (currentRows || []).map((r) => r.id),
+        ts: Date.now(),
+      });
+      writePendingAnimQueue(q);
+      return;
+    }
+
+    animPlayingRef.current = true;
+    const rowsForHold = currentRows && currentRows.length > 0 ? currentRows : planQuestionsRef.current;
+
+    if (newlyDonePlanIds.length > 0 && rowsForHold.length > 0) {
+      setHeldTopOrderIds(rowsForHold.map((r) => r.id));
+    }
+    // Render pre-flip unsolved state for a moment so the eye catches the flip
+    setSuppressDoneKeys(new Set(newlyDoneKeys));
+
+    requestAnimationFrame(() => {
+      scheduleAnimTimeout(() => {
+        // Phase 1: flip number/circle -> green checkmark tick
+        setSuppressDoneKeys(new Set());
+        setFlippingKeys(new Set(newlyDoneKeys));
+        setJustCompletedKeys(new Set(newlyDoneKeys));
+
+        scheduleAnimTimeout(() => {
+          // Phase 2: release row order so solved row slides down & others shift up + renumber
+          if (newlyDonePlanIds.length > 0) {
+            setHeldTopOrderIds(null);
+            setSlidingDownKeys(new Set(newlyDoneKeys));
+            setShiftingUpActive(true);
+          }
+
+          scheduleAnimTimeout(() => {
+            setFlippingKeys(new Set());
+            setSlidingDownKeys(new Set());
+            setShiftingUpActive(false);
+            setJustCompletedKeys(new Set());
+            animPlayingRef.current = false;
+
+            // Phase 3: if all rows in the current plan are now done, pull more from SAME topic
+            const finalRows = updatedRows || planQuestionsRef.current;
+            maybeRefillSameTopicAfterComplete(finalRows);
+
+            // Play any next queued animation
+            replayPendingAnimations();
+          }, 720);
+        }, 820);
+      }, 280);
+    });
+  };
+
+  const replayPendingAnimations = () => {
+    if (document.visibilityState !== 'visible' || animPlayingRef.current) return;
+    const queue = readPendingAnimQueue();
+    if (queue.length === 0) return;
+    const next = queue.shift();
+    writePendingAnimQueue(queue);
+    if (!next || !Array.isArray(next.keys) || next.keys.length === 0) return;
+    const currentRows = planQuestionsRef.current;
+    const orderRows = Array.isArray(next.orderIds) && next.orderIds.length > 0
+      ? next.orderIds.map((id) => currentRows.find((r) => r.id === id)).filter(Boolean)
+      : currentRows;
+    triggerVerifiedSequence(next.ids || [], next.keys, orderRows.length > 0 ? orderRows : currentRows);
+  };
+
+  const persistSolvedPlanIds = (currentRows, newlyDonePlanIds, newlyDoneKeys) => {
+    let updatedRows = currentRows;
+    if (newlyDonePlanIds.length > 0) {
+      try {
+        const pKey = `algomind_plan_v2_${userId}`;
+        const saved = JSON.parse(localStorage.getItem(pKey) || 'null') ?? {
+          queue: ['arrays-1'],
+          currentIdx: 0,
+          completed: [],
+          done: [],
+          verified: [],
+        };
+        const dSet = new Set(saved.done ?? []);
+        const vSet = new Set(saved.verified ?? []);
+        newlyDonePlanIds.forEach((id) => { dSet.add(id); vSet.add(id); });
+        localStorage.setItem(pKey, JSON.stringify({ ...saved, done: [...dSet], verified: [...vSet] }));
+      } catch { }
+
+      updatedRows = currentRows.map((r) =>
+        newlyDonePlanIds.includes(r.id) ? { ...r, isDone: true, isVerified: true } : r
+      );
+      setPlanQuestions(updatedRows);
+      try {
+        localStorage.setItem(`algomind_dashboard_plan_cache_${userId}`, JSON.stringify(updatedRows));
+      } catch { }
+    }
+
+    setCompletedKeys((prev) => {
+      const next = new Set([...prev, ...newlyDoneKeys]);
+      completedKeysRef.current = next;
+      try {
+        localStorage.setItem('algomind_completed_questions', JSON.stringify([...next]));
+      } catch { }
+      return next;
+    });
+
+    return updatedRows;
+  };
+
+  /* Handle instant Accepted notification pushed from AlgoMind-Extension */
+  const applyAcceptedSolveFromExtension = ({ slug, title, platform }) => {
+    const currentRows = planQuestionsRef.current || [];
+    const matchedPlanRows = currentRows.filter((r) => {
+      const rs = normalizeKey(r.slug || urlToSlug(r.href));
+      const rt = normalizeKey(r.title);
+      return ((slug && rs === slug) || (title && rt === title)) && !isQuestionDone(r);
+    });
+
+    const newlyDonePlanIds = matchedPlanRows.map((r) => r.id);
+    const newlyDoneKeys = [];
+    for (const r of matchedPlanRows) {
+      newlyDoneKeys.push(normalizeKey(r.title));
+      const rs = normalizeKey(r.slug || urlToSlug(r.href));
+      if (rs) newlyDoneKeys.push(rs);
+    }
+
+    const daily = dailyQuestionRef.current;
+    if (daily) {
+      const ds = normalizeKey(urlToSlug(daily.url));
+      const dt = normalizeKey(daily.title);
+      if (((slug && ds === slug) || (title && dt === title)) && !isQuestionDone(daily.title)) {
+        newlyDoneKeys.push(dt);
+        if (ds) newlyDoneKeys.push(ds);
       }
-      setTimeout(() => {
-        setFlippingKeys(new Set());
-        setSlidingDownKeys(new Set());
-        setShiftingUpActive(false);
-        setJustCompletedKeys(new Set());
-      }, 650);
-    }, 480);
+    }
+
+    // Even if it isn't on the 3-row card, record the slug as completed
+    if (newlyDoneKeys.length === 0) {
+      if (slug) {
+        setCompletedKeys((prev) => {
+          const next = new Set([...prev, slug]);
+          try { localStorage.setItem('algomind_completed_questions', JSON.stringify([...next])); } catch { }
+          return next;
+        });
+      }
+      return;
+    }
+
+    const dedupKeys = [...new Set(newlyDoneKeys.filter(Boolean))];
+    const updatedRows = persistSolvedPlanIds(currentRows, newlyDonePlanIds, dedupKeys);
+    try { localStorage.removeItem('algomind_pending_solve'); } catch { }
+
+    triggerVerifiedSequence(newlyDonePlanIds, dedupKeys, currentRows, { updatedRows });
+
+    // Fire ONE single-slug backend verify call to persist DB + rating (no burst)
+    if (user?.id && slug) {
+      api.post('/analytics/verify-solved/', {
+        platform: platform || 'leetcode',
+        slug,
+        difficulty: matchedPlanRows[0]?.difficulty || 'medium',
+        is_plan: matchedPlanRows.length > 0,
+      }).then((res) => {
+        if (res?.new_rating && updateUser) updateUser({ rating: res.new_rating });
+      }).catch(() => { });
+    }
   };
 
   /* Auto-check backend ONCE on return from solving (no manual ticking allowed on Dashboard) */
@@ -604,9 +933,7 @@ function Dashboard({ theme, toggleTheme }) {
       const remoteSlugs = new Set((res?.slugs || []).map((s) => String(s).toLowerCase()));
       if (remoteSlugs.size === 0) return;
 
-      const currentRows = planModRef.current
-        ? planModRef.current.getDashboardPlanQuestions(userId, weakAreas, 3)
-        : planQuestions;
+      const currentRows = planQuestionsRef.current;
 
       const newlyDonePlanIds = [];
       const newlyDoneKeys = [];
@@ -619,52 +946,21 @@ function Dashboard({ theme, toggleTheme }) {
         }
       }
 
-      if (dailyQuestion) {
-        const ds = normalizeKey(urlToSlug(dailyQuestion.url));
-        if (ds && remoteSlugs.has(ds) && !isQuestionDone(dailyQuestion.title)) {
-          newlyDoneKeys.push(normalizeKey(dailyQuestion.title), ds);
+      const daily = dailyQuestionRef.current;
+      if (daily) {
+        const ds = normalizeKey(urlToSlug(daily.url));
+        if (ds && remoteSlugs.has(ds) && !isQuestionDone(daily.title)) {
+          newlyDoneKeys.push(normalizeKey(daily.title), ds);
         }
       }
 
       if (newlyDoneKeys.length > 0) {
-        // Update local plan snapshot & persistent PlanView storage directly (no 615KB chunk needed)
-        if (newlyDonePlanIds.length > 0) {
-          try {
-            const pKey = `algomind_plan_v2_${userId}`;
-            const saved = JSON.parse(localStorage.getItem(pKey) || 'null') ?? {
-              queue: ['arrays-1'],
-              currentIdx: 0,
-              completed: [],
-              done: [],
-              verified: [],
-            };
-            const dSet = new Set(saved.done ?? []);
-            const vSet = new Set(saved.verified ?? []);
-            newlyDonePlanIds.forEach((id) => { dSet.add(id); vSet.add(id); });
-            localStorage.setItem(pKey, JSON.stringify({ ...saved, done: [...dSet], verified: [...vSet] }));
-          } catch { }
-
-          const updatedRows = currentRows.map((r) =>
-            newlyDonePlanIds.includes(r.id) ? { ...r, isDone: true, isVerified: true } : r
-          );
-          setPlanQuestions(updatedRows);
-          try {
-            localStorage.setItem(`algomind_dashboard_plan_cache_${userId}`, JSON.stringify(updatedRows));
-          } catch { }
-        }
-
-        setCompletedKeys((prev) => {
-          const next = new Set([...prev, ...newlyDoneKeys]);
-          try {
-            localStorage.setItem('algomind_completed_questions', JSON.stringify([...next]));
-          } catch { }
-          return next;
-        });
-
-        triggerVerifiedSequence(newlyDonePlanIds, newlyDoneKeys, currentRows);
+        const dedupKeys = [...new Set(newlyDoneKeys.filter(Boolean))];
+        const updatedRows = persistSolvedPlanIds(currentRows, newlyDonePlanIds, dedupKeys);
+        triggerVerifiedSequence(newlyDonePlanIds, dedupKeys, currentRows, { updatedRows });
 
         const pendingSlug = normalizeKey(urlToSlug(pending.url) || pending.slug);
-        if ((pendingSlug && remoteSlugs.has(pendingSlug)) || newlyDoneKeys.includes(normalizeKey(pending.title))) {
+        if ((pendingSlug && remoteSlugs.has(pendingSlug)) || dedupKeys.includes(normalizeKey(pending.title))) {
           try { localStorage.removeItem('algomind_pending_solve'); } catch { }
         }
       }
@@ -675,17 +971,30 @@ function Dashboard({ theme, toggleTheme }) {
     }
   };
 
-  /* Redirect to LeetCode/Codeforces in a new tab; optionally move Dashboard -> Plan */
-  const handleSolveExternal = (title, url, { navigateToPlan = true } = {}) => {
+  /* Redirect to LeetCode/Codeforces in a new tab; keep user on Dashboard & tell extension to track */
+  const handleSolveExternal = (title, url, { navigateToPlan = false } = {}) => {
+    const slug = urlToSlug(url);
+    const platform = String(url || '').includes('codeforces.com') ? 'codeforces' : 'leetcode';
     try {
       localStorage.setItem(
         'algomind_pending_solve',
         JSON.stringify({
           title: normalizeKey(title),
-          slug: urlToSlug(url),
+          slug,
           url,
           ts: Date.now(),
         })
+      );
+      window.postMessage(
+        {
+          type: 'ALGOMIND_TRACK_SOLVE',
+          slug,
+          title,
+          url,
+          platform,
+          source: 'dashboard',
+        },
+        '*'
       );
     } catch { }
     lastAutoCheckRef.current = 0;
@@ -785,6 +1094,7 @@ function Dashboard({ theme, toggleTheme }) {
   const dayOfYear = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000);
   const activePool = uniqueDailyPool.length > 0 ? uniqueDailyPool : dailyPool;
   const dailyQuestion = activePool[dayOfYear % activePool.length];
+  dailyQuestionRef.current = dailyQuestion;
 
   const getDiffStyle = (diffRaw) => {
     const d = (diffRaw || 'medium').toLowerCase();
@@ -1119,7 +1429,7 @@ function Dashboard({ theme, toggleTheme }) {
                                     </button>
                                     <button
                                       type="button"
-                                      onClick={() => handleSolveExternal(task.title, task.href)}
+                                      onClick={() => handleSolveExternal(task.title, task.href, { navigateToPlan: false })}
                                       title={done ? `Solved — click to open on ${task.platform === 'codeforces' ? 'Codeforces' : 'LeetCode'}` : `Solve on ${task.platform === 'codeforces' ? 'Codeforces' : 'LeetCode'}`}
                                       className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer"
                                       style={

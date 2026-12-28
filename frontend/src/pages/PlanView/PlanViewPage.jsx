@@ -924,43 +924,87 @@ export function loadProgress(userId) {
     return parsed;
   } catch { return null; }
 }
-/* ── Write a tiny 3-row snapshot so Dashboard renders in 0ms without importing this 615KB chunk ── */
+/* ── Write a tiny same-topic snapshot so Dashboard renders in 0ms without importing this 615KB chunk ── */
+function buildTopicPool(topic, doneSet, verifiedSet) {
+  if (!topic) return [];
+  const toRow = (p, isOptional = false) => ({
+    id: p.id,
+    topicId: topic.id,
+    topicSlugs: topic.slugs || [],
+    title: p.title,
+    difficulty: (p.difficulty || 'Medium').toLowerCase(),
+    category: topic.name,
+    slug: p.slug || '',
+    href: p.link || `https://leetcode.com/problems/${p.slug}/`,
+    platform: (p.platform || 'LeetCode').toLowerCase(),
+    isOptional,
+    isDone: doneSet.has(p.id) || verifiedSet.has(p.id),
+    isVerified: verifiedSet.has(p.id),
+  });
+  const seen = new Set();
+  const out = [];
+  for (const p of topic.compulsory || []) {
+    if (!p || !p.title || seen.has(p.id)) continue;
+    seen.add(p.id);
+    out.push(toRow(p, false));
+  }
+  for (const p of topic.optional || []) {
+    if (!p || !p.title || seen.has(p.id)) continue;
+    seen.add(p.id);
+    out.push(toRow(p, true));
+  }
+  return out;
+}
+
+function selectSameTopicRows(topicPool, limit = 3) {
+  if (topicPool.length === 0) return [];
+  const compulsory = topicPool.filter((r) => !r.isOptional);
+  const optional = topicPool.filter((r) => r.isOptional);
+  const compulsoryUnsolved = compulsory.filter((r) => !r.isDone);
+
+  // Stay on the active plan's compulsory rows until ALL of them are solved
+  // (keeping solved rows below so flip -> slide-down plays inside the 3-row table).
+  if (compulsoryUnsolved.length > 0) {
+    const ordered = [...compulsoryUnsolved, ...compulsory.filter((r) => r.isDone)];
+    if (ordered.length < limit) {
+      ordered.push(...optional.filter((r) => !r.isDone), ...optional.filter((r) => r.isDone));
+    }
+    return ordered.slice(0, limit);
+  }
+
+  // All compulsory rows for this plan are done — pull MORE questions from the SAME topic
+  // (never auto-jump to the next plan; user moves to next plan manually).
+  const optionalUnsolved = optional.filter((r) => !r.isDone);
+  if (optionalUnsolved.length > 0) {
+    const filled = [...optionalUnsolved, ...optional.filter((r) => r.isDone)];
+    if (filled.length < limit) {
+      filled.push(...compulsory);
+    }
+    return filled.slice(0, limit);
+  }
+
+  // If every compulsory + optional row is solved, keep showing the same topic.
+  return [...optional, ...compulsory].slice(0, limit);
+}
+
 function writeDashboardSnapshot(userId, data) {
   try {
     const queue = Array.isArray(data?.queue) && data.queue.length > 0 ? data.queue : DEFAULT_QUEUE;
     const startIdx = Math.min(Math.max(0, data?.currentIdx ?? 0), Math.max(0, queue.length - 1));
     const doneSet = new Set(data?.done ?? []);
     const verifiedSet = new Set(data?.verified ?? []);
-    const rows = [];
-    const seenIds = new Set();
-
-    const appendFromTopic = (tId) => {
-      const t = TOPIC_MAP[tId];
-      if (!t || !Array.isArray(t.compulsory)) return;
-      for (const p of t.compulsory) {
-        if (rows.length >= 3) return;
-        if (!p || !p.title || seenIds.has(p.id)) continue;
-        seenIds.add(p.id);
-        rows.push({
-          id: p.id,
-          topicId: t.id,
-          title: p.title,
-          difficulty: (p.difficulty || 'Medium').toLowerCase(),
-          category: t.name,
-          slug: p.slug || '',
-          href: p.link || `https://leetcode.com/problems/${p.slug}/`,
-          platform: (p.platform || 'LeetCode').toLowerCase(),
-          isDone: doneSet.has(p.id) || verifiedSet.has(p.id),
-          isVerified: verifiedSet.has(p.id),
-        });
-      }
-    };
-
-    if (queue[startIdx]) appendFromTopic(queue[startIdx]);
-    for (let i = startIdx + 1; i < queue.length && rows.length < 3; i++) appendFromTopic(queue[i]);
-    for (let i = 0; i < DEFAULT_QUEUE.length && rows.length < 3; i++) appendFromTopic(DEFAULT_QUEUE[i]);
+    const activeTopicId = queue[startIdx] || DEFAULT_QUEUE[0];
+    const activeTopic = TOPIC_MAP[activeTopicId] ?? TOPIC_MAP[DEFAULT_QUEUE[0]];
+    const pool = buildTopicPool(activeTopic, doneSet, verifiedSet);
+    const rows = selectSameTopicRows(pool, 3);
 
     localStorage.setItem(`algomind_dashboard_plan_cache_${userId}`, JSON.stringify(rows));
+    localStorage.setItem(`algomind_dashboard_topic_pool_${userId}`, JSON.stringify({
+      topicId: activeTopic?.id || activeTopicId,
+      topicName: activeTopic?.name || '',
+      topicSlugs: activeTopic?.slugs || [],
+      rows: pool,
+    }));
     return rows;
   } catch {
     return [];
@@ -1016,42 +1060,10 @@ export function getDashboardPlanQuestions(userId, weakAreas = [], limit = 3) {
   const doneSet = new Set(saved?.done ?? []);
   const verifiedSet = new Set(saved?.verified ?? []);
 
-  const rows = [];
-  const seenIds = new Set();
-  const appendFromTopic = (tId) => {
-    const t = TOPIC_MAP[tId];
-    if (!t || !Array.isArray(t.compulsory)) return;
-    for (const p of t.compulsory) {
-      if (rows.length >= limit) return;
-      if (!p || !p.title || seenIds.has(p.id)) continue;
-      seenIds.add(p.id);
-      rows.push({
-        id: p.id,
-        topicId: t.id,
-        title: p.title,
-        difficulty: (p.difficulty || 'Medium').toLowerCase(),
-        category: t.name,
-        slug: p.slug || '',
-        href: p.link || `https://leetcode.com/problems/${p.slug}/`,
-        platform: (p.platform || 'LeetCode').toLowerCase(),
-        isDone: doneSet.has(p.id) || verifiedSet.has(p.id),
-        isVerified: verifiedSet.has(p.id),
-      });
-    }
-  };
-
-  // Prioritize the exact active topic on PlanViewPage first
-  if (queue[startIdx]) appendFromTopic(queue[startIdx]);
-  // If fewer than `limit`, continue forward through subsequent queued topics
-  for (let i = startIdx + 1; i < queue.length && rows.length < limit; i++) {
-    appendFromTopic(queue[i]);
-  }
-  // Fallback to DEFAULT_QUEUE if somehow still short
-  for (let i = 0; i < DEFAULT_QUEUE.length && rows.length < limit; i++) {
-    appendFromTopic(DEFAULT_QUEUE[i]);
-  }
-
-  return rows;
+  const activeTopicId = queue[startIdx] || DEFAULT_QUEUE[0];
+  const activeTopic = TOPIC_MAP[activeTopicId] ?? TOPIC_MAP[DEFAULT_QUEUE[0]];
+  const pool = buildTopicPool(activeTopic, doneSet, verifiedSet);
+  return selectSameTopicRows(pool, limit);
 }
 
 /* ── Persist manual tick toggle directly in PlanViewPage's storage key (never resets daily) ── */
@@ -1223,6 +1235,18 @@ function ProblemRow({ problem, isDone, isVerified, onToggle, onVerify, verifying
             href={problem.link}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => {
+              try {
+                window.postMessage({
+                  type: 'ALGOMIND_TRACK_SOLVE',
+                  slug: problem.slug || '',
+                  title: problem.title,
+                  url: problem.link,
+                  platform: (problem.platform || 'leetcode').toLowerCase(),
+                  source: 'plan',
+                }, '*');
+              } catch {}
+            }}
             className="text-xs font-bold px-3 py-1.5 rounded-lg transition-opacity hover:opacity-75 flex items-center gap-1"
             style={{ background: 'rgba(99,102,241,0.1)', color: '#6366F1', border: '1px solid rgba(99,102,241,0.25)' }}
           >
@@ -1630,6 +1654,46 @@ function PlanViewPage({ theme, toggleTheme }) {
     setCurrentIdx(i => i + 1);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [allCompDone, topicId, completedSet, topicQueue, currentIdx]);
+
+  /* ── Auto-verify when AlgoMind extension detects an Accepted submission ── */
+  useEffect(() => {
+    const onMessage = (event) => {
+      if (event.source !== window) return;
+      const data = event.data;
+      if (!data || data.type !== 'ALGOMIND_SUBMISSION_ACCEPTED') return;
+      const acceptedSlug = String(data.slug || '').trim().toLowerCase();
+      if (!acceptedSlug) return;
+
+      const candidateTopics = [
+        topic,
+        ...topicQueue.map((id) => TOPIC_MAP[id]).filter(Boolean),
+      ].filter(Boolean);
+
+      for (const t of candidateTopics) {
+        const match = [...(t.compulsory || []), ...(t.optional || [])].find(
+          (p) => (p.slug || '').toLowerCase() === acceptedSlug
+        );
+        if (match) {
+          setVerified((prev) => new Set([...prev, match.id]));
+          setDone((prev) => new Set([...prev, match.id]));
+          setToast({ msg: `${match.title} accepted — synced automatically!`, ok: true });
+          if (isAuthenticated && !verified.has(match.id)) {
+            api.post('/analytics/verify-solved/', {
+              platform: data.platform || 'leetcode',
+              slug: acceptedSlug,
+              difficulty: (match.difficulty || 'medium').toLowerCase(),
+              is_plan: true,
+            }).then((res) => {
+              if (res?.new_rating && updateUser) updateUser({ rating: res.new_rating });
+            }).catch(() => {});
+          }
+          break;
+        }
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [topic, topicQueue, isAuthenticated, verified, updateUser]);
 
   const askAI = useCallback((problem) => {
     const q = encodeURIComponent(`Help me understand and solve LeetCode #${problem.number || ''} "${problem.title}". Can you explain the approach?`);
