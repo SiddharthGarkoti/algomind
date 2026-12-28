@@ -92,15 +92,15 @@ export function listenToExtension(callback) {
 
 // ── Backend pulse (extension alive check) ─────────────────────────────────────
 // Sends POST /party/<code>/pulse/ every 5s while in ranked room.
-// ALSO listens for ALGOMIND_HEARTBEAT from the extension — if it goes silent
-// for more than 15 seconds, extension was killed → call onExtensionOff.
+// ALSO listens for ALGOMIND_HEARTBEAT from the extension (every 2s) — if it goes
+// silent for more than 5 seconds, extension was disabled/killed → call onExtensionOff.
 export function useExtensionPulse(partyCode, enabled, onExtensionOff) {
   const intervalRef      = useRef(null);
   const missedRef        = useRef(0);
   const lastHeartbeatRef = useRef(Date.now());
   const heartbeatWatcher = useRef(null);
-  const MAX_MISSED       = 3;          // 3 × 5s = 15s backend
-  const HEARTBEAT_TIMEOUT_MS = 15000; // 15s without extension heartbeat = dead
+  const MAX_MISSED           = 2;    // 2 × 5s = 10s backend fallback
+  const HEARTBEAT_TIMEOUT_MS = 5000; // 5s without extension heartbeat = disabled/closed
 
   useEffect(() => {
     if (!enabled || !partyCode) return;
@@ -122,10 +122,10 @@ export function useExtensionPulse(partyCode, enabled, onExtensionOff) {
     }
 
     sendPulse();
-    intervalRef.current = setInterval(sendPulse, 5000);
+    intervalRef.current = setInterval(sendPulse, PULSE_INTERVAL_MS);
 
-    // 2. Extension heartbeat watcher — checks every 5s if we got a heartbeat
-    //    within the last 15s. If not, extension was killed mid-game.
+    // 2. Extension heartbeat watcher — checks every 1s if we got a heartbeat
+    //    within the last 5s. If not, extension was disabled/killed mid-game.
     lastHeartbeatRef.current = Date.now(); // assume alive at start
 
     function onHeartbeat(event) {
@@ -142,9 +142,9 @@ export function useExtensionPulse(partyCode, enabled, onExtensionOff) {
         clearInterval(intervalRef.current);
         clearInterval(heartbeatWatcher.current);
         window.removeEventListener('message', onHeartbeat);
-        onExtensionOff('Extension closed mid-game — heartbeat lost');
+        onExtensionOff('Extension disabled or closed — heartbeat lost (5s)');
       }
-    }, 5000);
+    }, 1000);
 
     return () => {
       clearInterval(intervalRef.current);

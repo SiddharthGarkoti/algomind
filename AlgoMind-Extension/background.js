@@ -17,7 +17,7 @@ const log = (...a) => DEBUG && console.log('[AlgoMind BG]', ...a);
 
 // ─── Constants ─────────────────────────────────────────────────────────────────
 const HEARTBEAT_ALARM = 'algomind_heartbeat';
-const HEARTBEAT_INTERVAL_MS = 4000;
+const HEARTBEAT_INTERVAL_MS = 2000;
 const NEW_TAB_GRACE_MS = 2500;
 const VIOLATION_DEBOUNCE_MS = 1500;   // Ignore a 2nd violation inside this window
 
@@ -478,6 +478,12 @@ chrome.tabs.onActivated.addListener(async ({ tabId }) => {
   const url = tab.url || '';
   log('Tab activated:', tabId, url);
 
+  // Incognito tab switch — always flagged immediately during a challenge
+  if (tab.incognito) {
+    recordViolation('Switched to incognito tab during challenge');
+    return;
+  }
+
   // AlgoMind tab itself — always fine
   if (tabId === state.algomindTabId) { clearContinuousViolation(); return; }
   if (isAlgomindUrl(url)) { clearContinuousViolation(); return; }
@@ -501,6 +507,11 @@ chrome.tabs.onActivated.addListener(async ({ tabId }) => {
 // onCreated: new tab opened
 chrome.tabs.onCreated.addListener((tab) => {
   if (!state.active) return;
+
+  if (tab.incognito) {
+    recordViolation('Opened incognito tab during challenge');
+    return;
+  }
 
   // Add to grace period
   state.pendingTabIds.add(tab.id);
@@ -556,9 +567,17 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   }
 });
 
+// Catch opening a brand-new incognito window immediately
+chrome.windows.onCreated.addListener((win) => {
+  if (!state.active) return;
+  if (win && win.incognito) {
+    recordViolation('Opened incognito window during challenge');
+  }
+});
+
 // ─── Window Focus ───────────────────────────────────────────────────────────────
 // Guarantees 1 strike on blur, 0 on returning to a valid tab, AND catches switching
-// directly to a second Chrome window that already has a cheating tab open.
+// directly to an incognito window or a second Chrome window with a cheating tab open.
 chrome.windows.onFocusChanged.addListener(async (windowId) => {
   if (!state.active) return;
 
@@ -573,7 +592,16 @@ chrome.windows.onFocusChanged.addListener(async (windowId) => {
 
   state.windowBlurred = false;
   saveState();
+  const win = await chrome.windows.get(windowId).catch(() => null);
+  if (win && win.incognito) {
+    recordViolation('Switched to incognito window during challenge');
+    return;
+  }
   const [activeTab] = await chrome.tabs.query({ active: true, windowId }).catch(() => []);
+  if (activeTab && activeTab.incognito) {
+    recordViolation('Switched to incognito window during challenge');
+    return;
+  }
   if (activeTab && activeTab.id !== state.algomindTabId) {
     evaluateActiveTabUrl(activeTab.url || '');
   } else {
