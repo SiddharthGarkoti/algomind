@@ -466,12 +466,12 @@ class VerifySolvedView(APIView):
 
         if platform == 'leetcode':
             from challenges.views import _lc_accepted_slugs
-            accepted = _lc_accepted_slugs(profile.handle, limit=100)
-            verified = slug in accepted
+            accepted = {str(s).lower() for s in _lc_accepted_slugs(profile.handle, limit=100)}
+            verified = slug.lower() in accepted
         elif platform == 'codeforces':
             from challenges.views import _cf_accepted_slugs
-            accepted = _cf_accepted_slugs(profile.handle, limit=200)
-            verified = slug in accepted
+            accepted = {str(s).lower() for s in _cf_accepted_slugs(profile.handle, limit=200)}
+            verified = slug.lower() in accepted
         else:
             return Response({'verified': False, 'detail': 'Unsupported platform.'})
 

@@ -3,21 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AlgoMind Fair Play</title>
+  <title>AlgoMind Companion</title>
   <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
   <div class="popup-container">
-    <!-- Header -->
     <div class="popup-header">
       <div class="logo">
-        <span class="logo-icon">⚡</span>
         <span class="logo-text">AlgoMind</span>
       </div>
-      <div id="status-badge" class="badge badge--inactive">Inactive</div>
+      <div id="status-badge" class="badge badge--inactive">Standby</div>
     </div>
 
-    <!-- Challenge Info -->
     <div id="challenge-section" class="challenge-section hidden">
       <div class="info-row">
         <span class="label">Party Code</span>
@@ -36,16 +33,26 @@
           <span id="strike-status-text" class="strike-status-text">Clean</span>
         </div>
       </div>
+      <p class="scope-note">Practice auto-sync is paused during active challenges.</p>
     </div>
 
-    <!-- Idle Message -->
     <div id="idle-section" class="idle-section">
-      <p class="idle-text">No active challenge.<br/>Start a Friends Code Party on AlgoMind to begin monitoring.</p>
+      <div class="toggle-row">
+        <div class="toggle-copy">
+          <span class="toggle-title">Practice Auto-Sync</span>
+          <span class="toggle-sub">Optional. Syncs accepted LeetCode &amp; Codeforces solves to Dashboard and Plan only.</span>
+        </div>
+        <label class="switch" aria-label="Toggle optional practice auto-sync">
+          <input type="checkbox" id="auto-sync-toggle" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <p class="scope-note">Not used for Challenges, Exams, or Assignments.</p>
     </div>
 
     <div class="popup-footer">
-      <span class="footer-version">v1.0.1</span>
-      <a href="https://algomind-frontend-dvfp.onrender.com" target="_blank" class="footer-link">AlgoMind</a>
+      <span class="footer-version">v1.2.0</span>
+      <a href="https://algomind-frontend-dvfp.onrender.com" target="_blank" class="footer-link">Open AlgoMind</a>
     </div>
   </div>
   <script src="popup.js"></script>

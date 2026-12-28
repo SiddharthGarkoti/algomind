@@ -4,6 +4,7 @@ import DashboardLayout from '../../components/layout/DashboardLayout.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import api from '../../utils/api.js';
 import { ALL_CURRICULUM_CATALOG, CURRICULUM_CATEGORIES } from './curriculumCatalogData.js';
+import TeachingMentorPanel from '../../components/plan/TeachingMentorPanel.jsx';
 
 /* ══════════════════════════════════════════════════════════════════
    TOPIC LIBRARY — keyed by id.
@@ -833,7 +834,8 @@ const COMBINED_ALL_TOPICS = [
 ];
 
 const TOPIC_MAP = Object.fromEntries(COMBINED_ALL_TOPICS.map(t => [t.id, t]));
-const DIFF_COLOR = { Easy: '#5FA885', Medium: '#F59E0B', Hard: '#EF4444' };
+const DIFF_COLOR = { Easy: '#6BBF97', Medium: '#D4A85E', Hard: '#D97777' };
+const DIFF_COLOR_LIGHT = { Easy: '#2F855A', Medium: '#A16207', Hard: '#B83232' };
 
 /* ── Canonical Pedagogical Order & Prerequisite Validation ── */
 const CANONICAL_ORDER = [
@@ -1147,51 +1149,58 @@ function extendQueue(queue, completedSet) {
 ══════════════════════════════════════════════════════════════════ */
 function ProblemRow({ problem, isDone, isVerified, onToggle, onVerify, verifying, isDark, border, textPri, textSec, onAsk }) {
   const [drawer, setDrawer] = useState(null);
-  const diffColor = DIFF_COLOR[problem.difficulty];
+  const diffColor = isDark ? (DIFF_COLOR[problem.difficulty] || textSec) : (DIFF_COLOR_LIGHT[problem.difficulty] || textSec);
+  const surfLow = isDark ? '#18181B' : '#F4F4F6';
+  const cardBg = isDark
+    ? 'linear-gradient(145deg, #161619 0%, #121215 100%)'
+    : 'linear-gradient(145deg, #FFFFFF 0%, #F8F8FA 100%)';
+  const okColor = isDark ? '#6BBF97' : '#2F855A';
+  const okBg = isDark ? 'rgba(95,168,133,0.12)' : 'rgba(47,133,90,0.09)';
+  const okBorder = isDark ? 'rgba(95,168,133,0.32)' : 'rgba(47,133,90,0.26)';
+  const btnBg = isDark ? '#F4F4F5' : '#FFFFFF';
+  const btnFg = isDark ? '#09090B' : '#18181B';
 
   return (
     <div
       className="rounded-2xl overflow-hidden transition-colors"
       style={{
-        background: isVerified
-          ? (isDark ? 'rgba(34,197,94,0.06)' : 'rgba(34,197,94,0.04)')
-          : isDone
-            ? (isDark ? 'rgba(99,102,241,0.06)' : 'rgba(99,102,241,0.04)')
-            : (isDark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)'),
-        border: `1px solid ${isVerified ? 'rgba(34,197,94,0.25)' : isDone ? 'rgba(99,102,241,0.2)' : border}`,
+        background: cardBg,
+        border: `1px solid ${isVerified ? okBorder : border}`,
       }}
     >
-      <div className="flex items-center gap-4 px-5 py-4">
-        {/* Checkbox — interactive only for optional (onToggle provided); compulsory = LC-verify only */}
-        <div
-          onClick={onToggle ?? undefined}
-          className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center transition-gpu ${onToggle ? 'cursor-pointer hover:scale-110' : 'cursor-default'}`}
-          style={{
-            background: isVerified ? '#5FA885' : isDone ? '#6366F1' : 'transparent',
-            border: `2px solid ${isVerified ? '#5FA885' : isDone ? '#6366F1' : (isDark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.18)')}`,
-          }}
-        >
-          {(isDone || isVerified) && (
-            <span className="material-symbols-outlined text-white" style={{ fontSize: '13px', fontVariationSettings: "'FILL' 1" }}>check</span>
-          )}
-        </div>
-
-        {/* Info */}
-        <div className="flex-grow min-w-0">
-          <div className="flex items-center gap-2">
-            <p className="text-sm font-semibold" style={{ color: isDone ? textSec : textPri, textDecoration: isDone && !isVerified ? 'line-through' : 'none' }}>
-              {problem.number ? `#${problem.number} · ` : ''}{problem.title}
-            </p>
-            {isVerified && (
-              <span className="text-xs font-bold px-2 py-0.5 rounded-full" style={{ background: 'rgba(34,197,94,0.12)', color: '#5FA885' }}>
-                LC Verified
-              </span>
+      <div className="flex flex-col sm:flex-row sm:items-center gap-4 px-5 py-4">
+        <div className="flex items-center gap-3.5 flex-grow min-w-0">
+          {/* Checkbox — interactive only for optional (onToggle provided); compulsory = verify only */}
+          <div
+            onClick={onToggle ?? undefined}
+            className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center transition-gpu ${onToggle ? 'cursor-pointer hover:scale-105' : 'cursor-default'}`}
+            style={{
+              background: isVerified ? okColor : isDone ? (isDark ? '#F4F4F5' : '#18181B') : 'transparent',
+              border: `1.5px solid ${isVerified ? okColor : isDone ? (isDark ? '#F4F4F5' : '#18181B') : (isDark ? 'rgba(255,255,255,0.22)' : 'rgba(9,9,11,0.22)')}`,
+            }}
+          >
+            {(isDone || isVerified) && (
+              <span className="material-symbols-outlined" style={{ fontSize: '13px', fontVariationSettings: "'FILL' 1", color: isVerified ? '#09090B' : (isDark ? '#09090B' : '#FFFFFF') }}>check</span>
             )}
           </div>
-          <div className="flex items-center gap-2 mt-0.5">
-            <span className="text-xs font-bold" style={{ color: diffColor }}>{problem.difficulty}</span>
-            <span style={{ color: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.15)' }}>·</span>
-            <span className="text-xs" style={{ color: textSec }}>{problem.platform}</span>
+
+          {/* Info */}
+          <div className="flex-grow min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <p className="text-[13px] font-semibold truncate" style={{ color: isDone ? textSec : textPri, textDecoration: isDone && !isVerified ? 'line-through' : 'none' }}>
+                {problem.number ? `#${problem.number} · ` : ''}{problem.title}
+              </p>
+              {isVerified && (
+                <span className="text-[11px] font-medium px-2 py-0.5 rounded-md" style={{ background: okBg, color: okColor, border: `1px solid ${okBorder}` }}>
+                  Verified
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2 mt-1">
+              <span className="text-xs font-medium" style={{ color: diffColor }}>{problem.difficulty}</span>
+              <span style={{ color: isDark ? 'rgba(255,255,255,0.16)' : 'rgba(9,9,11,0.18)' }}>·</span>
+              <span className="text-xs" style={{ color: textSec }}>{problem.platform}</span>
+            </div>
           </div>
         </div>
 
@@ -1200,11 +1209,11 @@ function ProblemRow({ problem, isDone, isVerified, onToggle, onVerify, verifying
           {problem.hint && (
             <button
               onClick={() => setDrawer(drawer === 'hint' ? null : 'hint')}
-              className="text-xs font-bold px-3 py-1.5 rounded-lg transition-colors"
+              className="text-xs font-medium px-3 py-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
               style={{
-                background: drawer === 'hint' ? 'rgba(99,102,241,0.15)' : (isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)'),
-                color: drawer === 'hint' ? '#6366F1' : textSec,
-                border: `1px solid ${drawer === 'hint' ? 'rgba(99,102,241,0.3)' : border}`,
+                background: drawer === 'hint' ? btnBg : surfLow,
+                color: drawer === 'hint' ? btnFg : textSec,
+                border: `1px solid ${border}`,
               }}
             >
               Hint
@@ -1212,23 +1221,22 @@ function ProblemRow({ problem, isDone, isVerified, onToggle, onVerify, verifying
           )}
           <button
             onClick={onAsk}
-            className="text-xs font-bold px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1"
-            style={{ background: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)', color: textSec, border: `1px solid ${border}` }}
+            className="text-xs font-medium px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap"
+            style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}
           >
-            <span className="material-symbols-outlined" style={{ fontSize: '12px', fontVariationSettings: "'FILL' 1" }}>auto_awesome</span>
-            Ask AI
+            <span>Ask Mentor</span>
           </button>
           {problem.slug && !isVerified && (
             <button
               onClick={() => onVerify(problem)}
               disabled={verifying === problem.id}
-              className="text-xs font-bold px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1 disabled:opacity-60"
-              style={{ background: 'rgba(34,197,94,0.1)', color: '#5FA885', border: '1px solid rgba(34,197,94,0.25)' }}
+              className="text-xs font-medium px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1 disabled:opacity-50 cursor-pointer whitespace-nowrap"
+              style={{ background: okBg, color: okColor, border: `1px solid ${okBorder}` }}
             >
               {verifying === problem.id
-                ? <span className="w-3 h-3 border border-green-400 border-t-transparent rounded-full animate-spin" />
-                : <span className="material-symbols-outlined" style={{ fontSize: '12px', fontVariationSettings: "'FILL' 1" }}>verified</span>}
-              {verifying === problem.id ? 'Checking…' : 'I solved it'}
+                ? <span className="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin" />
+                : <span className="material-symbols-outlined" style={{ fontSize: '13px', fontVariationSettings: "'FILL' 1" }}>verified</span>}
+              {verifying === problem.id ? 'Checking...' : 'Check'}
             </button>
           )}
           <a
@@ -1247,11 +1255,11 @@ function ProblemRow({ problem, isDone, isVerified, onToggle, onVerify, verifying
                 }, '*');
               } catch {}
             }}
-            className="text-xs font-bold px-3 py-1.5 rounded-lg transition-opacity hover:opacity-75 flex items-center gap-1"
-            style={{ background: 'rgba(99,102,241,0.1)', color: '#6366F1', border: '1px solid rgba(99,102,241,0.25)' }}
+            className="text-xs font-semibold px-3.5 py-1.5 rounded-lg transition-opacity hover:opacity-85 flex items-center gap-1 whitespace-nowrap"
+            style={{ background: btnBg, color: btnFg, border: `1px solid ${border}` }}
           >
             Solve
-            <span className="material-symbols-outlined" style={{ fontSize: '11px' }}>open_in_new</span>
+            <span className="material-symbols-outlined" style={{ fontSize: '12px' }}>open_in_new</span>
           </a>
         </div>
       </div>
@@ -1259,16 +1267,16 @@ function ProblemRow({ problem, isDone, isVerified, onToggle, onVerify, verifying
       {/* Drawer */}
       {drawer && (
         <div className="px-5 pb-4" style={{ borderTop: `1px solid ${border}` }}>
-          <div className="rounded-xl px-4 py-3 mt-3" style={{ background: isDark ? 'rgba(99,102,241,0.07)' : 'rgba(99,102,241,0.05)', border: '1px solid rgba(99,102,241,0.15)' }}>
-            <p className="text-xs font-bold uppercase tracking-widest mb-2" style={{ color: '#6366F1' }}>
+          <div className="rounded-xl px-4 py-3 mt-3" style={{ background: surfLow, border: `1px solid ${border}` }}>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] mb-1.5" style={{ color: textPri }}>
               {drawer === 'hint' ? 'Hint' : 'Explanation'}
             </p>
-            <p className="text-[12px] leading-relaxed" style={{ color: textSec }}>
+            <p className="text-[13px] leading-relaxed" style={{ color: textSec }}>
               {drawer === 'hint' ? problem.hint : problem.explanation}
             </p>
             {drawer === 'hint' && problem.explanation && (
-              <button onClick={() => setDrawer('explain')} className="mt-2.5 text-xs font-bold hover:opacity-75 transition-opacity" style={{ color: '#6366F1' }}>
-                Show full explanation →
+              <button onClick={() => setDrawer('explain')} className="mt-2.5 text-xs font-semibold hover:opacity-75 transition-opacity cursor-pointer" style={{ color: textPri }}>
+                Show explanation
               </button>
             )}
           </div>
@@ -1284,9 +1292,21 @@ function ProblemRow({ problem, isDone, isVerified, onToggle, onVerify, verifying
 function Toast({ msg, ok, onDone }) {
   useEffect(() => { const t = setTimeout(onDone, 3000); return () => clearTimeout(t); }, [onDone]);
   return (
-    <div className="fixed bottom-6 right-6 z-[500] flex items-center gap-2 px-4 py-3 rounded-2xl shadow-xl text-sm font-semibold text-white animate-fade-in"
-      style={{ background: ok ? '#5FA885' : '#EF4444', boxShadow: `0 8px 24px -6px ${ok ? 'rgba(34,197,94,0.5)' : 'rgba(239,68,68,0.5)'}` }}>
-      <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 1" }}>{ok ? 'check_circle' : 'info'}</span>
+    <div
+      className="fixed bottom-6 right-6 z-[500] flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold animate-fade-in"
+      style={{
+        background: '#121215',
+        color: '#F4F4F5',
+        border: `1px solid ${ok ? 'rgba(107,191,151,0.45)' : 'rgba(217,119,119,0.45)'}`,
+        boxShadow: '0 14px 32px -12px rgba(0,0,0,0.65)',
+      }}
+    >
+      <span
+        className="material-symbols-outlined text-sm"
+        style={{ fontVariationSettings: "'FILL' 1", color: ok ? '#6BBF97' : '#D97777' }}
+      >
+        {ok ? 'check_circle' : 'info'}
+      </span>
       {msg}
     </div>
   );
@@ -1668,6 +1688,8 @@ function PlanViewPage({ theme, toggleTheme }) {
       if (event.source !== window) return;
       const data = event.data;
       if (!data || data.type !== 'ALGOMIND_SUBMISSION_ACCEPTED') return;
+      const src = String(data.source || '').toLowerCase();
+      if (src === 'challenge' || src === 'assignment' || src === 'exam' || data.blockedInChallenge) return;
       const acceptedSlug = String(data.slug || '').trim().toLowerCase();
       if (!acceptedSlug) return;
 
@@ -1718,17 +1740,29 @@ function PlanViewPage({ theme, toggleTheme }) {
     navigate(`/chatbot?ask=${q}`);
   }, [navigate]);
 
-  const textPri = isDark ? '#e3e2e5' : '#0F172A';
-  const textSec = isDark ? '#908fa0' : '#64748B';
-  const border  = isDark ? 'rgba(70,69,84,0.18)' : 'rgba(0,0,0,0.07)';
-  const surface = isDark ? '#141416' : '#FFFFFF';
+  const textPri = isDark ? '#F4F4F5' : '#09090B';
+  const textSec = isDark ? '#A1A1AA' : '#52525B';
+  const border  = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(9,9,11,0.10)';
+  const surface = isDark
+    ? 'linear-gradient(145deg, #161619 0%, #121215 100%)'
+    : 'linear-gradient(145deg, #FFFFFF 0%, #F7F7F9 100%)';
+  const surfLow = isDark ? '#18181B' : '#F4F4F6';
+  const btnBg   = isDark ? '#F4F4F5' : '#FFFFFF';
+  const btnFg   = isDark ? '#09090B' : '#18181B';
+  const okColor = isDark ? '#6BBF97' : '#2F855A';
+  const okBg    = isDark ? 'rgba(95,168,133,0.12)' : 'rgba(47,133,90,0.09)';
+  const okBorder = isDark ? 'rgba(95,168,133,0.32)' : 'rgba(47,133,90,0.26)';
+  const accent  = isDark ? '#A78BFA' : '#7C3AED';
 
   /* ── Loading state ── */
   if (loadingTopics || !topic) {
     return (
       <DashboardLayout theme={theme} toggleTheme={toggleTheme}>
         <div className="flex items-center justify-center h-64">
-          <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+          <div
+            className="w-7 h-7 border-2 border-t-transparent rounded-full animate-spin"
+            style={{ borderColor: textPri, borderTopColor: 'transparent' }}
+          />
         </div>
       </DashboardLayout>
     );
@@ -1740,7 +1774,7 @@ function PlanViewPage({ theme, toggleTheme }) {
 
   return (
     <DashboardLayout theme={theme} toggleTheme={toggleTheme}>
-      <div className="max-w-6xl mx-auto pb-20">
+      <div className="max-w-6xl mx-auto pb-16 px-1 sm:px-2">
 
         {/* ── Topic Strip: Full Complete Plan Order Visible (No native scrollbar) ── */}
         <div className="flex items-center justify-between gap-3 mb-6">
@@ -1750,9 +1784,9 @@ function PlanViewPage({ theme, toggleTheme }) {
           >
             {/* Completed count badge */}
             {completedSet.size > 0 && (
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold shrink-0"
-                style={{ background: 'rgba(34,197,94,0.1)', color: '#5FA885', border: '1px solid rgba(34,197,94,0.2)' }}>
-                <span className="material-symbols-outlined" style={{ fontSize: '12px', fontVariationSettings: "'FILL' 1" }}>check_circle</span>
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium shrink-0"
+                style={{ background: okBg, color: okColor, border: `1px solid ${okBorder}` }}>
+                <span className="material-symbols-outlined" style={{ fontSize: '13px', fontVariationSettings: "'FILL' 1" }}>check_circle</span>
                 {completedSet.size} done
               </div>
             )}
@@ -1764,17 +1798,14 @@ function PlanViewPage({ theme, toggleTheme }) {
               const isActive = idx === currentIdx;
               const isPast   = completedSet.has(id);
               const isMaster2 = id.endsWith('-2') || id === 'dp-3';
-              // Future topics that are not completed are locked (cannot jump ahead)
               const isLocked = !isPast && !isActive && (idx > currentIdx);
 
               const handleTopicClick = () => {
                 if (isActive) return;
-                // Allow navigating back to completed or earlier topics
                 if (isPast || idx <= currentIdx) {
                   setCurrentIdx(idx);
                   return;
                 }
-                // Disallow skipping ahead to locked future topics
                 setToast({
                   msg: `Topic #${idx + 1} (${t.name}) is locked. Complete Topic #${currentIdx + 1} (${TOPIC_MAP[topicQueue[currentIdx]]?.name}) first.`,
                   ok: false
@@ -1785,32 +1816,28 @@ function PlanViewPage({ theme, toggleTheme }) {
                 <button
                   key={`${id}-${idx}`}
                   onClick={handleTopicClick}
-                  className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-gpu shrink-0"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-gpu shrink-0"
                   style={{
-                    background: isActive
-                      ? (isMaster2 ? 'linear-gradient(135deg, #7C3AED, #7C3AED)' : '#6366F1')
-                      : isPast
-                        ? (isDark ? 'rgba(99,102,241,0.12)' : 'rgba(99,102,241,0.08)')
-                        : (isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)'),
-                    color: isActive ? '#fff' : isPast ? '#818CF8' : (isDark ? '#64748B' : '#94A3B8'),
-                    border: `1px solid ${isActive ? 'transparent' : isPast ? 'rgba(99,102,241,0.25)' : border}`,
-                    boxShadow: isActive ? '0 4px 14px -4px rgba(99,102,241,0.5)' : 'none',
+                    background: isActive ? btnBg : surfLow,
+                    color: isActive ? btnFg : isPast ? textPri : textSec,
+                    border: `1px solid ${isActive ? (isDark ? 'transparent' : 'rgba(9,9,11,0.16)') : border}`,
+                    boxShadow: isActive && !isDark ? '0 2px 8px -2px rgba(9,9,11,0.10)' : 'none',
                     cursor: isLocked ? 'not-allowed' : 'pointer',
-                    opacity: isLocked ? 0.55 : 1,
+                    opacity: isLocked ? 0.5 : 1,
                   }}
                   title={isLocked ? `Topic #${idx + 1} (${t.name}) is locked. Complete Topic #${currentIdx + 1} first.` : (isPast ? `Review #${idx + 1} (${t.name})` : t.name)}
                 >
                   {isPast ? (
-                    <span className="material-symbols-outlined text-xs" style={{ fontVariationSettings: "'FILL' 1", color: '#5FA885' }}>check_circle</span>
+                    <span className="material-symbols-outlined text-xs" style={{ fontVariationSettings: "'FILL' 1", color: okColor }}>check_circle</span>
                   ) : isLocked ? (
                     <span className="material-symbols-outlined text-xs opacity-70">lock</span>
                   ) : (
-                    <span className="opacity-50 text-xs">#{idx + 1}</span>
+                    <span className="opacity-60 font-mono text-[11px]">#{idx + 1}</span>
                   )}
                   <span>{t.name}</span>
                   {isMaster2 && (
-                    <span className="text-xs font-bold px-1.5 py-0.2 rounded-full uppercase"
-                      style={{ background: isActive ? 'rgba(255,255,255,0.25)' : 'rgba(168,85,247,0.2)', color: isActive ? '#fff' : '#C084FC' }}>
+                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded uppercase"
+                      style={{ background: isActive ? (isDark ? 'rgba(9,9,11,0.12)' : 'rgba(9,9,11,0.06)') : (isDark ? 'rgba(167,139,250,0.12)' : 'rgba(124,58,237,0.08)'), color: isActive ? btnFg : accent }}>
                       Master II
                     </span>
                   )}
@@ -1821,110 +1848,90 @@ function PlanViewPage({ theme, toggleTheme }) {
 
           <button
             onClick={openPlanEditor}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition-gpu hover:opacity-85 cursor-pointer shrink-0"
-            style={{ background: isDark ? 'rgba(99,102,241,0.12)' : 'rgba(99,102,241,0.08)', color: '#818CF8', border: '1px solid rgba(99,102,241,0.25)' }}>
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition-gpu hover:opacity-85 cursor-pointer shrink-0 whitespace-nowrap"
+            style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}>
             <span className="material-symbols-outlined text-sm">tune</span>
             <span>Edit Plan</span>
           </button>
         </div>
 
-        {/* ── Active Teaching Session Banner (when routed from Analytics or user requested) ── */}
+        {/* ── Active Teaching Session Banner ── */}
         {teachingMode && (
-          <div className="rounded-2xl p-5 mb-8 border backdrop-blur-xl animate-fade-in"
-            style={{
-              background: isMasterII
-                ? (isDark ? 'linear-gradient(135deg, rgba(124,58,237,0.18), rgba(168,85,247,0.08))' : 'linear-gradient(135deg, rgba(124,58,237,0.12), rgba(168,85,247,0.05))')
-                : (isDark ? 'linear-gradient(135deg, rgba(99,102,241,0.12), rgba(168,85,247,0.06))' : 'linear-gradient(135deg, rgba(99,102,241,0.08), rgba(168,85,247,0.04))'),
-              borderColor: isMasterII
-                ? (isDark ? 'rgba(168,85,247,0.4)' : 'rgba(124,58,237,0.3)')
-                : (isDark ? 'rgba(99,102,241,0.3)' : 'rgba(99,102,241,0.2)'),
-            }}>
+          <div className="rounded-2xl p-5 mb-6 border"
+            style={{ background: surface, borderColor: border }}>
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-sm" style={{ color: isMasterII ? '#C084FC' : '#818CF8' }}>
+                <span className="material-symbols-outlined text-sm" style={{ color: textPri }}>
                   {isMasterII ? 'workspace_premium' : 'school'}
                 </span>
-                <span className="text-xs font-bold uppercase tracking-wider" style={{ color: isMasterII ? '#C084FC' : '#818CF8' }}>
+                <span className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: textSec }}>
                   {isMasterII ? 'Master II Advanced Track' : 'Guided Teaching Session'}
                 </span>
               </div>
               <button
                 onClick={() => setTeachingMode(false)}
-                className="text-xs font-semibold px-2 py-0.5 rounded-md hover:opacity-75 transition-opacity cursor-pointer"
-                style={{ background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)', color: textSec }}>
+                className="text-xs font-medium px-2.5 py-1 rounded-md hover:opacity-75 transition-opacity cursor-pointer"
+                style={{ background: surfLow, color: textSec, border: `1px solid ${border}` }}>
                 Dismiss
               </button>
             </div>
             <div className="flex items-center gap-2 mb-1 flex-wrap">
-              <h3 className="text-base font-bold" style={{ color: textPri }}>
-                {isMasterII ? `Master II · Advanced Curriculum: ${topic.name}` : `Mastering ${topic.name}`}
+              <h3 className="text-sm font-semibold" style={{ color: textPri }}>
+                {isMasterII ? `Master II · ${topic.name}` : `Learning ${topic.name}`}
               </h3>
               {isMasterII && (
-                <span className="text-xs font-bold px-2 py-0.5 rounded-full"
-                  style={{ background: 'rgba(168,85,247,0.2)', color: '#D8B4FE', border: '1px solid rgba(168,85,247,0.3)' }}>
-                  Higher Difficulty (Hards Included)
+                <span className="text-[11px] font-medium px-2 py-0.5 rounded-md"
+                  style={{ background: isDark ? 'rgba(167,139,250,0.12)' : 'rgba(124,58,237,0.08)', color: accent }}>
+                  Hard &amp; Advanced
                 </span>
               )}
             </div>
             <p className="text-xs leading-relaxed" style={{ color: textSec }}>
               {isMasterII
-                ? 'You have already verified foundational mastery in this topic. This Master II curriculum challenges you with advanced techniques, Hard-level constraints, and complex state optimizations.'
-                : 'Absorb the fundamental concept, state representation, and invariants below before proceeding with the mandatory verified practice set.'}
+                ? 'Foundational mastery verified. This module focuses on advanced techniques, Hard constraints, and state optimizations.'
+                : 'Review the concept and key ideas below, ask questions by text or voice, then complete the verified practice set.'}
             </p>
 
-            {/* Prerequisite warning if high level */}
             {!isMasterII && (topic.level === 'Advanced' || topic.level === 'Expert' || topic.id === 'dp-1' || topic.id === 'graphs-1') && !completedSet.has('arrays-1') && (
               <div className="mt-3.5 p-3 rounded-xl border flex items-start gap-2.5"
-                style={{ background: 'rgba(239,68,68,0.08)', borderColor: 'rgba(239,68,68,0.25)' }}>
-                <span className="material-symbols-outlined text-base shrink-0 mt-0.5" style={{ color: '#EF4444' }}>warning</span>
+                style={{ background: isDark ? 'rgba(217,119,119,0.08)' : 'rgba(184,50,50,0.06)', borderColor: isDark ? 'rgba(217,119,119,0.28)' : 'rgba(184,50,50,0.22)' }}>
+                <span className="material-symbols-outlined text-base shrink-0 mt-0.5" style={{ color: isDark ? '#D97777' : '#B83232' }}>warning</span>
                 <div className="text-xs" style={{ color: textPri }}>
-                  <strong style={{ color: '#EF4444' }}>Prerequisite Advisory:</strong> {topic.name} is classified as {topic.level}. We recommend solidifying basic data structures (Arrays, Recursion, Two Pointers) before tackling these advanced patterns.
+                  <strong style={{ color: isDark ? '#D97777' : '#B83232' }}>Prerequisite Note:</strong> {topic.name} is {topic.level}. Solidify Arrays, Recursion, and Two Pointers first if needed.
                 </div>
               </div>
             )}
           </div>
         )}
 
-        {/* ── Theory ── */}
-        <section className="mb-12">
-          <div className="flex items-start gap-4 mb-6">
+        {/* ── Theory + Inline Teaching Q&A (with Audio) ── */}
+        <section className="mb-10">
+          <div className="flex items-start gap-3.5 mb-4">
             <div
-              className="shrink-0 w-10 h-10 rounded-2xl flex items-center justify-center mt-0.5"
-              style={{
-                background: isDark ? 'linear-gradient(135deg, rgba(99,102,241,0.18), rgba(99,102,241,0.06))' : 'linear-gradient(135deg, rgba(99,102,241,0.12), rgba(99,102,241,0.04))',
-                border: '1px solid rgba(99,102,241,0.22)',
-              }}
+              className="shrink-0 w-9 h-9 rounded-xl flex items-center justify-center mt-0.5"
+              style={{ background: surfLow, border: `1px solid ${border}` }}
             >
-              <span className="material-symbols-outlined" style={{ color: '#6366F1', fontSize: '18px' }}>menu_book</span>
+              <span className="material-symbols-outlined" style={{ color: textPri, fontSize: '18px' }}>menu_book</span>
             </div>
-            <div className="flex-grow">
+            <div className="flex-grow min-w-0">
               <div className="flex items-center gap-2 mb-1 flex-wrap">
-                <p className="text-xs font-bold uppercase tracking-widest" style={{ color: isMasterII ? '#C084FC' : '#6366F1' }}>
-                  {isMasterII ? 'Master II Advanced Core' : 'Core Concept'}
+                <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: textSec }}>
+                  {isMasterII ? 'Master II Core' : 'Core Concept'}
                 </p>
-                <span className="text-xs px-2 py-0.5 rounded-full font-bold"
-                  style={{ background: topic.level === 'Foundation' ? 'rgba(99,102,241,0.1)' : topic.level === 'Expert' ? 'rgba(239,68,68,0.1)' : 'rgba(168,85,247,0.1)', color: topic.level === 'Foundation' ? '#6366F1' : topic.level === 'Expert' ? '#EF4444' : '#7C3AED' }}>
+                <span className="text-[11px] px-2 py-0.5 rounded-md font-medium"
+                  style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}>
                   {topic.level}
                 </span>
-                {isMasterII && (
-                  <span className="text-xs px-2 py-0.5 rounded-full font-bold"
-                    style={{ background: 'rgba(168,85,247,0.18)', color: '#D8B4FE', border: '1px solid rgba(168,85,247,0.3)' }}>
-                    Hard & Advanced Patterns
-                  </span>
-                )}
               </div>
-              <h2 className="text-2xl font-headline font-extrabold tracking-tight" style={{ color: textPri }}>{topic.theory.title}</h2>
+              <h2 className="text-lg font-headline font-bold tracking-tight" style={{ color: textPri }}>{topic.theory.title}</h2>
             </div>
           </div>
 
-          <div className="rounded-2xl p-6 mb-5" style={{ background: surface, border: `1px solid ${border}`, boxShadow: isDark ? '0 8px 24px -8px rgba(0,0,0,0.35)' : '0 8px 24px -8px rgba(99,102,241,0.07)' }}>
-            <p
-              className="text-sm leading-[1.95] whitespace-pre-line"
-              style={{ color: textSec }}
-            >
+          <div className="rounded-2xl p-5 sm:p-6" style={{ background: surface, border: `1px solid ${border}` }}>
+            <p className="text-[13px] leading-[1.85] whitespace-pre-line" style={{ color: textSec }}>
               {topic.theory.body.split(/(\*\*.*?\*\*)/g).map((part, i) =>
                 part.startsWith('**') && part.endsWith('**') && part.length > 4 ? (
-                  <strong key={i} style={{ color: textPri, fontWeight: 700 }}>
+                  <strong key={i} style={{ color: textPri, fontWeight: 600 }}>
                     {part.slice(2, -2)}
                   </strong>
                 ) : (
@@ -1932,40 +1939,45 @@ function PlanViewPage({ theme, toggleTheme }) {
                 )
               )}
             </p>
-            <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {topic.theory.keyIdeas.map((idea, i) => (
-                <div key={i} className="flex items-center gap-2 px-3 py-2.5 rounded-xl"
-                  style={{ background: isDark ? 'rgba(99,102,241,0.07)' : 'rgba(99,102,241,0.05)', border: '1px solid rgba(99,102,241,0.14)' }}>
-                  <span className="material-symbols-outlined shrink-0" style={{ fontSize: '14px', color: '#6366F1', fontVariationSettings: "'FILL' 1" }}>lightbulb</span>
+                <div key={i} className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl"
+                  style={{ background: surfLow, border: `1px solid ${border}` }}>
+                  <span className="material-symbols-outlined shrink-0" style={{ fontSize: '14px', color: textSec }}>subdirectory_arrow_right</span>
                   <span className="text-xs font-medium" style={{ color: textPri }}>{idea}</span>
                 </div>
               ))}
             </div>
           </div>
 
-          <button onClick={() => navigate('/chatbot')} className="flex items-center gap-2 text-sm font-bold transition-opacity hover:opacity-70" style={{ color: '#6366F1' }}>
-            <span className="w-7 h-7 rounded-xl flex items-center justify-center" style={{ background: 'rgba(99,102,241,0.12)', border: '1px solid rgba(99,102,241,0.2)' }}>
-              <span className="material-symbols-outlined" style={{ fontSize: '15px', fontVariationSettings: "'FILL' 1" }}>auto_awesome</span>
-            </span>
-            Explore more with MILO
-            <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>arrow_forward</span>
+          {/* Inline Teaching Q&A with User Voice/Audio & Teacher Audio Playback */}
+          <TeachingMentorPanel topic={topic} isDark={isDark} user={user} />
+
+          <button
+            type="button"
+            onClick={() => navigate('/chatbot')}
+            className="mt-3.5 inline-flex items-center gap-1.5 text-xs font-medium transition-opacity hover:opacity-75 cursor-pointer"
+            style={{ color: textSec }}
+          >
+            <span>Open full mentor chat</span>
+            <span className="material-symbols-outlined" style={{ fontSize: '15px' }}>arrow_forward</span>
           </button>
         </section>
 
         {/* ── Compulsory problems ── */}
-        <section className="mb-10">
-          <div className="flex items-center justify-between mb-5">
+        <section className="mb-8">
+          <div className="flex items-center justify-between mb-4">
             <div>
-              <p className="text-xs font-bold uppercase tracking-widest mb-1" style={{ color: textSec }}>Compulsory</p>
-              <h3 className="text-lg font-headline font-extrabold" style={{ color: textPri }}>Practice Problems</h3>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] mb-0.5" style={{ color: textSec }}>Required</p>
+              <h3 className="text-base font-headline font-bold" style={{ color: textPri }}>Practice Problems</h3>
             </div>
-            <span className="text-xs font-bold px-3 py-1.5 rounded-full transition-colors"
-              style={{ background: allCompDone ? 'rgba(34,197,94,0.1)' : (isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)'), color: allCompDone ? '#5FA885' : textSec, border: `1px solid ${allCompDone ? 'rgba(34,197,94,0.25)' : border}` }}>
+            <span className="text-xs font-mono font-medium px-3 py-1 rounded-lg"
+              style={{ background: allCompDone ? okBg : surfLow, color: allCompDone ? okColor : textSec, border: `1px solid ${allCompDone ? okBorder : border}` }}>
               {compDone}/{topic.compulsory.length} done
             </span>
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {topic.compulsory.map(p => (
               <ProblemRow
                 key={p.id}
@@ -1979,19 +1991,19 @@ function PlanViewPage({ theme, toggleTheme }) {
           </div>
 
           <p className="mt-3 text-xs" style={{ color: textSec }}>
-            Click "I solved it" to verify via LeetCode API · Ask AI for guidance
+            Solved problems sync automatically with the optional companion extension, or click Check to verify directly.
           </p>
         </section>
 
         {/* ── Optional problems ── */}
         {topic.optional.length > 0 && (
-          <section className="mb-12">
-            <div className="flex items-center gap-3 mb-5">
+          <section className="mb-10">
+            <div className="flex items-center gap-3 mb-4">
               <div className="flex-grow h-px" style={{ background: border }} />
-              <p className="text-xs font-bold uppercase tracking-widest shrink-0" style={{ color: textSec }}>Optional — Push Further</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] shrink-0" style={{ color: textSec }}>Extra Practice — Same Topic</p>
               <div className="flex-grow h-px" style={{ background: border }} />
             </div>
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {topic.optional.map(p => (
                 <ProblemRow
                   key={p.id}
@@ -2009,33 +2021,41 @@ function PlanViewPage({ theme, toggleTheme }) {
 
         {/* ── Next CTA ── */}
         <div
-          className="rounded-2xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
-          style={{ background: isDark ? 'linear-gradient(135deg, rgba(99,102,241,0.1) 0%, rgba(99,102,241,0.04) 100%)' : 'linear-gradient(135deg, rgba(99,102,241,0.07) 0%, rgba(99,102,241,0.02) 100%)', border: '1px solid rgba(99,102,241,0.2)' }}
+          className="rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+          style={{ background: surface, border: `1px solid ${border}` }}
         >
           <div>
             {!allCompDone && (
-              <p className="text-xs font-bold mb-1" style={{ color: '#F59E0B' }}>Complete all required problems to continue</p>
+              <p className="text-xs font-medium mb-1" style={{ color: isDark ? '#D4A85E' : '#A16207' }}>
+                Complete all required problems to unlock the next topic
+              </p>
             )}
-            <p className="text-sm font-bold" style={{ color: textPri }}>
+            <p className="text-sm font-semibold" style={{ color: textPri }}>
               {isLastInQueue
-                ? 'More topics being queued — great progress!'
+                ? 'End of current queue'
                 : nextTopic
                   ? `Up next: ${nextTopic.name}`
-                  : 'All queued topics done!'}
+                  : 'All queued topics done'}
             </p>
             <p className="text-xs mt-0.5" style={{ color: textSec }}>
-              {nextTopic ? nextTopic.level : 'Topics update based on your weak areas'}
+              {nextTopic ? nextTopic.level : 'Add more topics via Edit Plan'}
             </p>
           </div>
 
           <button
             onClick={goNext}
             disabled={!allCompDone}
-            className="flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm text-white transition-gpu hover:scale-[1.02] active:scale-[0.98] shrink-0"
-            style={{ background: 'linear-gradient(135deg, #6366F1 0%, #5E5DF0 28%, #5652EB 56%, #4F46E5 82%, #493EDB 100%)', boxShadow: allCompDone ? '0 8px 20px -6px rgba(99,102,241,0.5)' : 'none', opacity: allCompDone ? 1 : 0.4, cursor: allCompDone ? 'pointer' : 'not-allowed' }}
+            className="flex items-center gap-2 px-5 py-2.5 rounded-lg font-semibold text-xs transition-gpu shrink-0 whitespace-nowrap"
+            style={{
+              background: btnBg,
+              color: btnFg,
+              border: `1px solid ${border}`,
+              opacity: allCompDone ? 1 : 0.4,
+              cursor: allCompDone ? 'pointer' : 'not-allowed',
+            }}
           >
             Next Topic
-            <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>arrow_forward</span>
+            <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>arrow_forward</span>
           </button>
         </div>
 
@@ -2046,34 +2066,34 @@ function PlanViewPage({ theme, toggleTheme }) {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-md animate-fade-in">
           <div
             className="w-full max-w-5xl h-[92vh] max-h-[850px] flex flex-col rounded-2xl shadow-2xl relative border overflow-hidden"
-            style={{ background: isDark ? '#141416' : '#FFFFFF', borderColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)' }}
+            style={{ background: isDark ? '#121215' : '#F5F5F7', borderColor: border }}
           >
             {/* Modal Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b shrink-0" style={{ borderColor: border }}>
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl flex items-center justify-center text-indigo-400"
-                  style={{ background: 'rgba(99,102,241,0.15)', border: '1px solid rgba(99,102,241,0.3)' }}>
-                  <span className="material-symbols-outlined text-xl">auto_stories</span>
+                <div className="w-9 h-9 rounded-xl flex items-center justify-center"
+                  style={{ background: surfLow, border: `1px solid ${border}`, color: textPri }}>
+                  <span className="material-symbols-outlined text-lg">auto_stories</span>
                 </div>
                 <div>
-                  <h3 className="text-base font-headline font-bold" style={{ color: textPri }}>
+                  <h3 className="text-sm font-headline font-bold" style={{ color: textPri }}>
                     Curriculum Plan Manager
                   </h3>
                   <p className="text-xs" style={{ color: textSec }}>
-                    Assemble and reorder your personalized syllabus from 320+ verified topics
+                    Assemble and reorder your personalized syllabus from 320+ topics
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold px-2.5 py-1 rounded-full"
-                  style={{ background: 'rgba(99,102,241,0.12)', color: '#818CF8', border: '1px solid rgba(99,102,241,0.25)' }}>
-                  {draftQueue.length} In Plan
+                <span className="text-xs font-mono font-medium px-2.5 py-1 rounded-lg"
+                  style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}>
+                  {draftQueue.length} in plan
                 </span>
                 <button
                   onClick={() => setEditPlanOpen(false)}
-                  className="p-1.5 rounded-xl hover:opacity-75 cursor-pointer"
-                  style={{ background: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)', color: textSec }}
+                  className="p-1.5 rounded-lg hover:opacity-75 cursor-pointer"
+                  style={{ background: surfLow, color: textSec, border: `1px solid ${border}` }}
                 >
                   <span className="material-symbols-outlined text-lg">close</span>
                 </button>
@@ -2085,18 +2105,19 @@ function PlanViewPage({ theme, toggleTheme }) {
               
               {/* Left Column: Active Learning Sequence (5 cols) */}
               <div className="lg:col-span-5 border-b lg:border-b-0 lg:border-r flex flex-col min-h-0 p-4 sm:p-5"
-                style={{ borderColor: border, background: isDark ? 'rgba(0,0,0,0.2)' : 'rgba(0,0,0,0.01)' }}>
+                style={{ borderColor: border, background: isDark ? 'rgba(0,0,0,0.22)' : 'rgba(9,9,11,0.015)' }}>
                 <div className="flex items-center justify-between mb-3 shrink-0">
-                  <span className="text-xs font-bold uppercase tracking-wider" style={{ color: textSec }}>
-                    Active Plan Sequence ({draftQueue.length})
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: textSec }}>
+                    Active Sequence ({draftQueue.length})
                   </span>
                   <button
                     onClick={handleAutoReform}
-                    className="text-xs font-semibold text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
+                    className="text-xs font-medium hover:opacity-75 flex items-center gap-1 cursor-pointer"
+                    style={{ color: textPri }}
                     title="Sort foundational prerequisites first"
                   >
                     <span className="material-symbols-outlined text-xs">auto_fix_high</span>
-                    Auto-Order Fundamentals
+                    Auto-Order
                   </button>
                 </div>
 
@@ -2110,43 +2131,29 @@ function PlanViewPage({ theme, toggleTheme }) {
                       <div
                         key={`${id}-${idx}`}
                         className="flex items-center justify-between p-2.5 rounded-xl border transition-gpu"
-                        style={{ background: isDark ? 'rgba(255,255,255,0.03)' : '#FFFFFF', borderColor: border }}
+                        style={{ background: isDark ? '#161619' : '#FFFFFF', borderColor: border }}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <span className="text-xs font-mono font-bold w-5 shrink-0 text-indigo-400">
-                            #{idx + 1}
+                          <span className="text-xs font-mono font-semibold w-6 shrink-0" style={{ color: textSec }}>
+                            {String(idx + 1).padStart(2, '0')}
                           </span>
                           <div className="min-w-0">
-                            <p className="text-xs font-bold truncate" style={{ color: textPri }}>
+                            <p className="text-xs font-semibold truncate" style={{ color: textPri }}>
                               {t.name}
                             </p>
-                            <div className="flex items-center gap-1.5 mt-0.5">
-                              <span className="text-xs px-1.5 py-0.2 rounded font-medium"
-                                style={{
-                                  background: t.category === 'OOPS & Architecture' ? 'rgba(236,72,153,0.15)'
-                                    : t.category === 'Low-Level Design' ? 'rgba(245,158,11,0.15)'
-                                    : 'rgba(99,102,241,0.15)',
-                                  color: t.category === 'OOPS & Architecture' ? '#EC4899'
-                                    : t.category === 'Low-Level Design' ? '#F59E0B'
-                                    : '#818CF8'
-                                }}
+                            <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                              <span className="text-[11px] px-1.5 py-0.5 rounded font-medium"
+                                style={{ background: surfLow, color: textSec, border: `1px solid ${border}` }}
                               >
                                 {t.category || 'DSA'}
                               </span>
-                              <span className="text-xs px-1.5 py-0.2 rounded font-medium"
-                                style={{
-                                  background: t.level === 'Expert' ? 'rgba(239,68,68,0.15)'
-                                    : t.level === 'Advanced' ? 'rgba(168,85,247,0.15)'
-                                    : 'rgba(59,130,246,0.15)',
-                                  color: t.level === 'Expert' ? '#EF4444'
-                                    : t.level === 'Advanced' ? '#7C3AED'
-                                    : '#3B82F6'
-                                }}
+                              <span className="text-[11px] px-1.5 py-0.5 rounded font-medium"
+                                style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}
                               >
                                 {t.level}
                               </span>
                               {isPast && (
-                                <span className="text-xs font-semibold text-emerald-500 flex items-center gap-0.5">
+                                <span className="text-[11px] font-medium flex items-center gap-0.5" style={{ color: okColor }}>
                                   <span className="material-symbols-outlined text-xs">check_circle</span>
                                   Done
                                 </span>
@@ -2160,7 +2167,8 @@ function PlanViewPage({ theme, toggleTheme }) {
                           <button
                             onClick={() => moveUp(idx)}
                             disabled={idx === 0}
-                            className="p-1 rounded hover:bg-white/10 disabled:opacity-20 cursor-pointer text-slate-400 hover:text-indigo-400"
+                            className="p-1 rounded hover:opacity-80 disabled:opacity-20 cursor-pointer"
+                            style={{ color: textSec }}
                             title="Move earlier"
                           >
                             <span className="material-symbols-outlined text-sm">arrow_upward</span>
@@ -2168,7 +2176,8 @@ function PlanViewPage({ theme, toggleTheme }) {
                           <button
                             onClick={() => moveDown(idx)}
                             disabled={idx === draftQueue.length - 1}
-                            className="p-1 rounded hover:bg-white/10 disabled:opacity-20 cursor-pointer text-slate-400 hover:text-indigo-400"
+                            className="p-1 rounded hover:opacity-80 disabled:opacity-20 cursor-pointer"
+                            style={{ color: textSec }}
                             title="Move later"
                           >
                             <span className="material-symbols-outlined text-sm">arrow_downward</span>
@@ -2176,7 +2185,8 @@ function PlanViewPage({ theme, toggleTheme }) {
                           <button
                             onClick={() => removeTopic(id)}
                             disabled={draftQueue.length <= 1}
-                            className="p-1 rounded hover:bg-red-500/10 disabled:opacity-20 cursor-pointer text-red-400 ml-1"
+                            className="p-1 rounded hover:opacity-80 disabled:opacity-20 cursor-pointer ml-1"
+                            style={{ color: isDark ? '#D97777' : '#B83232' }}
                             title="Remove topic"
                           >
                             <span className="material-symbols-outlined text-sm">delete</span>
@@ -2194,23 +2204,24 @@ function PlanViewPage({ theme, toggleTheme }) {
                 {/* Search Bar & Instant Filter */}
                 <div className="space-y-3 shrink-0 mb-3">
                   <div className="relative">
-                    <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-lg text-slate-400">
+                    <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-lg" style={{ color: textSec }}>
                       search
                     </span>
                     <input
                       type="text"
                       value={catalogSearch}
                       onChange={(e) => setCatalogSearch(e.target.value)}
-                      placeholder="Search 320+ topics (e.g., Red-Black Tree, Dijkstra, SOLID, LLD Uber, Trie)..."
-                      className="w-full pl-9 pr-9 py-2 text-xs rounded-xl border outline-none transition-gpu focus:border-indigo-500"
-                      style={{ background: isDark ? '#1e1f23' : '#EDEDEF', borderColor: border, color: textPri }}
+                      placeholder="Search 320+ topics (e.g., Red-Black Tree, Dijkstra, SOLID, Trie)..."
+                      className="w-full pl-9 pr-9 py-2 text-xs rounded-xl border outline-none transition-gpu"
+                      style={{ background: surfLow, borderColor: border, color: textPri }}
                     />
                     {catalogSearch && (
                       <button
                         onClick={() => setCatalogSearch('')}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-200"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs cursor-pointer"
+                        style={{ color: textSec }}
                       >
-                        ✕
+                        Clear
                       </button>
                     )}
                   </div>
@@ -2223,11 +2234,11 @@ function PlanViewPage({ theme, toggleTheme }) {
                         <button
                           key={cat}
                           onClick={() => setCatalogCategory(cat)}
-                          className="px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-gpu cursor-pointer shrink-0"
+                          className="px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-gpu cursor-pointer shrink-0"
                           style={{
-                            background: isSel ? '#6366F1' : (isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)'),
-                            color: isSel ? '#FFFFFF' : textSec,
-                            border: `1px solid ${isSel ? 'transparent' : border}`
+                            background: isSel ? btnBg : surfLow,
+                            color: isSel ? btnFg : textSec,
+                            border: `1px solid ${isSel ? (isDark ? 'transparent' : 'rgba(9,9,11,0.16)') : border}`
                           }}
                         >
                           {cat}
@@ -2244,7 +2255,8 @@ function PlanViewPage({ theme, toggleTheme }) {
                         <button
                           key={lvl}
                           onClick={() => setCatalogLevel(lvl)}
-                          className={`px-1.5 py-0.5 rounded text-xs cursor-pointer ${catalogLevel === lvl ? 'font-bold text-indigo-400 underline' : 'opacity-70 hover:opacity-100'}`}
+                          className={`px-1.5 py-0.5 rounded text-xs cursor-pointer ${catalogLevel === lvl ? 'font-semibold underline' : 'opacity-70 hover:opacity-100'}`}
+                          style={{ color: catalogLevel === lvl ? textPri : textSec }}
                         >
                           {lvl}
                         </button>
@@ -2262,38 +2274,32 @@ function PlanViewPage({ theme, toggleTheme }) {
                         key={t.id}
                         className="p-3 rounded-xl border transition-gpu flex items-center justify-between gap-3"
                         style={{
-                          background: isDark ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.02)',
-                          borderColor: inPlan ? 'rgba(34,197,94,0.3)' : border
+                          background: isDark ? '#161619' : '#FFFFFF',
+                          borderColor: inPlan ? okBorder : border
                         }}
                       >
                         <div className="min-w-0 flex-grow">
-                          <div className="flex items-center gap-2">
-                            <h4 className="text-xs font-bold truncate" style={{ color: textPri }}>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h4 className="text-xs font-semibold truncate" style={{ color: textPri }}>
                               {t.name}
                             </h4>
-                            <span className="text-xs px-1.5 py-0.2 rounded font-medium"
-                              style={{
-                                background: t.level === 'Expert' ? 'rgba(239,68,68,0.15)'
-                                  : t.level === 'Advanced' ? 'rgba(168,85,247,0.15)'
-                                  : 'rgba(59,130,246,0.15)',
-                                color: t.level === 'Expert' ? '#EF4444'
-                                  : t.level === 'Advanced' ? '#7C3AED'
-                                  : '#3B82F6'
-                              }}
+                            <span className="text-[11px] px-1.5 py-0.5 rounded font-medium"
+                              style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}
                             >
                               {t.level}
                             </span>
-                            <span className="text-xs px-1.5 py-0.2 rounded font-medium" style={{ color: textSec }}>
+                            <span className="text-[11px] font-medium" style={{ color: textSec }}>
                               {t.category}
                             </span>
                           </div>
-                          <p className="text-xs opacity-75 mt-0.5 line-clamp-1" style={{ color: textSec }}>
+                          <p className="text-xs opacity-80 mt-0.5 line-clamp-1" style={{ color: textSec }}>
                             {t.theory?.body || t.theory?.title}
                           </p>
                           {t.theory?.keyIdeas && (
                             <div className="flex items-center gap-1.5 mt-1 overflow-hidden">
                               {t.theory.keyIdeas.slice(0, 2).map((idea, i) => (
-                                <span key={i} className="text-xs px-1.5 py-0.2 rounded bg-white/5 text-slate-400 truncate max-w-[140px]">
+                                <span key={i} className="text-[11px] px-1.5 py-0.5 rounded truncate max-w-[160px]"
+                                  style={{ background: surfLow, color: textSec }}>
                                   {idea}
                                 </span>
                               ))}
@@ -2304,15 +2310,16 @@ function PlanViewPage({ theme, toggleTheme }) {
                         {/* Add / Added Button */}
                         <div className="shrink-0">
                           {inPlan ? (
-                            <div className="flex items-center gap-1 text-xs font-semibold text-emerald-500 px-2.5 py-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10">
+                            <div className="flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-lg border"
+                              style={{ color: okColor, borderColor: okBorder, background: okBg }}>
                               <span className="material-symbols-outlined text-xs">check</span>
                               In Plan
                             </div>
                           ) : (
                             <button
                               onClick={() => addSpecificTopic(t.id)}
-                              className="flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-lg transition-gpu hover:opacity-90 active:scale-95 cursor-pointer text-white"
-                              style={{ background: '#6366F1' }}
+                              className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg transition-gpu hover:opacity-85 cursor-pointer whitespace-nowrap"
+                              style={{ background: btnBg, color: btnFg, border: `1px solid ${border}` }}
                             >
                               <span className="material-symbols-outlined text-xs">add</span>
                               Add
@@ -2329,7 +2336,8 @@ function PlanViewPage({ theme, toggleTheme }) {
                       <p className="text-xs font-semibold">No topics found matching "{catalogSearch}"</p>
                       <button
                         onClick={() => { setCatalogSearch(''); setCatalogCategory('All'); setCatalogLevel('All'); }}
-                        className="mt-2 text-xs text-indigo-400 underline cursor-pointer"
+                        className="mt-2 text-xs underline cursor-pointer"
+                        style={{ color: textPri }}
                       >
                         Reset search filters
                       </button>
@@ -2352,20 +2360,20 @@ function PlanViewPage({ theme, toggleTheme }) {
               <div className="text-xs" style={{ color: textSec }}>
                 Plan sequence: <strong style={{ color: textPri }}>{draftQueue.length} topics</strong> will be applied.
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5">
                 <button
                   onClick={() => setEditPlanOpen(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold hover:opacity-80 cursor-pointer"
-                  style={{ background: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)', color: textSec }}
+                  className="px-4 py-2 rounded-lg text-xs font-medium hover:opacity-80 cursor-pointer whitespace-nowrap"
+                  style={{ background: surfLow, color: textSec, border: `1px solid ${border}` }}
                 >
                   Cancel
                 </button>
                 <button
                   onClick={saveCustomPlan}
-                  className="px-5 py-2 rounded-xl text-xs font-bold transition-gpu hover:opacity-90 active:scale-95 cursor-pointer shadow-lg"
-                  style={{ background: 'linear-gradient(135deg, #6366F1 0%, #7160F3 34%, #835AF5 68%, #9333EA 100%)', color: '#fff' }}
+                  className="px-5 py-2 rounded-lg text-xs font-semibold transition-gpu hover:opacity-85 cursor-pointer whitespace-nowrap"
+                  style={{ background: btnBg, color: btnFg, border: `1px solid ${border}` }}
                 >
-                  Save & Apply Plan
+                  Save &amp; Apply Plan
                 </button>
               </div>
             </div>

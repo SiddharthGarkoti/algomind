@@ -51,7 +51,8 @@ let state = {
   lastViolationAt: 0,          // timestamp of last recorded violation (for debounce)
 };
 
-// Practice solve tracking (persists independently of Fair Play challenge state)
+// Practice solve tracking (optional; ONLY for Dashboard & Plan, NEVER for Challenges/Assignments)
+let autoSyncEnabled = true; // user-controlled optional toggle in popup
 let trackedSolves = {};     // { [slug]: { slug, title, url, platform, source, ts } }
 let pendingAccepted = [];   // [{ slug, title, url, platform, source, ts }]
 let recentAccepted = {};    // { [slug]: ts } — survives pendingAccepted flush for 60s
@@ -78,6 +79,7 @@ function pruneTrackedSolves() {
 async function saveTrackingState() {
   pruneTrackedSolves();
   await chrome.storage.local.set({
+    algomind_auto_sync_enabled: autoSyncEnabled,
     algomind_tracked_solves: trackedSolves,
     algomind_pending_accepted: pendingAccepted.slice(-MAX_PENDING_ACCEPTED),
     algomind_recent_accepted: recentAccepted,
@@ -86,10 +88,12 @@ async function saveTrackingState() {
 
 async function loadTrackingState() {
   const data = await chrome.storage.local.get([
+    'algomind_auto_sync_enabled',
     'algomind_tracked_solves',
     'algomind_pending_accepted',
     'algomind_recent_accepted',
   ]);
+  autoSyncEnabled = data.algomind_auto_sync_enabled !== false;
   trackedSolves = (data.algomind_tracked_solves && typeof data.algomind_tracked_solves === 'object')
     ? data.algomind_tracked_solves
     : {};
@@ -117,22 +121,36 @@ async function recordAcceptedSubmission(entry) {
   if (!slug) return { recorded: false };
 
   await loadTrackingState();
-  const tracked = trackedSolves[slug];
-  const now = Date.now();
 
+  // Strictly practice-only: NEVER auto-sync while a Challenge/Assignment is active or disabled
+  if (!autoSyncEnabled) return { recorded: false, disabled: true };
+  if (state.active) return { recorded: false, blockedInChallenge: true };
+
+  const tracked = trackedSolves[slug];
+  const src = String(entry?.source || tracked?.source || 'dashboard').toLowerCase();
+  if (src === 'challenge' || src === 'assignment' || src === 'exam') {
+    return { recorded: false, blockedScope: true };
+  }
+
+  const now = Date.now();
   // Deduplicate even AFTER pendingAccepted was already consumed by a tab
   const lastAt = recentAccepted[slug] || 0;
   if (now - lastAt < RECENT_ACCEPTED_DEDUPE_MS) {
     return { recorded: false, duplicate: true };
   }
 
+  const platform = String(entry.platform || tracked?.platform || 'leetcode').toLowerCase();
+  const defaultUrl = platform === 'codeforces'
+    ? `https://codeforces.com/problemset/problem/${slug.replace('-', '/')}`
+    : `https://leetcode.com/problems/${slug}/`;
+
   const event = {
     type: 'ALGOMIND_SUBMISSION_ACCEPTED',
-    platform: entry.platform || tracked?.platform || 'leetcode',
+    platform,
     slug,
     title: entry.title || tracked?.title || slug,
-    url: entry.url || tracked?.url || `https://leetcode.com/problems/${slug}/`,
-    source: tracked?.source || 'extension',
+    url: entry.url || tracked?.url || defaultUrl,
+    source: src,
     ts: now,
   };
 
@@ -530,14 +548,25 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
     case 'ALGOMIND_TRACK_SOLVE': {
       const slug = String(msg.slug || '').trim().toLowerCase();
+      const src = String(msg.source || 'dashboard').toLowerCase();
+      if (src === 'challenge' || src === 'assignment' || src === 'exam') {
+        sendResponse({ status: 'blocked_scope' });
+        break;
+      }
       if (slug) {
         loadTrackingState().then(async () => {
+          if (!autoSyncEnabled || state.active) {
+            sendResponse({ status: 'skipped', autoSyncEnabled, challengeActive: Boolean(state.active) });
+            return;
+          }
           trackedSolves[slug] = {
             slug,
             title: msg.title || slug,
-            url: msg.url || `https://leetcode.com/problems/${slug}/`,
+            url: msg.url || (msg.platform === 'codeforces'
+              ? `https://codeforces.com/problemset/problem/${slug.replace('-', '/')}`
+              : `https://leetcode.com/problems/${slug}/`),
             platform: msg.platform || 'leetcode',
-            source: msg.source || 'dashboard',
+            source: src,
             ts: Date.now(),
           };
           await saveTrackingState();
@@ -549,11 +578,20 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       break;
     }
 
+    case 'ALGOMIND_SET_AUTO_SYNC':
+      loadTrackingState().then(async () => {
+        autoSyncEnabled = Boolean(msg.enabled);
+        await saveTrackingState();
+        sendResponse({ status: 'ok', autoSyncEnabled });
+      });
+      return true;
+
     case 'ALGOMIND_SHOULD_TRACK_SLUG': {
       const slug = String(msg.slug || '').trim().toLowerCase();
       loadTrackingState().then(() => {
         const tracked = Boolean(slug && trackedSolves[slug]);
-        sendResponse({ tracked, challengeActive: Boolean(state.active), trackOnSubmit: true });
+        const allowPracticeSync = Boolean(autoSyncEnabled && !state.active);
+        sendResponse({ tracked, challengeActive: Boolean(state.active), autoSyncEnabled, trackOnSubmit: allowPracticeSync });
       });
       return true;
     }

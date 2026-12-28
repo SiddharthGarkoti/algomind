@@ -500,6 +500,9 @@ function Dashboard({ theme, toggleTheme }) {
       if (event.source !== window) return;
       const data = event.data;
       if (!data || data.type !== 'ALGOMIND_SUBMISSION_ACCEPTED') return;
+      // Optional practice-only sync: ignore challenge/assignment/exam scopes
+      const src = String(data.source || '').toLowerCase();
+      if (src === 'challenge' || src === 'assignment' || src === 'exam' || data.blockedInChallenge) return;
       const slug = normalizeKey(data.slug || urlToSlug(data.url));
       const title = normalizeKey(data.title);
       if (!slug && !title) return;
@@ -680,7 +683,8 @@ function Dashboard({ theme, toggleTheme }) {
   const urlToSlug = (url) => {
     const m = String(url || '').match(/leetcode\.com\/problems\/([^/?#]+)/i);
     if (m) return m[1].toLowerCase();
-    const cf = String(url || '').match(/codeforces\.com\/problemset\/problem\/(\d+)\/([A-Za-z0-9]+)/i);
+    const cf = String(url || '').match(/codeforces\.com\/problemset\/problem\/(\d+)\/([A-Za-z0-9]+)/i)
+      || String(url || '').match(/codeforces\.com\/contest\/(\d+)\/problem\/([A-Za-z0-9]+)/i);
     if (cf) return `${cf[1]}-${cf[2]}`.toLowerCase();
     return '';
   };

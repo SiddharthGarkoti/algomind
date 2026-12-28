@@ -13,7 +13,7 @@ const log = (...args) => DEBUG && console.log('[AlgoMind CS]', ...args);
 const sentinel = document.createElement('div');
 sentinel.id = '__algomind_extension_installed__';
 sentinel.style.display = 'none';
-sentinel.setAttribute('data-version', '1.1.1');
+sentinel.setAttribute('data-version', '1.2.0');
 document.documentElement.appendChild(sentinel);
 log('Sentinel injected for React detection.');
 

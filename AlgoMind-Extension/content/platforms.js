@@ -220,23 +220,139 @@ function refreshTrackFlagForSlug() {
   try {
     chrome.runtime.sendMessage({ type: 'ALGOMIND_SHOULD_TRACK_SLUG', slug }, (res) => {
       if (chrome.runtime.lastError) return;
-      lcSlugTracked = Boolean(res?.tracked || res?.challengeActive);
+      lcSlugTracked = Boolean(res?.trackOnSubmit);
       log('Track check for', slug, '=>', res);
     });
   } catch { }
 }
 
+// ─── Codeforces Submission Watcher (DOM-only, practice Dashboard/Plan only) ──
+const CF_ARM_WINDOW_MS = 2 * 60 * 1000;
+const CF_PENDING_KEY = 'algomind_cf_pending_submit';
+
+function getCodeforcesProblemInfo() {
+  const path = window.location.pathname;
+  const m1 = path.match(/^\/problemset\/problem\/(\d+)\/([A-Za-z0-9]+)/i);
+  const m2 = path.match(/^\/contest\/(\d+)\/problem\/([A-Za-z0-9]+)/i);
+  const m = m1 || m2;
+  if (!m) return null;
+  const contestId = m[1];
+  const index = m[2].toUpperCase();
+  const slug = `${contestId}-${index}`.toLowerCase();
+  const titleEl = document.querySelector('.problem-statement .header .title');
+  const rawTitle = titleEl?.textContent?.trim() || '';
+  const title = rawTitle ? rawTitle.replace(/^[A-Za-z0-9]+\.\s*/, '').trim() : `CF ${contestId}${index}`;
+  return {
+    contestId,
+    index,
+    slug,
+    title,
+    url: `https://codeforces.com/problemset/problem/${contestId}/${index}`,
+  };
+}
+
+function isCodeforcesStatusPage() {
+  return /^\/(problemset\/status|contest\/\d+\/(my|status)|submissions\/)/i.test(window.location.pathname);
+}
+
+function armCodeforcesSubmit() {
+  const info = getCodeforcesProblemInfo();
+  if (!info || !chrome.runtime?.id) return;
+  chrome.runtime.sendMessage({ type: 'ALGOMIND_SHOULD_TRACK_SLUG', slug: info.slug }, (res) => {
+    if (chrome.runtime.lastError || !res?.trackOnSubmit) return;
+    chrome.storage.local.set({
+      [CF_PENDING_KEY]: { ...info, ts: Date.now(), seenIds: getCurrentCfRowIds() },
+    });
+  });
+}
+
+function getCurrentCfRowIds() {
+  const ids = [];
+  document.querySelectorAll('tr[data-submission-id]').forEach((tr) => {
+    const id = tr.getAttribute('data-submission-id');
+    if (id) ids.push(id);
+  });
+  return ids.slice(0, 30);
+}
+
+let cfChecking = false;
+function checkCodeforcesAccepted() {
+  if (currentPlatform() !== 'codeforces.com' || !isCodeforcesStatusPage()) return;
+  if (cfChecking || !chrome.runtime?.id) return;
+  cfChecking = true;
+
+  chrome.storage.local.get(CF_PENDING_KEY, (data) => {
+    const pending = data?.[CF_PENDING_KEY];
+    if (!pending || Date.now() - (pending.ts || 0) > CF_ARM_WINDOW_MS) {
+      if (pending) chrome.storage.local.remove(CF_PENDING_KEY);
+      cfChecking = false;
+      return;
+    }
+
+    const seenSet = new Set(pending.seenIds || []);
+    const targetToken = `${pending.contestId}${pending.index}`.toLowerCase();
+    const targetHref = `/problem/${pending.contestId}/${pending.index}`.toLowerCase();
+    const rows = document.querySelectorAll('tr[data-submission-id]');
+
+    for (const tr of rows) {
+      const subId = tr.getAttribute('data-submission-id') || '';
+      if (subId && seenSet.has(subId)) continue;
+
+      const problemLink = tr.querySelector('td a[href*="/problem/"]');
+      const href = (problemLink?.getAttribute('href') || '').toLowerCase();
+      const linkText = (problemLink?.textContent || '').replace(/\s+/g, '').toLowerCase();
+      const matchesProblem = href.includes(targetHref) || linkText.startsWith(targetToken);
+      if (!matchesProblem) continue;
+
+      const verdictCell = tr.querySelector('td.status-verdict-cell, td[submissionid]');
+      const acceptedSpan = verdictCell?.querySelector('.verdict-accepted');
+      const verdictText = (acceptedSpan?.textContent || verdictCell?.textContent || '').trim();
+      if (acceptedSpan || /^accepted$/i.test(verdictText)) {
+        chrome.storage.local.remove(CF_PENDING_KEY);
+        chrome.runtime.sendMessage({
+          type: 'ALGOMIND_SUBMISSION_ACCEPTED',
+          platform: 'codeforces',
+          slug: pending.slug,
+          title: pending.title,
+          url: pending.url,
+          source: 'dashboard',
+        }, (res) => {
+          if (!chrome.runtime.lastError && res?.recorded) {
+            showSyncBanner(`AlgoMind: ${pending.title} accepted — syncing progress`);
+          }
+        });
+        break;
+      }
+      break;
+    }
+    cfChecking = false;
+  });
+}
+
 // Arm ONLY when user actually submits (prevents false positives on previously solved problems)
 document.addEventListener('click', (e) => {
-  if (currentPlatform() !== 'leetcode.com') return;
-  const slug = getLeetCodeSlug();
-  if (!slug) return;
-  const btn = e.target?.closest?.('button, [role="button"]');
-  if (!btn) return;
-  const locator = btn.getAttribute('data-e2e-locator') || '';
-  const text = (btn.textContent || '').trim();
-  if (locator === 'console-submit-button' || /^submit$/i.test(text)) {
-    armSubmissionWatch(slug);
+  const plat = currentPlatform();
+  if (plat === 'leetcode.com') {
+    const slug = getLeetCodeSlug();
+    if (!slug) return;
+    const btn = e.target?.closest?.('button, [role="button"]');
+    if (!btn) return;
+    const locator = btn.getAttribute('data-e2e-locator') || '';
+    const text = (btn.textContent || '').trim();
+    if (locator === 'console-submit-button' || /^submit$/i.test(text)) {
+      armSubmissionWatch(slug);
+    }
+  } else if (plat === 'codeforces.com') {
+    const btn = e.target?.closest?.('input[type="submit"], button[type="submit"], input.submit');
+    if (btn && getCodeforcesProblemInfo()) {
+      armCodeforcesSubmit();
+    }
+  }
+}, true);
+
+document.addEventListener('submit', (e) => {
+  if (currentPlatform() === 'codeforces.com' && getCodeforcesProblemInfo()) {
+    armCodeforcesSubmit();
   }
 }, true);
 
@@ -262,6 +378,11 @@ function runCheck() {
   }
 
   refreshTrackFlagForSlug();
+  if (platform === 'codeforces.com' && isCodeforcesStatusPage()) {
+    checkCodeforcesAccepted();
+    setTimeout(checkCodeforcesAccepted, 3000);
+    setTimeout(checkCodeforcesAccepted, 7000);
+  }
 }
 
 // ─── URL Change Observer (SPA-safe) ────────────────────────────────────────────
@@ -280,6 +401,13 @@ const observer = new MutationObserver(() => {
     if (now - lastMutationCheckAt >= MUTATION_THROTTLE_MS) {
       lastMutationCheckAt = now;
       checkLeetCodeAccepted();
+    }
+  }
+  if (currentPlatform() === 'codeforces.com' && isCodeforcesStatusPage()) {
+    const now = Date.now();
+    if (now - lastMutationCheckAt >= 1200) {
+      lastMutationCheckAt = now;
+      checkCodeforcesAccepted();
     }
   }
 });
