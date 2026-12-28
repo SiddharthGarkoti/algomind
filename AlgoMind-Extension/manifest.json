@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AlgoMind Companion",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Optional Dashboard & Plan auto-sync for accepted LeetCode and Codeforces submissions, plus Fair Play mode during Code Party challenges.",
   "permissions": [
     "tabs",

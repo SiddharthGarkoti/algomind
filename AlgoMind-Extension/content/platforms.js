@@ -40,9 +40,16 @@ function showWarningOverlay(message) {
   overlayEl.id = 'algomind-violation-overlay';
   overlayEl.innerHTML = `
     <div class="algomind-overlay-inner">
-      <div class="algomind-logo">⚠️ AlgoMind Fair Play</div>
+      <div class="algomind-icon-wrap" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+      </div>
+      <div class="algomind-logo">Restricted During Challenge</div>
       <div class="algomind-message">${message}</div>
-      <div class="algomind-sub">Return to the problem tab immediately to avoid a strike.</div>
+      <div class="algomind-sub">Return to the problem page to avoid an additional strike.</div>
     </div>
   `;
   document.body.appendChild(overlayEl);
@@ -370,7 +377,7 @@ function runCheck() {
   if (!platform) return;
 
   if (isRestrictedPath(platform)) {
-    const message = `🚫 This page (${window.location.pathname}) is restricted during an AlgoMind challenge.`;
+    const message = `${window.location.pathname} is unavailable during an active AlgoMind challenge.`;
     showWarningOverlay(message);
     reportViolation(`Visited restricted page: ${window.location.href}`);
   } else {
@@ -432,9 +439,18 @@ chrome.runtime.onMessage.addListener((msg) => {
     const banner = document.createElement('div');
     banner.id = `algomind-strike-banner-${Date.now()}`;
     banner.className = 'algomind-strike-banner';
-    const max = msg.maxStrikes || 3;
+    const max = msg.maxStrikes || 10;
     const pct = Math.min(100, Math.round((msg.strikes / max) * 100));
-    banner.textContent = `AlgoMind Fair Play: ${pct}% Strike Limit Hit (${msg.strikes}/${max}) — ${msg.reason}`;
+    banner.innerHTML = `
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+        <line x1="12" y1="9" x2="12" y2="13"></line>
+        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+      </svg>
+      <span></span>
+    `;
+    const span = banner.querySelector('span');
+    if (span) span.textContent = `Strike ${msg.strikes}/${max} (${pct}%) — ${msg.reason}`;
     document.body.appendChild(banner);
     setTimeout(() => banner.remove(), 5000);
   }

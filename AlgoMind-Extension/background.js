@@ -300,10 +300,10 @@ async function recordViolation(reason) {
   chrome.notifications.create(`strike_${now}`, {
     type: 'basic',
     iconUrl: 'icons/icon48.png',
-    title: `⚠️ AlgoMind Strike ${state.strikes}/${state.maxStrikes}`,
+    title: `AlgoMind Strike ${state.strikes}/${state.maxStrikes}`,
     message: remaining === 1
-      ? `Final warning! ${reason}. Next violation = auto-forfeit.`
-      : `${reason}. ${remaining} violation${remaining > 1 ? 's' : ''} left before forfeit.`,
+      ? `Final warning: ${reason}. Next violation forfeits the match.`
+      : `${reason}. ${remaining} strike${remaining > 1 ? 's' : ''} remaining.`,
     priority: 2,
   });
 
@@ -321,8 +321,8 @@ async function triggerForfeit(reason) {
   chrome.notifications.create(`forfeit_${Date.now()}`, {
     type: 'basic',
     iconUrl: 'icons/icon48.png',
-    title: '❌ AlgoMind — Auto Forfeited',
-    message: `Auto-forfeited. Reason: ${reason}`,
+    title: 'AlgoMind Challenge Forfeited',
+    message: `Match forfeited. Reason: ${reason}`,
     priority: 2,
   });
   await stopChallenge();
