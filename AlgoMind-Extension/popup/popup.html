@@ -3,160 +3,65 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AlgoMind Companion</title>
+  <title>AlgoMind FP</title>
   <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
   <div class="popup">
-    <!-- Header -->
     <header class="header">
       <div class="brand">
-        <span class="brand-mark" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="16 18 22 12 16 6"></polyline>
-            <polyline points="8 6 2 12 8 18"></polyline>
-          </svg>
-        </span>
-        <div class="brand-text">
-          <span class="brand-name">AlgoMind</span>
-          <span class="brand-sub">Companion</span>
-        </div>
+        <img src="../icons/icon48.png" alt="AlgoMind FP" class="brand-logo" />
+        <span class="brand-name">AlgoMind FP</span>
       </div>
-      <span id="status-badge" class="badge badge--standby">Standby</span>
+      <span id="status-badge" class="badge badge--idle">Idle</span>
     </header>
 
-    <!-- Active Challenge View -->
+    <!-- Shown ONLY when a challenge is active -->
     <section id="challenge-section" class="section hidden">
-      <div class="meta-card">
-        <div class="meta-row">
-          <span class="meta-label">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-            </svg>
-            Challenge Room
-          </span>
-          <span id="party-code" class="meta-value mono">-</span>
-        </div>
+      <div class="row">
+        <span class="label">Room</span>
+        <span id="party-code" class="value mono">-</span>
       </div>
 
-      <div class="strike-card">
-        <div class="strike-top">
-          <span class="strike-heading">Strike Bar</span>
+      <div class="strike-block">
+        <div class="row">
+          <span class="label">Strikes</span>
           <span id="strike-status-text" class="strike-state">Clean</span>
         </div>
 
-        <div class="strike-metric-row">
+        <div class="row">
           <span id="strike-ratio" class="strike-ratio mono">0 / 10</span>
           <span id="strike-pct" class="strike-pct mono">0%</span>
         </div>
 
-        <div class="strike-bar-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="strike-progressbar">
-          <div class="strike-track">
-            <div id="strike-progress-bar" class="strike-fill" style="width: 0%"></div>
-            <div id="strike-ticks" class="strike-ticks" aria-hidden="true"></div>
-          </div>
-        </div>
-
-        <div class="strike-scale mono">
-          <span>0</span>
-          <span id="strike-max-label">10 max</span>
+        <div class="strike-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="strike-progressbar">
+          <div id="strike-progress-bar" class="strike-fill" style="width: 0%"></div>
+          <div id="strike-ticks" class="strike-ticks" aria-hidden="true"></div>
         </div>
       </div>
 
-      <div class="note-row">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="10"></circle>
-          <line x1="12" y1="8" x2="12" y2="12"></line>
-          <line x1="12" y1="16" x2="12.01" y2="16"></line>
-        </svg>
-        <span>Stay on the problem tab. Practice auto-sync is paused until the match ends.</span>
-      </div>
+      <p class="hint">Stay on the problem tab.</p>
     </section>
 
-    <!-- Practice / Standby View -->
+    <!-- Default minimal idle view -->
     <section id="idle-section" class="section">
-      <div class="toggle-card">
-        <div class="toggle-info">
-          <div class="toggle-title-row">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="23 4 23 10 17 10"></polyline>
-              <polyline points="1 20 1 14 7 14"></polyline>
-              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
-            </svg>
-            <span class="toggle-title">Practice Auto-Sync</span>
-          </div>
-          <p class="toggle-sub">Optional. Syncs accepted solves to Dashboard and Plan only.</p>
+      <p class="status-line">Anti-cheat active for challenges.</p>
+
+      <div class="sync-row">
+        <div class="sync-text">
+          <span class="sync-title">Dashboard Sync</span>
+          <span class="sync-sub">LC &amp; CF checks for practice only</span>
         </div>
-        <label class="switch" aria-label="Toggle optional practice auto-sync">
+        <label class="switch" aria-label="Toggle Dashboard and Plan submission sync">
           <input type="checkbox" id="auto-sync-toggle" checked />
           <span class="slider"></span>
         </label>
       </div>
-
-      <!-- Platform & Queue Grid -->
-      <div class="grid-2">
-        <div class="stat-tile">
-          <div class="stat-head">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="3" y="3" width="18" height="18" rx="4"></rect>
-              <path d="M9 12h6M12 9v6"></path>
-            </svg>
-            <span>Platforms</span>
-          </div>
-          <div class="stat-value">LC · CF</div>
-          <div id="platform-state" class="stat-foot">Ready</div>
-        </div>
-
-        <div class="stat-tile">
-          <div class="stat-head">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-              <polyline points="22 4 12 14.01 9 11.01"></polyline>
-            </svg>
-            <span>Sync Queue</span>
-          </div>
-          <div id="queue-count" class="stat-value mono">0</div>
-          <div id="tracked-count" class="stat-foot mono">0 watching</div>
-        </div>
-      </div>
-
-      <!-- Clean 3-step instructions -->
-      <div class="guide-card">
-        <div class="guide-title">How it works</div>
-        <ol class="guide-list">
-          <li>
-            <span class="step-num mono">01</span>
-            <span>Open a problem from Dashboard or Plan</span>
-          </li>
-          <li>
-            <span class="step-num mono">02</span>
-            <span>Submit on LeetCode or Codeforces as usual</span>
-          </li>
-          <li>
-            <span class="step-num mono">03</span>
-            <span>Return to update progress automatically</span>
-          </li>
-        </ol>
-      </div>
-
-      <div class="note-row">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-        </svg>
-        <span>Not used for Challenges, Exams, or Assignments.</span>
-      </div>
     </section>
 
-    <!-- Footer -->
     <footer class="footer">
-      <span class="footer-version mono">v1.2.1</span>
-      <a href="https://algomind-frontend-dvfp.onrender.com" target="_blank" rel="noopener noreferrer" class="footer-link">
-        <span>Open AlgoMind</span>
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <line x1="7" y1="17" x2="17" y2="7"></line>
-          <polyline points="7 7 17 7 17 17"></polyline>
-        </svg>
-      </a>
+      <span class="version mono">v1.3.0</span>
+      <a href="https://algomind-frontend-dvfp.onrender.com" target="_blank" rel="noopener noreferrer" class="link">Open AlgoMind</a>
     </footer>
   </div>
   <script src="popup.js"></script>

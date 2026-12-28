@@ -11,10 +11,10 @@
 const DEBUG = false; // Set to true for local development
 const log = (...args) => DEBUG && console.log('[AlgoMind Platform]', ...args);
 
-// ─── Restricted Path Definitions ───────────────────────────────────────────────
-const RESTRICTED = {
-  'leetcode.com': ['/solutions', '/discuss', '/explore'],
-  'codeforces.com': ['/blog', '/tutorial', '/gym'],
+// ─── Restricted Path Definitions (segment-matched, catches /problems/<slug>/solutions/) ─
+const RESTRICTED_REGEX = {
+  'leetcode.com': /(^|\/)(solutions|discuss|explore|companies|editorial)(\/|$)/i,
+  'codeforces.com': /(^|\/)(blog|tutorial|gym|comment|standings|hacks|editorial)(\/|$)/i,
 };
 
 // ─── Determine Current Platform ────────────────────────────────────────────────
@@ -27,8 +27,10 @@ function currentPlatform() {
 
 // ─── Check if Current URL is Restricted ────────────────────────────────────────
 function isRestrictedPath(platform) {
-  const path = window.location.pathname;
-  return (RESTRICTED[platform] || []).some((r) => path.startsWith(r));
+  let path = window.location.pathname || '';
+  try { path = decodeURIComponent(path); } catch { }
+  const rx = RESTRICTED_REGEX[platform];
+  return rx ? rx.test(path.toLowerCase()) : false;
 }
 
 // ─── Overlay UI ────────────────────────────────────────────────────────────────

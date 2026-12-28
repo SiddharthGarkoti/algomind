@@ -1,65 +1,47 @@
 /**
- * popup/popup.js — AlgoMind Companion Popup Logic
- * Reads state from chrome.storage.local, renders 10-step-capable strike bar,
- * and toggles optional practice auto-sync (Dashboard & Plan only).
+ * popup/popup.js — AlgoMind FP Popup
  */
 
 function renderStrikeTicks(container, maxStrikes) {
   if (!container) return;
-  const segments = Math.min(Math.max(1, maxStrikes), 10);
-  if (container.childElementCount === segments) return;
+  const count = Math.min(Math.max(1, maxStrikes), 10);
+  if (container.childElementCount === count) return;
   container.innerHTML = '';
-  for (let i = 0; i < segments; i++) {
-    const tick = document.createElement('span');
-    tick.className = 'strike-tick';
-    container.appendChild(tick);
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement('span');
+    el.className = 'strike-tick';
+    container.appendChild(el);
   }
 }
 
 async function renderPopup() {
-  const data = await chrome.storage.local.get([
-    'algomind_state',
-    'algomind_auto_sync_enabled',
-    'algomind_tracked_solves',
-    'algomind_pending_accepted',
-  ]);
-
+  const data = await chrome.storage.local.get(['algomind_state', 'algomind_auto_sync_enabled']);
   const state = data.algomind_state || { active: false, strikes: 0, maxStrikes: 10, partyCode: null };
-  const autoSyncEnabled = data.algomind_auto_sync_enabled !== false;
-  const trackedObj = (data.algomind_tracked_solves && typeof data.algomind_tracked_solves === 'object')
-    ? data.algomind_tracked_solves
-    : {};
-  const pendingArr = Array.isArray(data.algomind_pending_accepted)
-    ? data.algomind_pending_accepted
-    : [];
+  const autoSync = data.algomind_auto_sync_enabled !== false;
 
-  const badge            = document.getElementById('status-badge');
+  const badge = document.getElementById('status-badge');
   const challengeSection = document.getElementById('challenge-section');
-  const idleSection      = document.getElementById('idle-section');
-  const partyCodeEl      = document.getElementById('party-code');
-  const pctEl            = document.getElementById('strike-pct');
-  const barEl            = document.getElementById('strike-progress-bar');
-  const progressbarEl    = document.getElementById('strike-progressbar');
-  const ticksEl          = document.getElementById('strike-ticks');
-  const maxLabelEl       = document.getElementById('strike-max-label');
-  const ratioEl          = document.getElementById('strike-ratio');
-  const statusEl         = document.getElementById('strike-status-text');
-  const toggleEl         = document.getElementById('auto-sync-toggle');
-  const platformStateEl  = document.getElementById('platform-state');
-  const queueCountEl     = document.getElementById('queue-count');
-  const trackedCountEl   = document.getElementById('tracked-count');
+  const idleSection = document.getElementById('idle-section');
+  const partyCodeEl = document.getElementById('party-code');
+  const ratioEl = document.getElementById('strike-ratio');
+  const pctEl = document.getElementById('strike-pct');
+  const barEl = document.getElementById('strike-progress-bar');
+  const trackEl = document.getElementById('strike-progressbar');
+  const ticksEl = document.getElementById('strike-ticks');
+  const stateEl = document.getElementById('strike-status-text');
+  const toggleEl = document.getElementById('auto-sync-toggle');
 
-  if (toggleEl) toggleEl.checked = autoSyncEnabled;
+  if (toggleEl) toggleEl.checked = autoSync;
 
   if (state.active) {
-    badge.textContent = 'Challenge';
-    badge.className   = 'badge badge--challenge';
+    badge.textContent = 'Active';
+    badge.className = 'badge badge--active';
     challengeSection.classList.remove('hidden');
     idleSection.classList.add('hidden');
 
     if (partyCodeEl) partyCodeEl.textContent = state.partyCode || '-';
 
-    const maxStrikes = Math.max(1, Math.min(20, Number(state.maxStrikes) || 10));
+    const maxStrikes = Math.max(1, Math.min(50, Number(state.maxStrikes) || 10));
     const strikes = Math.max(0, Math.min(Number(state.strikes) || 0, maxStrikes));
     const pct = Math.min(100, Math.round((strikes / maxStrikes) * 100));
 
@@ -67,8 +49,7 @@ async function renderPopup() {
 
     if (ratioEl) ratioEl.textContent = `${strikes} / ${maxStrikes}`;
     if (pctEl) pctEl.textContent = `${pct}%`;
-    if (maxLabelEl) maxLabelEl.textContent = `${maxStrikes} max`;
-    if (progressbarEl) progressbarEl.setAttribute('aria-valuenow', String(pct));
+    if (trackEl) trackEl.setAttribute('aria-valuenow', String(pct));
 
     if (barEl) {
       barEl.style.width = `${pct}%`;
@@ -77,51 +58,36 @@ async function renderPopup() {
       else barEl.style.background = '#D97777';
     }
 
-    if (statusEl) {
+    if (stateEl) {
       if (strikes === 0) {
-        statusEl.textContent = 'Clean';
-        statusEl.style.color = '#6BBF97';
+        stateEl.textContent = 'Clean';
+        stateEl.style.color = '#6BBF97';
       } else if (pct < 40) {
-        statusEl.textContent = 'Warning';
-        statusEl.style.color = '#D4A85E';
+        stateEl.textContent = 'Warning';
+        stateEl.style.color = '#D4A85E';
       } else if (pct < 100) {
-        statusEl.textContent = 'High Risk';
-        statusEl.style.color = '#D97777';
+        stateEl.textContent = 'High Risk';
+        stateEl.style.color = '#D97777';
       } else {
-        statusEl.textContent = 'Limit Reached';
-        statusEl.style.color = '#D97777';
+        stateEl.textContent = 'Forfeited';
+        stateEl.style.color = '#D97777';
       }
     }
   } else {
-    badge.textContent = autoSyncEnabled ? 'Sync Ready' : 'Standby';
-    badge.className   = autoSyncEnabled ? 'badge badge--ready' : 'badge badge--standby';
+    badge.textContent = 'Idle';
+    badge.className = 'badge badge--idle';
     challengeSection.classList.add('hidden');
     idleSection.classList.remove('hidden');
-
-    const trackedTotal = Object.keys(trackedObj).length;
-    if (platformStateEl) platformStateEl.textContent = autoSyncEnabled ? 'Ready' : 'Paused';
-    if (queueCountEl) queueCountEl.textContent = String(pendingArr.length);
-    if (trackedCountEl) trackedCountEl.textContent = `${trackedTotal} watching`;
   }
 }
 
 document.getElementById('auto-sync-toggle')?.addEventListener('change', (e) => {
-  const enabled = Boolean(e.target.checked);
-  chrome.runtime.sendMessage({ type: 'ALGOMIND_SET_AUTO_SYNC', enabled }, () => {
-    renderPopup();
-  });
+  chrome.runtime.sendMessage({ type: 'ALGOMIND_SET_AUTO_SYNC', enabled: Boolean(e.target.checked) }, renderPopup);
 });
 
 renderPopup();
-setInterval(renderPopup, 3000);
+setInterval(renderPopup, 2500);
 
 chrome.storage.onChanged.addListener((changes) => {
-  if (
-    changes.algomind_state ||
-    changes.algomind_auto_sync_enabled ||
-    changes.algomind_tracked_solves ||
-    changes.algomind_pending_accepted
-  ) {
-    renderPopup();
-  }
+  if (changes.algomind_state || changes.algomind_auto_sync_enabled) renderPopup();
 });

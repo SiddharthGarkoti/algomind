@@ -74,8 +74,8 @@ export function dispatchChallengeStart(partyCode, maxStrikes = 3) {
   window.postMessage({ type: 'ALGOMIND_CHALLENGE_START', partyCode, maxStrikes }, '*');
 }
 
-export function dispatchChallengeEnd() {
-  window.postMessage({ type: 'ALGOMIND_CHALLENGE_END' }, '*');
+export function dispatchChallengeEnd(partyCode = null) {
+  window.postMessage({ type: 'ALGOMIND_CHALLENGE_END', partyCode }, '*');
 }
 
 // ── Extension event listener ───────────────────────────────────────────────────

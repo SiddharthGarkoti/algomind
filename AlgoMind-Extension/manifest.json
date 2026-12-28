@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "AlgoMind Companion",
-  "version": "1.2.1",
-  "description": "Optional Dashboard & Plan auto-sync for accepted LeetCode and Codeforces submissions, plus Fair Play mode during Code Party challenges.",
+  "name": "AlgoMind FP",
+  "version": "1.3.0",
+  "description": "Fair Play anti-cheat for AlgoMind challenges, with optional Dashboard & Plan submission sync.",
   "permissions": [
     "tabs",
     "windows",

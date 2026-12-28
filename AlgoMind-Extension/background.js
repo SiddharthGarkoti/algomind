@@ -28,11 +28,31 @@ const WHITELISTED_DOMAINS = [
   'atcoder.jp',
 ];
 
-// Paths restricted even on whitelisted platforms
-const RESTRICTED_PATHS = {
-  'leetcode.com': ['/solutions', '/discuss', '/explore', '/companies'],
-  'codeforces.com': ['/blog', '/tutorial'],
+// Restricted path segments (case-insensitive, URL-decoded)
+const RESTRICTED_PATH_REGEX = {
+  'leetcode.com': /(^|\/)(solutions|discuss|explore|companies|editorial)(\/|$)/i,
+  'codeforces.com': /(^|\/)(blog|tutorial|gym|comment|standings|hacks|editorial)(\/|$)/i,
+  'atcoder.jp': /(^|\/)(editorial|standings)(\/|$)/i,
 };
+
+// Allowed exact hostnames for AlgoMind web app (prevents *.onrender.com or query-string spoofing)
+const ALGOMIND_HOST_EXACT = new Set([
+  'localhost',
+  '127.0.0.1',
+  'algomind-frontend-dvfp.onrender.com',
+  'algomind-backend-vl2n.onrender.com',
+]);
+
+function parseUrlSafe(url) {
+  if (!url || typeof url !== 'string') return null;
+  try { return new URL(url); } catch { return null; }
+}
+
+function hostMatchesDomain(hostname, domain) {
+  const h = (hostname || '').toLowerCase();
+  const d = domain.toLowerCase();
+  return h === d || h.endsWith(`.${d}`);
+}
 
 // ─── State ─────────────────────────────────────────────────────────────────────
 const TRACK_TTL_MS = 2 * 60 * 60 * 1000;   // 2 hours max per redirected solve
@@ -198,11 +218,18 @@ async function loadState() {
 }
 
 // ─── Challenge Lifecycle ───────────────────────────────────────────────────────
-async function startChallenge(partyCode, maxStrikes, senderTabId) {
+async function startChallenge(partyCode, maxStrikes, senderTabId, senderUrl) {
+  if (senderUrl && !isAlgomindUrl(senderUrl)) return;
+  const code = String(partyCode || '').trim();
+  if (!code) return;
+  // Prevent overwriting a different active challenge from DevTools
+  if (state.active && state.partyCode && state.partyCode !== code) return;
+
+  const clampedMax = Math.max(1, Math.min(50, Number(maxStrikes) || 10));
   state.active = true;
-  state.partyCode = partyCode;
+  state.partyCode = code;
   state.strikes = 0;
-  state.maxStrikes = maxStrikes || 3;
+  state.maxStrikes = clampedMax;
   state.algomindTabId = senderTabId;
   state.challengeTabIds = new Set();
   state.lastHeartbeat = Date.now();
@@ -211,11 +238,15 @@ async function startChallenge(partyCode, maxStrikes, senderTabId) {
   state.lastViolationAt = 0;
   await saveState();
   scheduleHeartbeat();
-  log('Challenge started:', partyCode, 'maxStrikes:', state.maxStrikes);
-  notifyAlgomindTab({ type: 'ALGOMIND_EXTENSION_STATUS', active: true, strikes: 0 });
+  log('Challenge started:', code, 'maxStrikes:', clampedMax);
+  notifyAlgomindTab({ type: 'ALGOMIND_EXTENSION_STATUS', active: true, strikes: 0, maxStrikes: clampedMax });
 }
 
-async function stopChallenge() {
+async function stopChallenge(partyCode, { force = false } = {}) {
+  // Require matching partyCode unless triggered internally (e.g., auto-forfeit)
+  if (!force && state.active && state.partyCode && partyCode && String(partyCode).trim() !== state.partyCode) {
+    return false;
+  }
   state.active = false;
   state.partyCode = null;
   state.strikes = 0;
@@ -227,6 +258,7 @@ async function stopChallenge() {
   if (heartbeatTimer) { clearTimeout(heartbeatTimer); heartbeatTimer = null; }
   await saveState();
   log('Challenge stopped.');
+  return true;
 }
 
 // ─── Heartbeat ─────────────────────────────────────────────────────────────────
@@ -325,29 +357,61 @@ async function triggerForfeit(reason) {
     message: `Match forfeited. Reason: ${reason}`,
     priority: 2,
   });
-  await stopChallenge();
+  await stopChallenge(null, { force: true });
 }
 
-// ─── URL Helpers ───────────────────────────────────────────────────────────────
+// ─── URL Helpers (strict hostname + decoded path matching) ────────────────────
 function isWhitelistedUrl(url) {
-  if (!url) return false;
-  return WHITELISTED_DOMAINS.some(d => url.includes(d));
+  const u = parseUrlSafe(url);
+  if (!u || (u.protocol !== 'https:' && u.protocol !== 'http:')) return false;
+  return WHITELISTED_DOMAINS.some((d) => hostMatchesDomain(u.hostname, d));
 }
 
 function isRestrictedUrl(url) {
-  if (!url) return false;
-  for (const [domain, paths] of Object.entries(RESTRICTED_PATHS)) {
-    if (url.includes(domain)) {
-      if (paths.some(p => url.includes(p))) return true;
+  const u = parseUrlSafe(url);
+  if (!u) return false;
+  let decodedPath = u.pathname || '';
+  try { decodedPath = decodeURIComponent(decodedPath); } catch { }
+  const normalizedPath = decodedPath.toLowerCase();
+  for (const [domain, regex] of Object.entries(RESTRICTED_PATH_REGEX)) {
+    if (hostMatchesDomain(u.hostname, domain) && regex.test(normalizedPath)) {
+      return true;
     }
   }
   return false;
 }
 
 function isAlgomindUrl(url) {
-  if (!url) return false;
-  // localhost/127.0.0.1 dev or deployed Render/algomind URL
-  return url.includes('localhost') || url.includes('127.0.0.1') || url.includes('algomind') || url.includes('onrender.com');
+  const u = parseUrlSafe(url);
+  if (!u || (u.protocol !== 'https:' && u.protocol !== 'http:')) return false;
+  const host = u.hostname.toLowerCase();
+  if (ALGOMIND_HOST_EXACT.has(host)) return true;
+  if (host.startsWith('algomind') && host.endsWith('.onrender.com')) return true;
+  return false;
+}
+
+function isBenignBrowserUrl(url) {
+  if (!url) return true;
+  return url === 'about:blank' || url.startsWith('chrome://newtab') || url.startsWith('edge://newtab');
+}
+
+function evaluateActiveTabUrl(url) {
+  if (isAlgomindUrl(url)) {
+    clearContinuousViolation();
+    return;
+  }
+  if (isWhitelistedUrl(url)) {
+    if (isRestrictedUrl(url)) {
+      const u = parseUrlSafe(url);
+      recordViolation(`Restricted page opened: ${u ? u.pathname : url}`);
+    } else {
+      clearContinuousViolation();
+    }
+    return;
+  }
+  if (!isBenignBrowserUrl(url)) {
+    recordViolation('Navigated to unrelated page during challenge');
+  }
 }
 
 // ─── Continuous Violation Checking ─────────────────────────────────────────────
@@ -388,7 +452,7 @@ async function checkAndApplyContinuousViolation() {
     return;
   }
 
-  if (url && !url.startsWith('chrome://') && url !== 'about:blank') {
+  if (!isBenignBrowserUrl(url)) {
     recordViolation('Continuously on unrelated tab (>7s)');
   } else {
     clearContinuousViolation();
@@ -428,8 +492,8 @@ chrome.tabs.onActivated.addListener(async ({ tabId }) => {
   // Tab is in grace period (just created — may navigate to LC/CF soon)
   if (state.pendingTabIds.has(tabId)) return;
 
-  // Empty/new-tab/chrome:// pages — ignore
-  if (!url || url.startsWith('chrome://') || url === 'about:blank') return;
+  // Empty/new-tab pages only — ignore; other chrome:// pages (extensions/history) trigger a strike
+  if (isBenignBrowserUrl(url)) return;
 
   recordViolation('Switched to unrelated tab');
 });
@@ -452,45 +516,50 @@ chrome.tabs.onCreated.addListener((tab) => {
     const url = fresh.url || '';
     if (isAlgomindUrl(url)) return;
     if (isWhitelistedUrl(url)) return;
-    if (!url || url.startsWith('chrome://') || url === 'about:blank') return;
+    if (isBenignBrowserUrl(url)) return;
 
     recordViolation('Opened unrelated tab during challenge');
   }, NEW_TAB_GRACE_MS);
 });
 
-// onUpdated: track when a pending tab resolves its URL
+// onUpdated: catch BOTH restricted paths AND same-tab navigation to unrelated sites
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   if (!state.active) return;
-  if (changeInfo.status !== 'complete') return;
+  if (!changeInfo.url && changeInfo.status !== 'complete') return;
 
-  const url = tab.url || '';
+  const url = changeInfo.url || tab.url || '';
 
-  // If the pending tab navigated to a platform, clear it from grace
+  // Pending tab resolved to a coding platform
   if (state.pendingTabIds.has(tabId) && isWhitelistedUrl(url)) {
     state.pendingTabIds.delete(tabId);
     state.challengeTabIds.add(tabId);
     saveState();
     log('Pending tab resolved to platform:', tabId, url);
+    if (isRestrictedUrl(url)) recordViolation(`Restricted page: ${url}`);
     return;
   }
 
-  // Track coding platform tabs
   if (isWhitelistedUrl(url)) {
     state.challengeTabIds.add(tabId);
     saveState();
-    if (!isRestrictedUrl(url)) clearContinuousViolation();
+    if (isRestrictedUrl(url)) {
+      recordViolation(`Restricted page: ${url}`);
+    } else if (tab.active) {
+      clearContinuousViolation();
+    }
+    return;
   }
 
-  // Navigated to restricted path on a platform
-  if (isRestrictedUrl(url)) {
-    recordViolation(`Restricted page: ${url}`);
+  // Catch typing an unrelated URL (e.g. chatgpt.com) directly in the active tab
+  if (tab.active && tabId !== state.algomindTabId && !isAlgomindUrl(url) && !isBenignBrowserUrl(url)) {
+    recordViolation('Navigated active tab to unrelated site');
   }
 });
 
 // ─── Window Focus ───────────────────────────────────────────────────────────────
-// FIX: windowBlurred flag guarantees exactly 1 strike for losing focus,
-// and 0 additional strikes for regaining it.
-chrome.windows.onFocusChanged.addListener((windowId) => {
+// Guarantees 1 strike on blur, 0 on returning to a valid tab, AND catches switching
+// directly to a second Chrome window that already has a cheating tab open.
+chrome.windows.onFocusChanged.addListener(async (windowId) => {
   if (!state.active) return;
 
   if (windowId === chrome.windows.WINDOW_ID_NONE) {
@@ -499,14 +568,16 @@ chrome.windows.onFocusChanged.addListener((windowId) => {
       saveState();
       recordViolation('Left the browser window');
     }
+    return;
+  }
+
+  state.windowBlurred = false;
+  saveState();
+  const [activeTab] = await chrome.tabs.query({ active: true, windowId }).catch(() => []);
+  if (activeTab && activeTab.id !== state.algomindTabId) {
+    evaluateActiveTabUrl(activeTab.url || '');
   } else {
-    // Focus regained — clear flag
-    if (state.windowBlurred) {
-      state.windowBlurred = false;
-      saveState();
-      log('Window focus regained — checking foreground state.');
-      checkAndApplyContinuousViolation(); // this will cleanly clear it if valid, or trigger if invalid
-    }
+    clearContinuousViolation();
   }
 });
 
@@ -518,16 +589,16 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     case 'ALGOMIND_CHALLENGE_START':
       startChallenge(
         msg.partyCode,
-        msg.maxStrikes || 3,
+        msg.maxStrikes || 10,
         sender.tab?.id,
+        sender.tab?.url || '',
       );
       sendResponse({ status: 'ok' });
       break;
 
     case 'ALGOMIND_CHALLENGE_END':
-      stopChallenge();
-      sendResponse({ status: 'ok' });
-      break;
+      stopChallenge(msg.partyCode || null).then((ok) => sendResponse({ status: ok ? 'ok' : 'ignored' }));
+      return true;
 
     case 'ALGOMIND_PING':
       sendResponse({ type: 'ALGOMIND_PONG', installed: true });
