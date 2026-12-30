@@ -72,7 +72,6 @@ export default function TeachingMentorPanel({
   const [recording, setRecording] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
-  const [pendingAudioUrl, setPendingAudioUrl] = useState(null);
   const [voiceNote, setVoiceNote] = useState('');
 
   const mediaRecorderRef = useRef(null);
@@ -84,7 +83,6 @@ export default function TeachingMentorPanel({
   const activeAudioElRef = useRef(null);
   const ttsCacheRef = useRef(new Map());
   const ttsAudioRef = useRef(new Map());
-  const createdUrlsRef = useRef([]);
   const listRef = useRef(null);
 
   // Warm browser speechSynthesis voices immediately so the very first Listen click uses a natural English voice
@@ -153,7 +151,6 @@ export default function TeachingMentorPanel({
     releaseTracks();
     setMessages([]);
     setInput('');
-    setPendingAudioUrl(null);
     setVoiceNote('');
   }, [topic?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -162,9 +159,6 @@ export default function TeachingMentorPanel({
       stopSpeech();
       stopRecording();
       releaseTracks();
-      createdUrlsRef.current.forEach((u) => {
-        try { URL.revokeObjectURL(u); } catch { }
-      });
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -311,14 +305,10 @@ export default function TeachingMentorPanel({
         };
         recorder.onstop = () => {
           const blob = new Blob(audioChunksRef.current, { type: recorder.mimeType || 'audio/webm' });
-          if (blob.size > 0) {
-            const url = URL.createObjectURL(blob);
-            createdUrlsRef.current.push(url);
-            setPendingAudioUrl(url);
-            // If browser live STT did not capture text, use IMAIRA+-ported backend STT
-            if (!liveTranscriptRef.current.trim()) {
-              transcribeViaServer(blob);
-            }
+          audioChunksRef.current = [];
+          // Discard audio after transcribing — never saved or shown back to the user
+          if (blob.size > 0 && !liveTranscriptRef.current.trim()) {
+            transcribeViaServer(blob);
           }
           releaseTracks();
         };
@@ -374,21 +364,15 @@ export default function TeachingMentorPanel({
   const handleSend = async (overrideText) => {
     if (recording) stopRecording();
     const rawText = (overrideText ?? input).trim();
-    const hasAudio = Boolean(pendingAudioUrl) && overrideText === undefined;
-    if (!rawText && !hasAudio) return;
+    if (!rawText) return;
     if (sending) return;
 
-    const displayText = rawText || 'Voice question (audio attached)';
-    const audioToAttach = hasAudio ? pendingAudioUrl : null;
-    const promptForAi = rawText
-      ? `Topic: ${topic?.name || 'DSA'}. Concept: ${topic?.theory?.title || ''}.\nStudent question: ${rawText}`
-      : `Topic: ${topic?.name || 'DSA'}. Concept: ${topic?.theory?.title || ''}.\nThe student sent a voice question about this topic. Give a concise, clear explanation covering the core intuition and common pitfall.`;
+    const promptForAi = `Topic: ${topic?.name || 'DSA'}. Concept: ${topic?.theory?.title || ''}.\nStudent question: ${rawText}`;
 
     setVoiceNote('');
-    setMessages((prev) => [...prev, { role: 'user', text: displayText, audioUrl: audioToAttach }]);
+    setMessages((prev) => [...prev, { role: 'user', text: rawText }]);
     if (overrideText === undefined) {
       setInput('');
-      setPendingAudioUrl(null);
     }
     setSending(true);
     onTutorActivity?.({ message: `Thinking about ${topic?.name || 'your question'}...`, persist: true });
@@ -504,9 +488,6 @@ export default function TeachingMentorPanel({
                   }}
                 >
                   <p className="whitespace-pre-line">{m.text}</p>
-                  {m.audioUrl && (
-                    <audio controls src={m.audioUrl} className="mt-2.5 h-8 w-full max-w-[240px]" />
-                  )}
                   {!isUser && (
                     <div className="mt-2.5 flex items-center gap-2">
                       <button
@@ -543,27 +524,9 @@ export default function TeachingMentorPanel({
         </div>
       )}
 
-      {/* Pending recorded audio chip */}
-      {pendingAudioUrl && (
-        <div
-          className="mx-5 sm:mx-6 mt-2 px-3 py-2 rounded-xl flex items-center justify-between gap-3"
-          style={{ background: surfaceLo, border: `1px solid ${border}` }}
-        >
-          <audio controls src={pendingAudioUrl} className="h-8 flex-1 min-w-0" />
-          <button
-            type="button"
-            onClick={() => setPendingAudioUrl(null)}
-            className="text-xs font-medium px-2 py-1 rounded-md cursor-pointer whitespace-nowrap"
-            style={{ color: textSec, border: `1px solid ${border}` }}
-          >
-            Remove
-          </button>
-        </div>
-      )}
-
       {transcribing && (
         <p className="px-5 sm:px-6 pt-2 text-xs" style={{ color: textSec }}>
-          Transcribing audio...
+          Transcribing...
         </p>
       )}
       {voiceNote && (
@@ -611,7 +574,7 @@ export default function TeachingMentorPanel({
 
         <button
           type="submit"
-          disabled={sending || (!input.trim() && !pendingAudioUrl)}
+          disabled={sending || !input.trim()}
           className="plan-btn-flow inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-lg text-xs font-semibold cursor-pointer disabled:opacity-40 shrink-0 whitespace-nowrap"
           style={{ background: btnBg, color: btnFg, border: btnBorder }}
         >
