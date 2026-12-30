@@ -44,7 +44,7 @@ INTERVIEWER_PROFILES = {
         "accent_label": "Fluent English (Conversational)",
         "sub_label": "DSA Tutor",
         "bcp47": "en-US",
-        "neural_voice": "en-US-AndrewMultilingualNeural",
+        "neural_voice": "en-US-AndrewNeural",
         "gemini_voice": "Puck",
         "pitch": 1.0,
         "rate": 1.04,

@@ -83,8 +83,18 @@ export default function TeachingMentorPanel({
   const timerRef = useRef(null);
   const activeAudioElRef = useRef(null);
   const ttsCacheRef = useRef(new Map());
+  const ttsAudioRef = useRef(new Map());
   const createdUrlsRef = useRef([]);
   const listRef = useRef(null);
+
+  // Warm browser speechSynthesis voices immediately so the very first Listen click uses a natural English voice
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.speechSynthesis) return;
+    window.speechSynthesis.getVoices();
+    const onVoices = () => window.speechSynthesis.getVoices();
+    window.speechSynthesis.addEventListener?.('voiceschanged', onVoices);
+    return () => window.speechSynthesis.removeEventListener?.('voiceschanged', onVoices);
+  }, []);
 
   const border = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(9,9,11,0.10)';
   const surface = isDark ? '#121215' : '#FFFFFF';
@@ -164,19 +174,23 @@ export default function TeachingMentorPanel({
     }
   }, [messages, sending]);
 
-  /* Background prefetch TTS so clicking Listen plays instantaneously with zero lag */
+  /* Background prefetch TTS + preload actual MP3 bytes so Listen starts in 0ms */
   const fetchTtsAudioUrl = (text) => {
     const key = text.trim();
     if (!key) return Promise.resolve(null);
     if (ttsCacheRef.current.has(key)) return ttsCacheRef.current.get(key);
 
-    const p = Promise.race([
-      api.post('/ai/tts/', { text: key, voice: 'milo', pacing: 1.04 }),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('tts_timeout')), 3500)),
-    ])
+    const p = api.post('/ai/tts/', { text: key, voice: 'milo', pacing: 1.04 }, { skipClearCache: true })
       .then((res) => {
         if (res?.success && res?.audio_url) {
           const url = res.audio_url.startsWith('http') ? res.audio_url : `${MEDIA_ORIGIN}${res.audio_url}`;
+          try {
+            const pre = new Audio();
+            pre.preload = 'auto';
+            pre.src = url;
+            pre.load();
+            ttsAudioRef.current.set(key, { audio: pre, cleanText: res.clean_text || key });
+          } catch { }
           return { url, cleanText: res.clean_text || key };
         }
         return { url: null, cleanText: res?.clean_text || key };
@@ -190,8 +204,8 @@ export default function TeachingMentorPanel({
     return p;
   };
 
-  /* TTS: auto-unmutes the side Audio toggle, plays prefetched fluent English voice instantly */
-  const speakText = async (text, idx) => {
+  /* Zero-lag TTS: play preloaded neural MP3 immediately if ready; otherwise start fluent browser English voice in ~50ms (never stall waiting 3-5s) */
+  const speakText = (text, idx) => {
     if (speakingIdx === idx || loadingAudioIdx === idx) {
       stopSpeech();
       return;
@@ -199,10 +213,10 @@ export default function TeachingMentorPanel({
     stopSpeech();
     // Clicking Listen automatically unmutes the side Audio Reply toggle
     setAutoSpeak(true);
-    setLoadingAudioIdx(idx);
     onTutorActivity?.({ message: 'Reading aloud.', persist: true });
 
-    const fallbackSpeak = (raw) => {
+    const key = text.trim();
+    const speakBrowserInstant = (raw) => {
       setLoadingAudioIdx(null);
       if (typeof window === 'undefined' || !window.speechSynthesis) {
         setVoiceNote('Audio playback is not supported in this browser.');
@@ -212,9 +226,10 @@ export default function TeachingMentorPanel({
       const cleaned = humanizeTextForSpeech(raw);
       if (!cleaned) { setSpeakingIdx(null); return; }
       try {
+        window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(cleaned);
         utter.lang = 'en-US';
-        utter.rate = 1.02;
+        utter.rate = 1.03;
         utter.pitch = 1.0;
         const bestVoice = pickNaturalEnglishVoice();
         if (bestVoice) utter.voice = bestVoice;
@@ -230,32 +245,31 @@ export default function TeachingMentorPanel({
       }
     };
 
-    const result = await fetchTtsAudioUrl(text);
-    if (result?.url) {
-      try {
-        const audio = new Audio(result.url);
-        activeAudioElRef.current = audio;
-        audio.onplaying = () => {
-          setLoadingAudioIdx(null);
-          setSpeakingIdx(idx);
-        };
-        audio.onended = () => {
-          activeAudioElRef.current = null;
-          setSpeakingIdx(null);
-          setLoadingAudioIdx(null);
-          onTutorActivity?.({ message: 'Done.', persist: false });
-        };
-        audio.onerror = () => {
-          activeAudioElRef.current = null;
-          fallbackSpeak(result.cleanText || text);
-        };
-        await audio.play();
-        return;
-      } catch {
+    const cachedEntry = ttsAudioRef.current.get(key);
+    if (cachedEntry?.audio && cachedEntry.audio.readyState >= 2) {
+      const audio = cachedEntry.audio;
+      audio.currentTime = 0;
+      activeAudioElRef.current = audio;
+      setSpeakingIdx(idx);
+      audio.onended = () => {
         activeAudioElRef.current = null;
-      }
+        setSpeakingIdx(null);
+        onTutorActivity?.({ message: 'Done.', persist: false });
+      };
+      audio.onerror = () => {
+        activeAudioElRef.current = null;
+        speakBrowserInstant(cachedEntry.cleanText || text);
+      };
+      audio.play().catch(() => {
+        activeAudioElRef.current = null;
+        speakBrowserInstant(cachedEntry.cleanText || text);
+      });
+      return;
     }
-    fallbackSpeak(result?.cleanText || text);
+
+    // Kick off prefetch in background for future instant replays, and play NOW with zero delay
+    fetchTtsAudioUrl(key);
+    speakBrowserInstant(text);
   };
 
   /* STT: records audio clip + live browser preview; falls back to /api/ai/stt/ (Groq Whisper / Gemini from IMAIRA+) */

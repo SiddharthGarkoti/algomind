@@ -241,7 +241,7 @@ const api = {
     return fetchPromise;
   },
   post: async (path, body, options = {}) => {
-    clearApiCache();
+    if (!options?.skipClearCache) clearApiCache();
     return request(path, { ...options, method: 'POST', body: JSON.stringify(body) });
   },
   put: async (path, body, options = {}) => {
