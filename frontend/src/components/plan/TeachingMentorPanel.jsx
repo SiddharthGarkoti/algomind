@@ -473,7 +473,11 @@ export default function TeachingMentorPanel({
 
       {/* Messages */}
       {(messages.length > 0 || sending) && (
-        <div ref={listRef} className="px-5 sm:px-6 pt-2 pb-2 space-y-3 max-h-72 overflow-y-auto">
+        <div
+          ref={listRef}
+          className="px-5 sm:px-6 pt-2 pb-2 space-y-3 max-h-72 overflow-y-auto scrollbar-none [&::-webkit-scrollbar]:hidden"
+          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+        >
           {messages.map((m, idx) => {
             const isUser = m.role === 'user';
             const isSpeaking = speakingIdx === idx;
