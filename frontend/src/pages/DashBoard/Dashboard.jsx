@@ -791,11 +791,23 @@ function Dashboard({ theme, toggleTheme }) {
         setJustCompletedKeys(new Set(newlyDoneKeys));
 
         scheduleAnimTimeout(() => {
-          // Phase 2: release row order so solved row slides down & others shift up + renumber
-          if (newlyDonePlanIds.length > 0) {
+          // Phase 2: slide down & shift up ONLY if at least one unsolved row remains
+          const doneIdsSet = new Set(newlyDonePlanIds);
+          const doneKeysSet = new Set(newlyDoneKeys);
+          const remainingUnsolved = rowsForHold.filter((r) => {
+            if (doneIdsSet.has(r.id)) return false;
+            const rk = normalizeKey(r.title);
+            const rs = normalizeKey(r.slug);
+            if (doneKeysSet.has(rk) || (rs && doneKeysSet.has(rs))) return false;
+            return !r.isDone && !r.isVerified;
+          }).length;
+
+          if (newlyDonePlanIds.length > 0 && remainingUnsolved > 0) {
             setHeldTopOrderIds(null);
             setSlidingDownKeys(new Set(newlyDoneKeys));
             setShiftingUpActive(true);
+          } else {
+            setHeldTopOrderIds(null);
           }
 
           scheduleAnimTimeout(() => {

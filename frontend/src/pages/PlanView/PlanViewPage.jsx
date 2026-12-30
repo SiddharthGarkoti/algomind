@@ -1619,13 +1619,25 @@ function PlanViewPage({ theme, toggleTheme }) {
   const [shiftingUpActive, setShiftingUpActive] = useState(false);
 
   const triggerQuestionSlide = useCallback((id) => {
+    // Only slide when at least one OTHER unsolved row exists in the same group
+    const compList = topic?.compulsory || [];
+    const optList = topic?.optional || [];
+    const inComp = compList.some((p) => p.id === id);
+    const inOpt = optList.some((p) => p.id === id);
+    const hasOtherUnsolved = inComp
+      ? compList.some((p) => p.id !== id && !verified.has(p.id))
+      : inOpt
+        ? optList.some((p) => p.id !== id && !done.has(p.id))
+        : false;
+    if (!hasOtherUnsolved) return;
+
     setSlidingDownIds(new Set([id]));
     setShiftingUpActive(true);
     setTimeout(() => {
       setSlidingDownIds(new Set());
       setShiftingUpActive(false);
     }, 680);
-  }, []);
+  }, [topic, verified, done]);
 
   const toggleDone = (id) => {
     const marking = !done.has(id);
