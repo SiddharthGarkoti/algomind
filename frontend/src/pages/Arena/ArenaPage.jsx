@@ -138,6 +138,84 @@ function ArenaPage({ theme, toggleTheme }) {
   const [openingId, setOpeningId] = useState(null);
   const bounceRef = useRef(null);
 
+  const [importedData, setImportedData] = useState(() => cachedIndex);
+  const [loadingBank, setLoadingBank] = useState(() => !cachedIndex);
+
+  useEffect(() => {
+    if (cachedIndex) return;
+    let alive = true;
+    loadArenaIndex().then(data => {
+      if (!alive) return;
+      if (data) setImportedData(data);
+      setLoadingBank(false);
+    });
+    return () => { alive = false; };
+  }, []);
+
+  const allQuestions = useMemo(() => {
+    const curated = ARENA_QUESTIONS.map(q => ({ ...q, isCurated: true, isLc: Boolean(q.slug) }));
+    const extra = importedData?.questions;
+    if (!Array.isArray(extra) || extra.length === 0) return curated;
+    const mapped = extra.map(item => ({
+      id: item.id,
+      number: item.n,
+      title: item.t,
+      slug: item.s,
+      diff: item.d,
+      topic: item.tp,
+      tags: item.tg || [item.tp],
+      companies: item.c || [],
+      isLc: item.lc === 1,
+      isCurated: false,
+    }));
+    return [...curated, ...mapped];
+  }, [importedData]);
+
+  const allCompanies = useMemo(() => {
+    const ordered = [];
+    const seen = new Set();
+    const push = (name) => {
+      const clean = String(name || '').trim();
+      if (!clean) return;
+      const key = clean.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      ordered.push(clean);
+    };
+    (importedData?.companies || []).forEach(push);
+    ARENA_QUESTIONS.forEach(q => (q.companies || []).forEach(push));
+    return ordered;
+  }, [importedData]);
+
+  const visibleCompanies = useMemo(() => {
+    const q = companySearch.trim().toLowerCase();
+    if (!q) return ['All', ...allCompanies.slice(0, 42)];
+    return ['All', ...allCompanies.filter(c => c.toLowerCase().includes(q)).slice(0, 60)];
+  }, [allCompanies, companySearch]);
+
+  const [selected, setSelected] = useState(() => {
+    const savedId = sessionStorage.getItem('algomind_arena_selected_id');
+    if (savedId === 'blank') return null;
+    if (savedId && (savedId.startsWith('custom-') || savedId.startsWith('imaira-'))) {
+      try {
+        const customRaw = sessionStorage.getItem('algomind_arena_custom_question');
+        if (customRaw) {
+          const parsed = JSON.parse(customRaw);
+          if (parsed && String(parsed.id) === savedId) return parsed;
+        }
+      } catch { }
+    }
+    if (savedId) {
+      const q = ARENA_QUESTIONS.find(item => String(item.id) === String(savedId));
+      if (q) return q;
+    }
+    return null;
+  });
+
+  const [showIDE, setShowIDE] = useState(() => {
+    return sessionStorage.getItem('algomind_arena_show_ide') === 'true';
+  });
+
   // 60fps GPU rubber-band bounce at the bottom of the Arena page
   useEffect(() => {
     let pull = 0;
@@ -222,84 +300,6 @@ function ArenaPage({ theme, toggleTheme }) {
     };
   }, [showIDE]);
 
-  const [importedData, setImportedData] = useState(() => cachedIndex);
-  const [loadingBank, setLoadingBank] = useState(() => !cachedIndex);
-
-  useEffect(() => {
-    if (cachedIndex) return;
-    let alive = true;
-    loadArenaIndex().then(data => {
-      if (!alive) return;
-      if (data) setImportedData(data);
-      setLoadingBank(false);
-    });
-    return () => { alive = false; };
-  }, []);
-
-  const allQuestions = useMemo(() => {
-    const curated = ARENA_QUESTIONS.map(q => ({ ...q, isCurated: true, isLc: Boolean(q.slug) }));
-    const extra = importedData?.questions;
-    if (!Array.isArray(extra) || extra.length === 0) return curated;
-    const mapped = extra.map(item => ({
-      id: item.id,
-      number: item.n,
-      title: item.t,
-      slug: item.s,
-      diff: item.d,
-      topic: item.tp,
-      tags: item.tg || [item.tp],
-      companies: item.c || [],
-      isLc: item.lc === 1,
-      isCurated: false,
-    }));
-    return [...curated, ...mapped];
-  }, [importedData]);
-
-  const allCompanies = useMemo(() => {
-    const ordered = [];
-    const seen = new Set();
-    const push = (name) => {
-      const clean = String(name || '').trim();
-      if (!clean) return;
-      const key = clean.toLowerCase();
-      if (seen.has(key)) return;
-      seen.add(key);
-      ordered.push(clean);
-    };
-    (importedData?.companies || []).forEach(push);
-    ARENA_QUESTIONS.forEach(q => (q.companies || []).forEach(push));
-    return ordered;
-  }, [importedData]);
-
-  const visibleCompanies = useMemo(() => {
-    const q = companySearch.trim().toLowerCase();
-    if (!q) return ['All', ...allCompanies.slice(0, 42)];
-    return ['All', ...allCompanies.filter(c => c.toLowerCase().includes(q)).slice(0, 60)];
-  }, [allCompanies, companySearch]);
-
-  const [selected, setSelected] = useState(() => {
-    const savedId = sessionStorage.getItem('algomind_arena_selected_id');
-    if (savedId === 'blank') return null;
-    if (savedId && (savedId.startsWith('custom-') || savedId.startsWith('imaira-'))) {
-      try {
-        const customRaw = sessionStorage.getItem('algomind_arena_custom_question');
-        if (customRaw) {
-          const parsed = JSON.parse(customRaw);
-          if (parsed && String(parsed.id) === savedId) return parsed;
-        }
-      } catch {}
-    }
-    if (savedId) {
-      const q = ARENA_QUESTIONS.find(item => String(item.id) === String(savedId));
-      if (q) return q;
-    }
-    return null;
-  });
-
-  const [showIDE, setShowIDE] = useState(() => {
-    return sessionStorage.getItem('algomind_arena_show_ide') === 'true';
-  });
-
   const cacheKey = `algomind_arena_solved_${user?.id || 'guest'}`;
   const [solvedSlugs, setSolvedSlugs] = useState(() => {
     try {
@@ -326,7 +326,7 @@ function ArenaPage({ theme, toggleTheme }) {
     if (q?.id) {
       const idStr = String(q.id);
       if (idStr.startsWith('custom-') || idStr.startsWith('imaira-')) {
-        try { sessionStorage.setItem('algomind_arena_custom_question', JSON.stringify(q)); } catch {}
+        try { sessionStorage.setItem('algomind_arena_custom_question', JSON.stringify(q)); } catch { }
       } else {
         sessionStorage.removeItem('algomind_arena_custom_question');
       }
@@ -400,7 +400,7 @@ function ArenaPage({ theme, toggleTheme }) {
     })();
 
     let cached = null;
-    try { cached = JSON.parse(localStorage.getItem(cacheKey) || 'null'); } catch {}
+    try { cached = JSON.parse(localStorage.getItem(cacheKey) || 'null'); } catch { }
 
     if (cached?.slugs) {
       setSolvedSlugs(new Set([...cached.slugs, ...localDone]));
@@ -421,9 +421,9 @@ function ArenaPage({ theme, toggleTheme }) {
         setSolvedSlugs(new Set(merged));
         try {
           localStorage.setItem(cacheKey, JSON.stringify({ slugs: merged, ts: Date.now() }));
-        } catch {}
+        } catch { }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [isAuthenticated, cacheKey]);
 
   useEffect(() => {
