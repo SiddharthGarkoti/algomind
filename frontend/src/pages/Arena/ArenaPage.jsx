@@ -587,7 +587,7 @@ function ArenaPage({ theme, toggleTheme }) {
                   className="h-full pl-3 pr-2 text-xs font-medium bg-transparent outline-none cursor-pointer"
                   style={{ color: textPri }}
                 >
-                  <option value="number" style={{ background: isDark ? '#18181B' : '#FFFFFF', color: textPri }}>Default</option>
+                  <option value="number" style={{ background: isDark ? '#18181B' : '#FFFFFF', color: textPri }}>Sort by</option>
                   <option value="diff" style={{ background: isDark ? '#18181B' : '#FFFFFF', color: textPri }}>Difficulty</option>
                   <option value="title" style={{ background: isDark ? '#18181B' : '#FFFFFF', color: textPri }}>Title</option>
                   <option value="company" style={{ background: isDark ? '#18181B' : '#FFFFFF', color: textPri }}>Company</option>
