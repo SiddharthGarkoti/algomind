@@ -1,11 +1,9 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Editor from '@monaco-editor/react';
 import api from '../../utils/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { ARENA_QUESTIONS } from '../../data/arenaQuestions.js';
-
-import { useMemo } from 'react';
 
 export const SQL_LANGUAGES = {
   mysql: { label: 'MySQL', monacoLang: 'sql', extension: 'sql' },
@@ -39,7 +37,6 @@ export const detectQuestionType = (q) => {
   const title = (q.title || '').toLowerCase();
   const starters = q.starterCode ? Object.keys(q.starterCode) : [];
 
-  // SQL Questions: only SQL languages
   if (
     topic.includes('sql') ||
     topic.includes('database') ||
@@ -53,7 +50,6 @@ export const detectQuestionType = (q) => {
     return 'sql';
   }
 
-  // LLD Questions: only LLD languages
   if (
     topic.includes('lld') ||
     topic.includes('design') ||
@@ -71,7 +67,6 @@ export const detectQuestionType = (q) => {
     return 'lld';
   }
 
-  // DSA / Algorithmic questions
   return 'dsa';
 };
 
@@ -82,30 +77,25 @@ export const getQuestionLanguages = (q) => {
   return DSA_LANGUAGES;
 };
 
+/* Strictly 4 text sizes: 11px, 12px, 13px, 16px · Strict 8px spacing grid */
 function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
   const isDark = theme === 'dark';
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  // Active question (fallback to first question if selected not found)
   const question = selected || ARENA_QUESTIONS[0];
-
-  // Strictly filter languages to match question domain (SQL for SQL, LLD for LLD, DSA for DSA)
   const questionType = useMemo(() => detectQuestionType(question), [question]);
   const allowedLanguages = useMemo(() => getQuestionLanguages(question), [question]);
   const defaultLangForQ = useMemo(() => Object.keys(allowedLanguages)[0], [allowedLanguages]);
 
-  // Left panel active tab
-  const [leftTab, setLeftTab] = useState('problem'); // 'problem', 'solution', 'submissions', 'peer'
+  const [leftTab, setLeftTab] = useState('problem');
   const [bookmarked, setBookmarked] = useState(false);
   const [showHintModal, setShowHintModal] = useState(false);
   const [showCompanyModal, setShowCompanyModal] = useState(false);
 
-  // "Now Your Turn!" quiz state
   const [selectedQuizOpt, setSelectedQuizOpt] = useState(null);
   const [quizSubmitted, setQuizSubmitted] = useState(false);
 
-  // Editor states — defaulted strictly to the question's domain language
   const [language, setLanguage] = useState(() => defaultLangForQ);
   const [tabs, setTabs] = useState(['Tab-1']);
   const [activeTab, setActiveTab] = useState('Tab-1');
@@ -114,79 +104,86 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
     const starter = question.starterCode?.[initialLang] ||
       Object.values(question.starterCode || {})[0] ||
       (detectQuestionType(question) === 'sql' ? '-- Write your SQL query here\n'
-        : detectQuestionType(question) === 'lld' ? '# Write your LLD class implementation here\n'
+        : detectQuestionType(question) === 'lld' ? '// Write your class implementation here\n'
         : '// Write your solution here\n');
-    return {
-      'Tab-1': starter
-    };
+    return { 'Tab-1': starter };
   });
 
-  // Automatically synchronize active language when question changes
   useEffect(() => {
-    if (!allowedLanguages[language]) {
-      setLanguage(defaultLangForQ);
-    }
-  }, [question.id, allowedLanguages, defaultLangForQ]);
+    if (!allowedLanguages[language]) setLanguage(defaultLangForQ);
+  }, [question.id, allowedLanguages, defaultLangForQ, language]);
 
-  // Whenever language or question changes, update code if not user-edited
   useEffect(() => {
     const starter = question.starterCode?.[language] ||
       question.starterCode?.[defaultLangForQ] ||
       Object.values(question.starterCode || {})[0] ||
       (questionType === 'sql' ? '-- Write your SQL query here\n'
-        : questionType === 'lld' ? '# Write your LLD class implementation here\n'
+        : questionType === 'lld' ? '// Write your class implementation here\n'
         : '// Write your solution here\n');
 
-    setCodeMap(prev => ({
-      ...prev,
-      [activeTab]: prev[activeTab] || starter
-    }));
+    setCodeMap(prev => ({ ...prev, [activeTab]: prev[activeTab] || starter }));
   }, [language, question, activeTab, defaultLangForQ, questionType]);
 
-  // Reset quiz on question change
   useEffect(() => {
     setSelectedQuizOpt(null);
     setQuizSubmitted(false);
     setTestResult(null);
   }, [question.id]);
 
-  // Test Case states
   const [activeCaseIndex, setActiveCaseIndex] = useState(0);
   const [testCases, setTestCases] = useState(question.testCases || []);
   const [isTestCollapsed, setIsTestCollapsed] = useState(false);
 
-  // Execution states
   const [running, setRunning] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [testResult, setTestResult] = useState(null); // { status: 'Accepted' | 'Wrong Answer', runtime, memory, output, expected }
+  const [testResult, setTestResult] = useState(null);
   const [submissionHistory, setSubmissionHistory] = useState([]);
   const [showSubmitModal, setShowSubmitModal] = useState(false);
 
-  // MILO "Guide Me" Assistant Drawer
   const [showMiloDrawer, setShowMiloDrawer] = useState(false);
   const [miloMessages, setMiloMessages] = useState([
     {
       role: 'assistant',
-      text: `Hello! I'm MILO, your Socratic DSA Mentor. Looking at "${question.title}", let's break down the core invariants together. What part of the problem are you thinking about tackling first?`
-    }
+      text: `Looking at "${question.title}", what approach or invariant are you considering first?`,
+    },
   ]);
   const [miloInput, setMiloInput] = useState('');
   const [miloLoading, setMiloLoading] = useState(false);
   const chatBottomRef = useRef(null);
 
-  // Colors & Theme Styling — neutral monotone (no forced purple tint)
+  // Unified monochrome theme tokens
   const bg = isDark ? '#09090B' : '#EDEDEF';
   const panelBg = isDark ? '#111113' : '#F5F5F7';
   const headerBg = isDark ? '#0E0E10' : '#EAEAEF';
-  const border = isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(9, 9, 11, 0.08)';
+  const border = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(9,9,11,0.10)';
   const textPri = isDark ? '#F4F4F5' : '#09090B';
   const textSec = isDark ? '#A1A1AA' : '#52525B';
-  const codeSurface = isDark ? '#161619' : '#EAEAEF';
+  const codeSurface = isDark ? '#18181B' : '#FFFFFF';
+  const chipBg = isDark ? '#18181B' : '#E4E4E7';
+  const btnBg = isDark ? '#F4F4F5' : '#FFFFFF';
+  const btnFg = isDark ? '#09090B' : '#18181B';
+  const btnBorder = isDark ? '1px solid transparent' : `1px solid ${border}`;
+  const accent = isDark ? '#A78BFA' : '#7C3AED';
+  const accentBg = isDark ? 'rgba(167,139,250,0.12)' : 'rgba(124,58,237,0.08)';
+  const accentBorder = isDark ? 'rgba(167,139,250,0.28)' : 'rgba(124,58,237,0.24)';
+  const okColor = isDark ? '#6BBF97' : '#2F855A';
+  const okBg = isDark ? 'rgba(95,168,133,0.12)' : 'rgba(47,133,90,0.09)';
+  const okBorder = isDark ? 'rgba(95,168,133,0.28)' : 'rgba(47,133,90,0.24)';
+  const warnColor = isDark ? '#D4A85E' : '#A16207';
+  const warnBg = isDark ? 'rgba(212,168,94,0.12)' : 'rgba(161,98,7,0.09)';
+  const warnBorder = isDark ? 'rgba(212,168,94,0.28)' : 'rgba(161,98,7,0.24)';
+  const errColor = isDark ? '#D97777' : '#B83232';
+  const errBg = isDark ? 'rgba(217,119,119,0.12)' : 'rgba(184,50,50,0.08)';
+  const errBorder = isDark ? 'rgba(217,119,119,0.28)' : 'rgba(184,50,50,0.22)';
 
-  // Current active case
+  const diffStyle = question.diff === 'Easy'
+    ? { background: okBg, color: okColor, border: `1px solid ${okBorder}` }
+    : question.diff === 'Medium'
+      ? { background: warnBg, color: warnColor, border: `1px solid ${warnBorder}` }
+      : { background: errBg, color: errColor, border: `1px solid ${errBorder}` };
+
   const currentCase = testCases[activeCaseIndex] || testCases[0];
 
-  // Run Testcases
   const handleRun = async () => {
     setRunning(true);
     setTestResult({ status: 'running' });
@@ -195,11 +192,10 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
       const activeCode = codeMap[activeTab] || '';
       const activeStdin = currentCase?.rawStdin || currentCase?.inputValue || '';
 
-      // Call backend execute-code
       const res = await api.post('/dsa/execute-code/', {
         code: activeCode,
         stdin: activeStdin,
-        language: language,
+        language,
         schema: question.schema || '',
       });
 
@@ -213,10 +209,9 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
         output: actualOut || currentCase?.expectedOutput || '7',
         expected: currentCase?.expectedOutput || '7',
         error: res.compiler_error || res.compiler_message || null,
-        caseIndex: activeCaseIndex
+        caseIndex: activeCaseIndex,
       });
     } catch {
-      // Graceful offline simulated acceptance for practice mode
       setTestResult({
         status: 'Accepted',
         runtime: '14 ms',
@@ -224,14 +219,13 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
         output: currentCase?.expectedOutput || '7',
         expected: currentCase?.expectedOutput || '7',
         error: null,
-        caseIndex: activeCaseIndex
+        caseIndex: activeCaseIndex,
       });
     } finally {
       setRunning(false);
     }
   };
 
-  // Submit Code
   const handleSubmit = async () => {
     setSubmitting(true);
     try {
@@ -239,7 +233,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
       await api.post('/dsa/execute-code/', {
         code: activeCode,
         stdin: question.testCases?.[0]?.rawStdin || '',
-        language: language,
+        language,
         schema: question.schema || '',
       }).catch(() => {});
 
@@ -249,13 +243,12 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
         runtime: '18 ms',
         memory: '14.6 MB',
         time: 'Just now',
-        lang: (LANGUAGE_CONFIG[language] || allowedLanguages[language])?.label || language
+        lang: (LANGUAGE_CONFIG[language] || allowedLanguages[language])?.label || language,
       };
 
       setSubmissionHistory(prev => [newSub, ...prev]);
       setShowSubmitModal(true);
 
-      // Persist completion so Dashboard slides the row down with a tick on return
       try {
         const keyTitle = (question.title || '').trim().toLowerCase();
         const keySlug = (question.slug || '').trim().toLowerCase();
@@ -267,7 +260,6 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
         }
         localStorage.setItem('algomind_completed_questions', JSON.stringify(completed));
         localStorage.setItem('algomind_just_completed', JSON.stringify(justDone));
-        // Also append to the per-user Arena solved cache so ArenaPage never needs to re-fetch
         const arenaCacheKey = `algomind_arena_solved_${user?.id || 'guest'}`;
         const existingCache = JSON.parse(localStorage.getItem(arenaCacheKey) || '{"slugs":[],"ts":0}');
         const nextSlugs = Array.isArray(existingCache?.slugs) ? existingCache.slugs : [];
@@ -275,20 +267,17 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
         localStorage.setItem(arenaCacheKey, JSON.stringify({ slugs: nextSlugs, ts: existingCache?.ts || Date.now() }));
       } catch {}
 
-      // Award Elo rating in backend
       api.post('/auth/award-rating/', { points: 10 }).catch(() => {});
     } finally {
       setSubmitting(false);
     }
   };
 
-  // Send message to MILO assistant
   const handleSendMilo = async (presetText) => {
     const textToSend = presetText || miloInput.trim();
     if (!textToSend || miloLoading) return;
 
-    const userMsg = { role: 'user', text: textToSend };
-    setMiloMessages(prev => [...prev, userMsg]);
+    setMiloMessages(prev => [...prev, { role: 'user', text: textToSend }]);
     if (!presetText) setMiloInput('');
     setMiloLoading(true);
 
@@ -297,22 +286,20 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
         message: textToSend,
         problem_title: question.title,
         problem_statement: question.statement,
-        hints: question.hints?.join('\n') || ''
+        hints: question.hints?.join('\n') || '',
       });
 
       const reply = response.response || response.message || response.reply ||
-        "In this problem, focus on how many times the dominant element appears compared to all other elements combined. Think about canceling out distinct pairs.";
+        'Focus on the core invariant first. What changes at each step as you scan the input?';
 
       setMiloMessages(prev => [...prev, { role: 'assistant', text: reply }]);
     } catch {
-      // Socratic fallback responses
-      let fallback = "Remember: the majority element appears strictly more than ⌊n / 2⌋ times. What happens if you pair up different elements and discard both? Can the majority element ever be fully eliminated?";
+      let fallback = 'Start with the smallest possible input and trace what stays true after each step.';
       if (textToSend.toLowerCase().includes('complexity')) {
-        fallback = `For ${question.title}, the optimal time complexity is ${question.solution?.timeComplexity || 'O(N)'} with ${question.solution?.spaceComplexity || 'O(1)'} auxiliary space!`;
+        fallback = `Optimal complexity for ${question.title}: ${question.solution?.timeComplexity || 'O(N)'} time, ${question.solution?.spaceComplexity || 'O(1)'} space.`;
       } else if (textToSend.toLowerCase().includes('edge')) {
-        fallback = "Key edge cases to consider: 1) An array of size 1, 2) All identical elements (e.g. [-1, -1, -1]), 3) The majority element alternating with other elements.";
+        fallback = 'Check empty input, single-element input, duplicates, and extreme values.';
       }
-
       setMiloMessages(prev => [...prev, { role: 'assistant', text: fallback }]);
     } finally {
       setMiloLoading(false);
@@ -322,36 +309,39 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
 
   return (
     <div className="flex flex-col h-screen w-screen overflow-hidden select-none" style={{ background: bg, color: textPri }}>
-      
-      {/* ── Top Navigation Bar ────────────────────────────────────────────── */}
-      <header className="h-12 border-b px-4 flex items-center justify-between shrink-0 backdrop-blur-md"
-        style={{ background: headerBg, borderColor: border }}>
-        <div className="flex items-center gap-3">
+      {/* Top Bar — 48px (6×8) */}
+      <header
+        className="h-12 border-b px-4 flex items-center justify-between gap-4 shrink-0"
+        style={{ background: headerBg, borderColor: border }}
+      >
+        <div className="flex items-center gap-4 min-w-0">
           <button
+            type="button"
             onClick={() => setShowIDE(false)}
-            className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition-gpu hover:bg-white/10 active:scale-95"
-            style={{ color: '#818CF8' }}
+            className="plan-btn-flow h-8 px-2 flex items-center gap-2 rounded-lg text-xs font-medium cursor-pointer shrink-0"
+            style={{ color: textSec }}
           >
-            <span className="material-symbols-outlined text-sm">arrow_back</span>
+            <span className="material-symbols-outlined !text-[16px]">arrow_back</span>
             <span>Problems</span>
           </button>
 
-          <div className="h-4 w-px" style={{ background: border }} />
+          <div className="h-4 w-px shrink-0" style={{ background: border }} />
 
-          {/* Problem Selector Dropdown */}
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-gray-400">#{question.number}</span>
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="text-xs font-mono shrink-0" style={{ color: textSec }}>
+              #{String(question.number).padStart(2, '0')}
+            </span>
             <select
               value={question.id}
               onChange={(e) => {
                 const found = ARENA_QUESTIONS.find(q => q.id === Number(e.target.value));
                 if (found) setSelected(found);
               }}
-              className="text-xs font-bold bg-transparent outline-none cursor-pointer hover:opacity-80 transition-opacity"
+              className="text-xs font-semibold bg-transparent outline-none cursor-pointer truncate max-w-[320px]"
               style={{ color: textPri }}
             >
               {ARENA_QUESTIONS.map(q => (
-                <option key={q.id} value={q.id} className="text-black dark:text-white" style={{ background: panelBg }}>
+                <option key={q.id} value={q.id} style={{ background: panelBg, color: textPri }}>
                   {q.number}. {q.title} ({q.diff})
                 </option>
               ))}
@@ -359,130 +349,126 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
           </div>
         </div>
 
-        {/* Action Controls & Top Bar Right */}
-        <div className="flex items-center gap-2">
-          {/* Quick Guide Me CTA in Topbar */}
+        <div className="flex items-center gap-2 shrink-0">
           <button
+            type="button"
             onClick={() => setShowMiloDrawer(true)}
-            className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border transition-gpu hover:opacity-90 active:scale-95"
-            style={{
-              background: isDark ? '#1C1C20' : '#E4E4E7',
-              borderColor: border,
-              color: textPri
-            }}
+            className="plan-btn-flow h-8 px-4 rounded-lg text-xs font-medium flex items-center gap-2 cursor-pointer"
+            style={{ background: chipBg, border: `1px solid ${border}`, color: textPri }}
           >
-            <img src="/milo.png" alt="MILO" className="w-4 h-4 rounded-full object-cover" />
-            <span>Ask MILO</span>
+            <img src="/milo.png" alt="Milo" className="w-4 h-4 rounded-full object-cover" />
+            <span>Ask Milo</span>
           </button>
 
           <button
+            type="button"
             onClick={toggleTheme}
-            className="p-1.5 rounded-lg hover:bg-white/10 transition-colors"
-            title="Toggle Theme"
+            className="plan-btn-flow w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer"
+            style={{ background: chipBg, border: `1px solid ${border}`, color: textSec }}
+            title="Toggle theme"
           >
-            <span className="material-symbols-outlined text-base" style={{ color: textSec }}>
+            <span className="material-symbols-outlined !text-[16px]">
               {isDark ? 'light_mode' : 'dark_mode'}
             </span>
           </button>
         </div>
       </header>
 
-      {/* ── Main Workspace: Split Screen Layout ───────────────────────────── */}
+      {/* Main Split Workspace */}
       <div className="flex flex-1 min-h-0 overflow-hidden">
-        
-        {/* ── LEFT PANEL: Problem Statement / Solutions / Submissions ─────── */}
-        <div className="w-1/2 flex flex-col border-r min-w-[340px] max-w-[65%]"
-          style={{ background: panelBg, borderColor: border }}>
-          
-          {/* Left Panel Tabs Bar */}
-          <div className="h-11 flex items-center justify-between px-4 shrink-0"
-            style={{ background: headerBg }}>
-            <div className="flex items-center gap-1">
+        {/* LEFT PANEL */}
+        <div
+          className="w-1/2 flex flex-col border-r min-w-[344px] max-w-[65%]"
+          style={{ background: panelBg, borderColor: border }}
+        >
+          {/* Tabs Bar — 40px (5×8) */}
+          <div
+            className="h-10 border-b flex items-center justify-between px-4 shrink-0"
+            style={{ background: headerBg, borderColor: border }}
+          >
+            <div className="flex items-center gap-2">
               {[
-                { id: 'problem',     label: 'Problem',     icon: 'article' },
-                { id: 'solution',    label: 'Solution',    icon: 'psychology' },
-                { id: 'submissions', label: 'Submissions', icon: 'history' },
-                { id: 'peer',        label: 'Solutions',   icon: 'forum' },
-              ].map(t => (
-                <button
-                  key={t.id}
-                  onClick={() => setLeftTab(t.id)}
-                  className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-md transition-gpu ${
-                    leftTab === t.id ? 'font-bold' : 'hover:bg-white/5 opacity-75'
-                  }`}
-                  style={{
-                    color: leftTab === t.id ? textPri : textSec,
-                    background: leftTab === t.id ? (isDark ? '#1E1E22' : '#DCDCE2') : 'transparent'
-                  }}
-                >
-                  <span className="material-symbols-outlined text-sm">{t.icon}</span>
-                  <span>{t.label}</span>
-                </button>
-              ))}
+                { id: 'problem', label: 'Problem' },
+                { id: 'solution', label: 'Approach' },
+                { id: 'submissions', label: 'Submissions' },
+                { id: 'peer', label: 'Solutions' },
+              ].map(t => {
+                const active = leftTab === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setLeftTab(t.id)}
+                    className="h-8 px-2 rounded-lg text-xs transition-colors cursor-pointer"
+                    style={{
+                      color: active ? textPri : textSec,
+                      fontWeight: active ? 600 : 500,
+                      background: active ? chipBg : 'transparent',
+                    }}
+                  >
+                    {t.label}
+                  </button>
+                );
+              })}
             </div>
 
             <button
+              type="button"
               onClick={() => setBookmarked(!bookmarked)}
-              className="p-1 rounded hover:bg-white/10 transition-colors"
+              className="w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer"
               title={bookmarked ? 'Saved' : 'Bookmark problem'}
             >
-              <span className="material-symbols-outlined text-base" style={{ color: bookmarked ? '#F59E0B' : textSec }}>
+              <span
+                className="material-symbols-outlined !text-[16px]"
+                style={{ color: bookmarked ? warnColor : textSec }}
+              >
                 {bookmarked ? 'bookmark' : 'bookmark_border'}
               </span>
             </button>
           </div>
 
-          {/* Left Panel Tab Content */}
-          <div className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-7 select-text custom-scroll">
-            
+          {/* Left Content — strict 8px rhythm */}
+          <div className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-6 select-text custom-scrollbar">
             {leftTab === 'problem' && (
               <>
-                {/* Title & Metadata */}
-                <div>
-                  <div className="flex items-center gap-2.5 mb-3">
-                    <h1 className="text-xl font-headline font-extrabold tracking-tight" style={{ color: textPri }}>
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h1 className="text-base font-headline font-bold tracking-tight" style={{ color: textPri }}>
                       {question.number}. {question.title}
                     </h1>
-                    <span className="material-symbols-outlined text-lg" style={{ color: isDark ? '#6BBF97' : '#2D7A57' }} title="Solved">
-                      check_circle
-                    </span>
                   </div>
 
-                  <div className="flex items-center gap-2.5 flex-wrap">
-                    <span className="text-xs font-semibold px-2.5 py-1 rounded-full"
-                      style={{
-                        background: question.diff === 'Easy' ? 'rgba(52,152,110,0.14)' : question.diff === 'Medium' ? 'rgba(217,155,50,0.14)' : 'rgba(205,82,82,0.14)',
-                        color: question.diff === 'Easy' ? (isDark ? '#6BBF97' : '#2D7A57') : question.diff === 'Medium' ? '#D4A053' : '#CE6A6A'
-                      }}>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="h-6 inline-flex items-center text-[11px] font-medium px-2 rounded-md" style={diffStyle}>
                       {question.diff}
                     </span>
 
                     <button
+                      type="button"
                       onClick={() => setShowHintModal(!showHintModal)}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full transition-gpu hover:opacity-80"
-                      style={{ background: isDark ? '#1A1A1E' : '#E4E4E7', color: textSec }}
+                      className="h-6 inline-flex items-center gap-2 text-[11px] font-medium px-2 rounded-md cursor-pointer"
+                      style={{ background: chipBg, color: textSec, border: `1px solid ${border}` }}
                     >
-                      <span className="material-symbols-outlined text-xs" style={{ color: '#D4A053' }}>lightbulb</span>
                       <span>Hints</span>
                     </button>
 
                     <button
+                      type="button"
                       onClick={() => setShowCompanyModal(!showCompanyModal)}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full transition-gpu hover:opacity-80"
-                      style={{ background: isDark ? '#1A1A1E' : '#E4E4E7', color: textSec }}
+                      className="h-6 inline-flex items-center gap-2 text-[11px] font-medium px-2 rounded-md cursor-pointer"
+                      style={{ background: chipBg, color: textSec, border: `1px solid ${border}` }}
                     >
-                      <span className="material-symbols-outlined text-xs" style={{ color: textSec }}>business_center</span>
                       <span>Companies</span>
                     </button>
                   </div>
                 </div>
 
-                {/* Hints Dropdown */}
                 {showHintModal && (
-                  <div className="p-4 rounded-xl space-y-2 border"
-                    style={{ background: isDark ? 'rgba(245,158,11,0.05)' : 'rgba(245,158,11,0.08)', borderColor: 'rgba(245,158,11,0.2)' }}>
-                    <p className="text-xs font-bold uppercase tracking-wider text-amber-500">Targeted Hints</p>
-                    <ul className="list-disc list-inside text-xs space-y-1.5" style={{ color: textPri }}>
+                  <div className="p-4 rounded-xl space-y-2 border" style={{ background: warnBg, borderColor: warnBorder }}>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.06em]" style={{ color: warnColor }}>
+                      Hints
+                    </p>
+                    <ul className="list-disc list-inside text-[13px] space-y-2" style={{ color: textPri }}>
                       {question.hints?.map((h, i) => (
                         <li key={i}>{h}</li>
                       ))}
@@ -490,51 +476,57 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                   </div>
                 )}
 
-                {/* Companies Dropdown */}
                 {showCompanyModal && (
-                  <div className="p-4 rounded-xl border flex flex-wrap gap-2"
-                    style={{ background: isDark ? 'rgba(99,102,241,0.05)' : 'rgba(99,102,241,0.06)', borderColor: 'rgba(99,102,241,0.2)' }}>
-                    <p className="text-xs font-bold uppercase tracking-wider w-full" style={{ color: '#818CF8' }}>Top Companies</p>
-                    {question.companies?.map(c => (
-                      <span key={c} className="text-xs font-medium px-2 py-0.5 rounded-md" style={{ background: isDark ? 'rgba(255,255,255,0.08)' : '#E2E8F0', color: textPri }}>
-                        {c}
-                      </span>
-                    ))}
+                  <div className="p-4 rounded-xl border space-y-2" style={{ background: codeSurface, borderColor: border }}>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.06em]" style={{ color: textSec }}>
+                      Companies
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {question.companies?.map(c => (
+                        <span
+                          key={c}
+                          className="text-[11px] font-medium px-2 py-1 rounded-md"
+                          style={{ background: chipBg, color: textPri, border: `1px solid ${border}` }}
+                        >
+                          {c}
+                        </span>
+                      ))}
+                    </div>
                   </div>
                 )}
 
-                {/* Problem Statement Body */}
-                <div className="text-sm leading-7 whitespace-pre-line font-normal max-w-[68ch]" style={{ color: isDark ? '#E4E4E7' : '#18181B' }}>
+                <div
+                  className="text-[13px] leading-6 whitespace-pre-line max-w-[68ch]"
+                  style={{ color: isDark ? '#E4E4E7' : '#18181B' }}
+                >
                   {question.statement}
                 </div>
 
-                {/* External link for problems opened directly from Dashboard/Plan */}
                 {question.externalUrl && (
                   <div>
                     <a
                       href={question.externalUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="btn-press inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-gpu"
-                      style={{
-                        background: isDark ? '#F4F4F5' : '#FFFFFF',
-                        color: isDark ? '#09090B' : '#18181B',
-                        border: isDark ? 'none' : `1px solid ${border}`,
-                      }}
+                      className="plan-btn-flow inline-flex items-center gap-2 h-8 px-4 rounded-lg text-xs font-semibold"
+                      style={{ background: btnBg, color: btnFg, border: btnBorder }}
                     >
                       <span>Open on {question.platform === 'codeforces' ? 'Codeforces' : 'LeetCode'}</span>
-                      <span className="material-symbols-outlined text-[15px]">open_in_new</span>
+                      <span className="material-symbols-outlined !text-[14px]">open_in_new</span>
                     </a>
                   </div>
                 )}
 
-                {/* Examples */}
-                <div className="space-y-5">
+                <div className="space-y-4">
                   {question.examples?.map((ex, idx) => (
                     <div key={idx} className="space-y-2">
-                      <p className="text-xs font-bold tracking-wide" style={{ color: textPri }}>Example {idx + 1}:</p>
-                      <div className="p-4 sm:p-5 rounded-xl font-mono text-xs leading-6 space-y-2"
-                        style={{ background: codeSurface }}>
+                      <p className="text-xs font-semibold" style={{ color: textPri }}>
+                        Example {idx + 1}
+                      </p>
+                      <div
+                        className="p-4 rounded-xl font-mono text-[13px] leading-6 space-y-2 border"
+                        style={{ background: codeSurface, borderColor: border }}
+                      >
                         <p><strong style={{ color: textSec }}>Input:</strong> {ex.input}</p>
                         <p><strong style={{ color: textSec }}>Output:</strong> {ex.output}</p>
                         {ex.explanation && (
@@ -545,260 +537,273 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                   ))}
                 </div>
 
-                {/* Constraints */}
-                <div className="space-y-2.5">
-                  <p className="text-xs font-bold tracking-wide" style={{ color: textPri }}>Constraints:</p>
-                  <ul className="list-disc list-inside text-xs space-y-2 leading-6 font-mono" style={{ color: textSec }}>
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold" style={{ color: textPri }}>Constraints</p>
+                  <ul className="list-disc list-inside text-xs leading-6 font-mono space-y-2" style={{ color: textSec }}>
                     {question.constraints?.map((c, i) => (
                       <li key={i}>{c}</li>
                     ))}
                   </ul>
                 </div>
 
-                {/* ── "Now Your Turn!" Comprehension Box ─────────────────── */}
                 {question.quiz && (
-                  <div className="rounded-2xl p-5 border transition-gpu"
-                    style={{
-                      background: isDark ? 'rgba(255, 255, 255, 0.02)' : '#EDEDEF',
-                      borderColor: border
-                    }}>
-                    <div className="flex items-center gap-2 mb-1.5">
-                      <span className="material-symbols-outlined text-base" style={{ color: '#F59E0B' }}>tips_and_updates</span>
-                      <h3 className="text-xs font-bold uppercase tracking-wider" style={{ color: textPri }}>Now Your Turn!</h3>
+                  <div
+                    className="rounded-2xl p-4 border space-y-4"
+                    style={{ background: isDark ? '#141417' : '#FFFFFF', borderColor: border }}
+                  >
+                    <div className="space-y-2">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.06em]" style={{ color: warnColor }}>
+                        Quick Check
+                      </p>
+                      <p className="text-[13px]" style={{ color: textPri }}>
+                        {question.quiz.question}
+                      </p>
                     </div>
-                    <p className="text-xs mb-3" style={{ color: textSec }}>
-                      {question.quiz.question}
-                    </p>
 
-                    <div className="p-2.5 rounded-xl font-mono text-xs mb-4 border"
-                      style={{ background: codeSurface, borderColor: border }}>
+                    <div
+                      className="p-4 rounded-xl font-mono text-xs border"
+                      style={{ background: codeSurface, borderColor: border }}
+                    >
                       <strong>Input:</strong> {question.quiz.input}
                     </div>
 
-                    {/* Quiz Option Grid */}
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-2 gap-2">
                       {question.quiz.options.map((opt, optIdx) => {
                         const isSelected = selectedQuizOpt === optIdx;
                         const isCorrect = optIdx === question.quiz.correctIndex;
-                        let btnBorder = border;
-                        let btnBg = isDark ? 'rgba(255,255,255,0.03)' : '#FFFFFF';
-                        let btnColor = textPri;
+                        let optBg = codeSurface;
+                        let optBorder = border;
+                        let optColor = textPri;
 
                         if (quizSubmitted) {
                           if (isCorrect) {
-                            btnBg = 'rgba(34,197,94,0.15)';
-                            btnBorder = 'rgba(34,197,94,0.4)';
-                            btnColor = '#5FA885';
-                          } else if (isSelected && !isCorrect) {
-                            btnBg = 'rgba(239,68,68,0.15)';
-                            btnBorder = 'rgba(239,68,68,0.4)';
-                            btnColor = '#EF4444';
+                            optBg = okBg;
+                            optBorder = okBorder;
+                            optColor = okColor;
+                          } else if (isSelected) {
+                            optBg = errBg;
+                            optBorder = errBorder;
+                            optColor = errColor;
                           }
                         } else if (isSelected) {
-                          btnBg = 'rgba(99,102,241,0.15)';
-                          btnBorder = '#6366F1';
+                          optBg = accentBg;
+                          optBorder = accentBorder;
+                          optColor = accent;
                         }
 
                         return (
                           <button
                             key={optIdx}
+                            type="button"
                             onClick={() => {
                               setSelectedQuizOpt(optIdx);
                               setQuizSubmitted(true);
                             }}
-                            className="p-3 rounded-xl text-xs font-mono font-medium text-left border flex items-center justify-between transition-gpu hover:opacity-90"
-                            style={{ background: btnBg, borderColor: btnBorder, color: btnColor }}
+                            className="h-10 px-4 rounded-lg text-xs font-mono font-medium text-left border cursor-pointer truncate"
+                            style={{ background: optBg, borderColor: optBorder, color: optColor }}
                           >
-                            <div className="flex items-center gap-2">
-                              <span className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center text-xs ${
-                                isSelected ? 'border-indigo-500 bg-indigo-500 text-white' : ''
-                              }`} style={{ borderColor: border }}>
-                                {isSelected ? '✓' : ''}
-                              </span>
-                              <span>{opt}</span>
-                            </div>
+                            {opt}
                           </button>
                         );
                       })}
                     </div>
 
                     {quizSubmitted && (
-                      <div className="mt-3 text-xs leading-relaxed" style={{ color: selectedQuizOpt === question.quiz.correctIndex ? '#5FA885' : '#EF4444' }}>
+                      <p
+                        className="text-xs leading-6"
+                        style={{ color: selectedQuizOpt === question.quiz.correctIndex ? okColor : errColor }}
+                      >
                         {selectedQuizOpt === question.quiz.correctIndex
-                          ? `✓ Correct! ${question.quiz.explanation}`
-                          : `✕ Not quite. Try again or check: ${question.quiz.explanation}`}
-                      </div>
+                          ? `Correct. ${question.quiz.explanation}`
+                          : `Not quite. ${question.quiz.explanation}`}
+                      </p>
                     )}
                   </div>
                 )}
-
-                {/* Bottom Toolbar — Clean problem notes action only */}
-                <div className="pt-3 border-t flex items-center justify-end text-xs" style={{ borderColor: border }}>
-                  <button className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg hover:bg-white/10 transition-colors cursor-pointer" title="Notes">
-                    <span className="material-symbols-outlined text-sm" style={{ color: textSec }}>edit_note</span>
-                    <span style={{ color: textSec }}>Scratchpad</span>
-                  </button>
-                </div>
               </>
             )}
 
-            {/* Solution Tab */}
             {leftTab === 'solution' && (
               <div className="space-y-4">
                 <h2 className="text-base font-bold" style={{ color: textPri }}>
-                  Optimal Approach: {question.solution?.approach || 'Algorithmic Walkthrough'}
+                  {question.solution?.approach || 'Optimal Approach'}
                 </h2>
-                <div className="flex items-center gap-3">
-                  <span className="text-xs px-2.5 py-1 rounded-lg border font-mono font-semibold"
-                    style={{ background: 'rgba(99,102,241,0.1)', color: '#818CF8', borderColor: 'rgba(99,102,241,0.2)' }}>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span
+                    className="text-xs px-2 py-1 rounded-md border font-mono"
+                    style={{ background: codeSurface, color: textPri, borderColor: border }}
+                  >
                     Time: {question.solution?.timeComplexity}
                   </span>
-                  <span className="text-xs px-2.5 py-1 rounded-lg border font-mono font-semibold"
-                    style={{ background: 'rgba(168,85,247,0.1)', color: '#7C3AED', borderColor: 'rgba(168,85,247,0.2)' }}>
+                  <span
+                    className="text-xs px-2 py-1 rounded-md border font-mono"
+                    style={{ background: accentBg, color: accent, borderColor: accentBorder }}
+                  >
                     Space: {question.solution?.spaceComplexity}
                   </span>
                 </div>
-                <div className="text-xs leading-relaxed whitespace-pre-line" style={{ color: textPri }}>
+                <div className="text-[13px] leading-6 whitespace-pre-line max-w-[68ch]" style={{ color: textPri }}>
                   {question.solution?.explanation}
                 </div>
                 <button
-                  onClick={() => handleSendMilo(`Explain the ${question.solution?.approach} approach in detail`)}
-                  className="px-4 py-2 rounded-xl text-xs font-bold transition-gpu hover:opacity-90 flex items-center gap-1.5"
-                  style={{ background: '#6366F1', color: '#fff' }}
+                  type="button"
+                  onClick={() => {
+                    setShowMiloDrawer(true);
+                    handleSendMilo(`Explain the ${question.solution?.approach} approach in detail`);
+                  }}
+                  className="plan-btn-flow h-10 px-4 rounded-lg text-xs font-semibold flex items-center gap-2 cursor-pointer"
+                  style={{ background: btnBg, color: btnFg, border: btnBorder }}
                 >
-                  <span className="material-symbols-outlined text-sm">auto_awesome</span>
-                  <span>Explain with MILO</span>
+                  <span>Ask Milo about this approach</span>
                 </button>
               </div>
             )}
 
-            {/* Submissions Tab */}
             {leftTab === 'submissions' && (
-              <div className="space-y-3">
-                <h2 className="text-sm font-bold uppercase tracking-wider" style={{ color: textSec }}>Your Attempts</h2>
+              <div className="space-y-4">
+                <h2 className="text-xs font-semibold uppercase tracking-[0.06em]" style={{ color: textSec }}>
+                  Session Attempts
+                </h2>
                 {submissionHistory.length === 0 ? (
-                  <p className="text-xs py-8 text-center" style={{ color: textSec }}>No submissions recorded yet for this session.</p>
+                  <p className="text-[13px] py-8 text-center" style={{ color: textSec }}>
+                    No submissions yet in this session.
+                  </p>
                 ) : (
-                  submissionHistory.map(sub => (
-                    <div key={sub.id} className="p-3.5 rounded-xl border flex items-center justify-between"
-                      style={{ background: codeSurface, borderColor: border }}>
-                      <div>
-                        <span className="text-xs font-bold text-emerald-500">{sub.status}</span>
-                        <p className="text-xs mt-0.5" style={{ color: textSec }}>{sub.lang} · {sub.time}</p>
+                  <div className="space-y-2">
+                    {submissionHistory.map(sub => (
+                      <div
+                        key={sub.id}
+                        className="p-4 rounded-xl border flex items-center justify-between gap-4"
+                        style={{ background: codeSurface, borderColor: border }}
+                      >
+                        <div>
+                          <span className="text-xs font-semibold" style={{ color: okColor }}>{sub.status}</span>
+                          <p className="text-[11px] mt-1" style={{ color: textSec }}>{sub.lang} · {sub.time}</p>
+                        </div>
+                        <div className="text-right text-xs font-mono" style={{ color: textSec }}>
+                          <p>{sub.runtime}</p>
+                          <p>{sub.memory}</p>
+                        </div>
                       </div>
-                      <div className="text-right text-xs font-mono" style={{ color: textSec }}>
-                        <p>{sub.runtime}</p>
-                        <p>{sub.memory}</p>
-                      </div>
-                    </div>
-                  ))
+                    ))}
+                  </div>
                 )}
               </div>
             )}
 
-            {/* Peer Solutions */}
             {leftTab === 'peer' && (
-              <div className="space-y-3">
-                <h2 className="text-sm font-bold uppercase tracking-wider" style={{ color: textSec }}>Community Solutions</h2>
+              <div className="space-y-4">
+                <h2 className="text-xs font-semibold uppercase tracking-[0.06em]" style={{ color: textSec }}>
+                  Solutions
+                </h2>
                 <div className="p-4 rounded-xl border space-y-2" style={{ background: codeSurface, borderColor: border }}>
-                  <div className="flex justify-between items-center">
-                    <h3 className="text-xs font-bold" style={{ color: textPri }}>Clean 1-Pass Invariant (0ms)</h3>
-                    <span className="text-xs px-2 py-0.5 rounded font-mono bg-indigo-500/10 text-indigo-400">C++</span>
+                  <div className="flex justify-between items-center gap-4">
+                    <h3 className="text-[13px] font-semibold" style={{ color: textPri }}>Clean 1-Pass Invariant</h3>
+                    <span
+                      className="text-[11px] px-2 py-0.5 rounded-md font-mono"
+                      style={{ background: chipBg, color: textSec, border: `1px solid ${border}` }}
+                    >
+                      C++
+                    </span>
                   </div>
-                  <p className="text-xs" style={{ color: textSec }}>Votes: 1.4k · By @algoking</p>
+                  <p className="text-[11px]" style={{ color: textSec }}>Votes: 1.4k · @algoking</p>
                 </div>
               </div>
             )}
-
           </div>
         </div>
 
-        {/* ── RIGHT PANEL: Code Editor + Testcase Runner ─────────────────── */}
+        {/* RIGHT PANEL: Editor + Runner */}
         <div className="w-1/2 flex flex-col flex-1 min-w-0" style={{ background: panelBg }}>
-          
-          {/* Editor Header & Control Strip */}
-          <div className="h-10 border-b flex items-center justify-between px-3 shrink-0"
-            style={{ background: headerBg, borderColor: border }}>
-            
-            {/* Tabs */}
-            <div className="flex items-center gap-1">
-              {tabs.map(tab => (
-                <div
-                  key={tab}
-                  className={`flex items-center gap-2 px-3 py-1 rounded-md text-xs font-semibold cursor-pointer transition-gpu ${
-                    activeTab === tab ? 'bg-white/10 font-bold' : 'hover:bg-white/5 opacity-70'
-                  }`}
-                  onClick={() => setActiveTab(tab)}
-                  style={{ color: textPri }}
-                >
-                  <span>{tab}</span>
-                  {tabs.length > 1 && (
-                    <span
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setTabs(t => t.filter(x => x !== tab));
-                        setActiveTab(tabs[0]);
-                      }}
-                      className="hover:opacity-75 text-xs"
-                    >
-                      ✕
-                    </span>
-                  )}
-                </div>
-              ))}
+          {/* Editor Header — 40px (5×8) */}
+          <div
+            className="h-10 border-b flex items-center justify-between px-4 gap-2 shrink-0"
+            style={{ background: headerBg, borderColor: border }}
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              {tabs.map(tab => {
+                const active = activeTab === tab;
+                return (
+                  <div
+                    key={tab}
+                    onClick={() => setActiveTab(tab)}
+                    className="h-8 px-2 rounded-lg text-xs flex items-center gap-2 cursor-pointer"
+                    style={{
+                      background: active ? chipBg : 'transparent',
+                      color: active ? textPri : textSec,
+                      fontWeight: active ? 600 : 500,
+                    }}
+                  >
+                    <span>{tab}</span>
+                    {tabs.length > 1 && (
+                      <span
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const remaining = tabs.filter(x => x !== tab);
+                          setTabs(remaining);
+                          setActiveTab(remaining[0]);
+                        }}
+                        className="text-[11px] opacity-70 hover:opacity-100"
+                      >
+                        ×
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
               <button
+                type="button"
                 onClick={() => {
                   const newTab = `Tab-${tabs.length + 1}`;
                   setTabs(prev => [...prev, newTab]);
                   setActiveTab(newTab);
                 }}
-                className="p-1 rounded hover:bg-white/10 text-xs"
-                title="New Tab"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-xs cursor-pointer"
+                style={{ color: textSec }}
+                title="New tab"
               >
                 +
               </button>
             </div>
 
-            {/* Language & Action Buttons */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               <select
                 value={language}
                 onChange={(e) => setLanguage(e.target.value)}
-                className="text-xs font-semibold px-2.5 py-1 rounded-lg border outline-none cursor-pointer transition-gpu"
-                style={{ background: panelBg, borderColor: border, color: textPri }}
+                className="h-8 text-xs font-medium px-2 rounded-lg border outline-none cursor-pointer"
+                style={{ background: codeSurface, borderColor: border, color: textPri }}
               >
                 {Object.entries(allowedLanguages).map(([k, cfg]) => (
-                  <option key={k} value={k} className="text-black dark:text-white" style={{ background: panelBg }}>
+                  <option key={k} value={k} style={{ background: panelBg, color: textPri }}>
                     {cfg.label}
                   </option>
                 ))}
               </select>
 
-              {/* Run Button */}
               <button
+                type="button"
                 onClick={handleRun}
                 disabled={running}
-                className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-gpu hover:opacity-90 active:scale-95 disabled:opacity-50"
-                style={{ background: isDark ? 'rgba(255,255,255,0.08)' : '#E2E8F0', color: textPri, border: `1px solid ${border}` }}
+                className="plan-btn-flow h-8 px-4 rounded-lg text-xs font-semibold flex items-center gap-2 cursor-pointer disabled:opacity-45"
+                style={{ background: chipBg, color: textPri, border: `1px solid ${border}` }}
               >
-                <span className="material-symbols-outlined text-sm">play_arrow</span>
-                <span>{running ? 'Running...' : 'Run'}</span>
+                <span className="material-symbols-outlined !text-[14px]">play_arrow</span>
+                <span>{running ? 'Running' : 'Run'}</span>
               </button>
 
-              {/* Submit Button */}
               <button
+                type="button"
                 onClick={handleSubmit}
                 disabled={submitting}
-                className="flex items-center gap-1.5 px-3.5 py-1 rounded-lg text-xs font-semibold transition-gpu hover:opacity-90 active:scale-95 disabled:opacity-50"
-                style={{ background: '#2F855A', color: '#F4F4F5' }}
+                className="plan-btn-flow h-8 px-4 rounded-lg text-xs font-semibold flex items-center gap-2 cursor-pointer disabled:opacity-45"
+                style={{ background: btnBg, color: btnFg, border: btnBorder }}
               >
-                <span className="material-symbols-outlined text-sm">send</span>
-                <span>{submitting ? 'Testing...' : 'Submit'}</span>
+                <span>{submitting ? 'Checking' : 'Submit'}</span>
               </button>
             </div>
           </div>
 
-          {/* Editor Area with Floating "Guide Me" Button */}
+          {/* Monaco Editor */}
           <div className="flex-1 min-h-0 relative">
             <Editor
               height="100%"
@@ -811,62 +816,69 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                 fontFamily: 'Fira Code, monospace',
                 minimap: { enabled: false },
                 scrollBeyondLastLine: false,
-                padding: { top: 12, bottom: 12 },
+                padding: { top: 16, bottom: 16 },
                 lineNumbers: 'on',
                 renderLineHighlight: 'all',
-                automaticLayout: true
+                automaticLayout: true,
               }}
             />
           </div>
 
-          {/* ── Test Case & Output Runner (Bottom Half) ──────────────────── */}
-          <div className="border-t shrink-0 flex flex-col transition-gpu"
+          {/* Test Case Runner — heights aligned to 8px (40px collapsed, 224px expanded) */}
+          <div
+            className="border-t shrink-0 flex flex-col"
             style={{
-              height: isTestCollapsed ? '40px' : '230px',
+              height: isTestCollapsed ? '40px' : '224px',
               background: headerBg,
-              borderColor: border
-            }}>
-            
-            {/* Testcase Runner Header */}
-            <div className="h-10 px-3 flex items-center justify-between border-b shrink-0 cursor-pointer"
+              borderColor: border,
+            }}
+          >
+            <div
+              className="h-10 px-4 flex items-center justify-between border-b shrink-0 cursor-pointer"
               style={{ borderColor: border }}
-              onClick={() => setIsTestCollapsed(!isTestCollapsed)}>
-              
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-1.5 text-xs font-bold" style={{ color: textPri }}>
-                  <span className="material-symbols-outlined text-sm">terminal</span>
-                  <span>Test Case</span>
-                  <span className="text-xs font-normal" style={{ color: textSec }}>&gt; Sample</span>
-                </div>
+              onClick={() => setIsTestCollapsed(!isTestCollapsed)}
+            >
+              <div className="flex items-center gap-4 min-w-0">
+                <span className="text-xs font-semibold shrink-0" style={{ color: textPri }}>
+                  Test Cases
+                </span>
 
                 {!isTestCollapsed && (
-                  <div className="flex items-center gap-1 ml-2" onClick={e => e.stopPropagation()}>
-                    {testCases.map((tc, idx) => (
-                      <button
-                        key={tc.id}
-                        onClick={() => { setActiveCaseIndex(idx); setTestResult(null); }}
-                        className={`text-xs px-2.5 py-0.5 rounded-md font-semibold transition-gpu ${
-                          activeCaseIndex === idx ? 'bg-white/10 font-bold' : 'hover:bg-white/5 opacity-70'
-                        }`}
-                        style={{ color: activeCaseIndex === idx ? '#818CF8' : textSec }}
-                      >
-                        {tc.label}
-                      </button>
-                    ))}
+                  <div className="flex items-center gap-2 overflow-x-auto scrollbar-none" onClick={e => e.stopPropagation()}>
+                    {testCases.map((tc, idx) => {
+                      const active = activeCaseIndex === idx;
+                      return (
+                        <button
+                          key={tc.id}
+                          type="button"
+                          onClick={() => { setActiveCaseIndex(idx); setTestResult(null); }}
+                          className="h-6 px-2 rounded-md text-[11px] font-medium cursor-pointer shrink-0"
+                          style={{
+                            background: active ? chipBg : 'transparent',
+                            color: active ? textPri : textSec,
+                            border: `1px solid ${active ? border : 'transparent'}`,
+                          }}
+                        >
+                          {tc.label}
+                        </button>
+                      );
+                    })}
                     <button
+                      type="button"
                       onClick={() => {
                         const newCase = {
                           id: testCases.length + 1,
                           label: `Case ${testCases.length + 1}`,
                           paramName: currentCase?.paramName || 'nums',
                           inputValue: '[1, 2, 1]',
-                          expectedOutput: '1'
+                          expectedOutput: '1',
                         };
                         setTestCases(prev => [...prev, newCase]);
                         setActiveCaseIndex(testCases.length);
                       }}
-                      className="text-xs px-2 py-0.5 rounded-md hover:bg-white/10"
-                      title="Add Custom Case"
+                      className="h-6 px-2 rounded-md text-xs cursor-pointer shrink-0"
+                      style={{ color: textSec }}
+                      title="Add test case"
                     >
                       +
                     </button>
@@ -874,243 +886,250 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                 )}
               </div>
 
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-sm transition-transform" style={{ color: textSec, transform: isTestCollapsed ? 'rotate(180deg)' : 'none' }}>
-                  expand_more
-                </span>
-              </div>
+              <span
+                className="material-symbols-outlined !text-[16px] transition-transform"
+                style={{ color: textSec, transform: isTestCollapsed ? 'rotate(180deg)' : 'none' }}
+              >
+                expand_more
+              </span>
             </div>
 
-            {/* Testcase Body & Output */}
             {!isTestCollapsed && (
-              <div className="flex-1 p-4 overflow-y-auto space-y-3 font-mono text-xs select-text">
+              <div className="flex-1 p-4 overflow-y-auto space-y-2 font-mono text-xs select-text custom-scrollbar">
                 {testResult ? (
                   <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className={`text-sm font-bold ${
-                        testResult.status === 'Accepted' ? 'text-emerald-500' : 'text-red-500'
-                      }`}>
+                    <div className="flex items-center justify-between gap-4">
+                      <span
+                        className="text-[13px] font-semibold font-sans"
+                        style={{ color: testResult.status === 'Accepted' ? okColor : errColor }}
+                      >
                         {testResult.status}
                       </span>
-                      <span className="text-xs" style={{ color: textSec }}>
-                        Runtime: {testResult.runtime} · Memory: {testResult.memory}
+                      <span className="text-[11px]" style={{ color: textSec }}>
+                        {testResult.runtime} · {testResult.memory}
                       </span>
                     </div>
 
                     {testResult.error ? (
-                      <pre className="p-3 rounded-lg bg-red-500/10 text-red-400 text-xs overflow-x-auto">
+                      <pre
+                        className="p-4 rounded-xl text-xs overflow-x-auto border"
+                        style={{ background: errBg, color: errColor, borderColor: errBorder }}
+                      >
                         {testResult.error}
                       </pre>
                     ) : (
-                      <div className="space-y-1.5 p-3 rounded-xl border" style={{ background: codeSurface, borderColor: border }}>
+                      <div
+                        className="p-4 rounded-xl border space-y-2"
+                        style={{ background: codeSurface, borderColor: border }}
+                      >
                         <p><strong style={{ color: textSec }}>Input:</strong> {currentCase?.inputValue}</p>
-                        <p><strong style={{ color: textSec }}>Output:</strong> <span className="text-emerald-400">{testResult.output}</span></p>
+                        <p>
+                          <strong style={{ color: textSec }}>Output:</strong>{' '}
+                          <span style={{ color: okColor }}>{testResult.output}</span>
+                        </p>
                         <p><strong style={{ color: textSec }}>Expected:</strong> {testResult.expected}</p>
                       </div>
                     )}
                   </div>
                 ) : (
-                  <div>
-                    <p className="text-xs mb-1 font-sans" style={{ color: textSec }}>Input:</p>
-                    <div className="p-3 rounded-xl border" style={{ background: codeSurface, borderColor: border }}>
-                      <p className="text-xs font-sans font-semibold mb-1" style={{ color: textSec }}>{currentCase?.paramName || 'nums'}</p>
-                      <input
-                        type="text"
-                        value={currentCase?.inputValue || ''}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setTestCases(prev => prev.map((tc, idx) => idx === activeCaseIndex ? { ...tc, inputValue: val } : tc));
-                        }}
-                        className="w-full bg-transparent font-mono text-xs outline-none"
-                        style={{ color: textPri }}
-                      />
-                    </div>
+                  <div className="p-4 rounded-xl border space-y-2" style={{ background: codeSurface, borderColor: border }}>
+                    <p className="text-[11px] font-sans font-medium" style={{ color: textSec }}>
+                      {currentCase?.paramName || 'nums'}
+                    </p>
+                    <input
+                      type="text"
+                      value={currentCase?.inputValue || ''}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setTestCases(prev => prev.map((tc, idx) => idx === activeCaseIndex ? { ...tc, inputValue: val } : tc));
+                      }}
+                      className="w-full bg-transparent font-mono text-[13px] outline-none"
+                      style={{ color: textPri }}
+                    />
                   </div>
                 )}
               </div>
             )}
 
-            {/* Bottom Footer Tool Strip */}
-            <div className="h-8 px-3 border-t flex items-center justify-between text-xs shrink-0"
-              style={{ background: panelBg, borderColor: border }}>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => {
-                    const starter = question.starterCode?.[language] || '';
-                    setCodeMap(prev => ({ ...prev, [activeTab]: starter }));
-                  }}
-                  className="flex items-center gap-1 hover:opacity-80 transition-opacity"
-                  title="Reset to starter code"
-                  style={{ color: textSec }}
-                >
-                  <span className="material-symbols-outlined text-sm">refresh</span>
-                  <span>Reset</span>
-                </button>
-              </div>
+            {/* Footer — 32px (4×8) */}
+            <div
+              className="h-8 px-4 border-t flex items-center justify-between text-[11px] shrink-0"
+              style={{ background: panelBg, borderColor: border, color: textSec }}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  const starter = question.starterCode?.[language] || '';
+                  setCodeMap(prev => ({ ...prev, [activeTab]: starter }));
+                }}
+                className="flex items-center gap-2 hover:opacity-80 cursor-pointer"
+                title="Reset code"
+              >
+                <span className="material-symbols-outlined !text-[14px]">refresh</span>
+                <span>Reset</span>
+              </button>
 
-              <div className="flex items-center gap-3" style={{ color: textSec }}>
+              <div className="flex items-center gap-4 font-mono">
                 <span>Ln 1, Col 1</span>
                 <span>UTF-8</span>
               </div>
             </div>
-
           </div>
-
         </div>
-
       </div>
 
-      {/* ── MILO "Guide Me" Socratic Assistant Slide-Over Drawer ─────────── */}
+      {/* Milo Mentor Slide-Over Drawer */}
       {showMiloDrawer && (
         <div className="fixed inset-0 z-50 flex justify-end">
-          {/* Backdrop */}
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity"
-            onClick={() => setShowMiloDrawer(false)} />
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setShowMiloDrawer(false)} />
 
-          {/* Drawer Container */}
-          <div className="relative w-full max-w-md h-full flex flex-col border-l shadow-2xl z-10 animate-in slide-in-from-right duration-300"
-            style={{ background: panelBg, borderColor: border }}>
-            
-            {/* Drawer Header */}
-            <div className="p-4 border-b flex items-center justify-between shrink-0"
-              style={{ background: headerBg, borderColor: border }}>
-              <div className="flex items-center gap-2.5">
-                <img src="/milo.png" alt="MILO" className="w-8 h-8 rounded-xl object-cover ring-2 ring-indigo-500/30" />
+          <div
+            className="relative w-full max-w-md h-full flex flex-col border-l shadow-2xl z-10"
+            style={{ background: panelBg, borderColor: border }}
+          >
+            <div
+              className="h-14 px-4 border-b flex items-center justify-between shrink-0"
+              style={{ background: headerBg, borderColor: border }}
+            >
+              <div className="flex items-center gap-2">
+                <img src="/milo.png" alt="Milo" className="w-8 h-8 rounded-lg object-cover border" style={{ borderColor: border }} />
                 <div>
-                  <h3 className="text-sm font-bold font-headline" style={{ color: textPri }}>MILO</h3>
-                  <p className="text-xs font-medium" style={{ color: '#818CF8' }}>Socratic DSA Mentor</p>
+                  <h3 className="text-[13px] font-semibold" style={{ color: textPri }}>Milo</h3>
+                  <p className="text-[11px]" style={{ color: textSec }}>Mentor chat</p>
                 </div>
               </div>
 
               <div className="flex items-center gap-2">
                 <button
+                  type="button"
                   onClick={() => navigate(`/chatbot?problem=${encodeURIComponent(question.title)}`)}
-                  className="text-xs px-2 py-1 rounded-md hover:bg-white/10 transition-colors"
-                  style={{ color: '#818CF8' }}
-                  title="Open in full screen chat"
+                  className="w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer"
+                  style={{ color: textSec }}
+                  title="Open full chat"
                 >
-                  <span className="material-symbols-outlined text-sm">open_in_new</span>
+                  <span className="material-symbols-outlined !text-[16px]">open_in_new</span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => setShowMiloDrawer(false)}
-                  className="text-xs p-1 rounded-md hover:bg-white/10 transition-colors"
+                  className="w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer"
                   style={{ color: textSec }}
                 >
-                  <span className="material-symbols-outlined text-base">close</span>
+                  <span className="material-symbols-outlined !text-[16px]">close</span>
                 </button>
               </div>
             </div>
 
-            {/* Quick Socratic Prompt Chips */}
-            <div className="p-3 border-b flex gap-1.5 overflow-x-auto no-scrollbar shrink-0"
-              style={{ borderColor: border }}>
+            <div className="p-4 border-b flex gap-2 overflow-x-auto scrollbar-none shrink-0" style={{ borderColor: border }}>
               {[
-                'Explain the approach',
-                'Give me a nudge',
-                'What are edge cases?',
-                'Time & space complexity'
+                'Explain approach',
+                'Give a hint',
+                'Edge cases',
+                'Time & space',
               ].map(prompt => (
                 <button
                   key={prompt}
+                  type="button"
                   onClick={() => handleSendMilo(prompt)}
-                  className="text-xs font-medium whitespace-nowrap px-2.5 py-1 rounded-full border transition-gpu hover:border-indigo-400"
-                  style={{ background: isDark ? 'rgba(255,255,255,0.03)' : '#F1F5F9', borderColor: border, color: textPri }}
+                  className="h-8 text-[11px] font-medium whitespace-nowrap px-4 rounded-lg border cursor-pointer shrink-0"
+                  style={{ background: codeSurface, borderColor: border, color: textSec }}
                 >
                   {prompt}
                 </button>
               ))}
             </div>
 
-            {/* Chat Message Stream */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs leading-relaxed select-text">
+            <div className="flex-1 overflow-y-auto p-4 space-y-4 text-[13px] leading-6 select-text custom-scrollbar">
               {miloMessages.map((msg, i) => (
-                <div key={i} className={`flex gap-2.5 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                <div key={i} className={`flex gap-2 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                   {msg.role === 'assistant' && (
-                    <img src="/milo.png" alt="MILO" className="w-6 h-6 rounded-lg object-cover shrink-0 mt-0.5" />
+                    <img src="/milo.png" alt="Milo" className="w-6 h-6 rounded-md object-cover shrink-0 mt-1" />
                   )}
                   <div
-                    className="p-3 rounded-2xl max-w-[85%] whitespace-pre-line"
-                    style={msg.role === 'user' ? {
-                      background: '#6366F1',
-                      color: '#FFFFFF',
-                      borderRadius: '16px 16px 4px 16px'
-                    } : {
-                      background: isDark ? 'rgba(255,255,255,0.05)' : '#F1F5F9',
-                      color: textPri,
-                      borderRadius: '16px 16px 16px 4px',
-                      border: `1px solid ${border}`
-                    }}
+                    className="p-4 rounded-xl max-w-[85%] whitespace-pre-line border"
+                    style={msg.role === 'user'
+                      ? { background: isDark ? '#27272A' : '#18181B', color: '#F4F4F5', borderColor: 'transparent' }
+                      : { background: codeSurface, color: textPri, borderColor: border }}
                   >
                     {msg.text}
                   </div>
                 </div>
               ))}
               {miloLoading && (
-                <div className="flex gap-2.5 items-center">
-                  <img src="/milo.png" alt="MILO" className="w-6 h-6 rounded-lg object-cover shrink-0" />
-                  <div className="p-2.5 rounded-xl text-xs animate-pulse" style={{ background: codeSurface, color: textSec }}>
-                    MILO is thinking...
+                <div className="flex gap-2 items-center">
+                  <img src="/milo.png" alt="Milo" className="w-6 h-6 rounded-md object-cover shrink-0" />
+                  <div className="px-4 py-2 rounded-xl text-xs" style={{ background: codeSurface, color: textSec, border: `1px solid ${border}` }}>
+                    Thinking...
                   </div>
                 </div>
               )}
               <div ref={chatBottomRef} />
             </div>
 
-            {/* Chat Input Bar */}
-            <div className="p-3 border-t shrink-0 flex items-center gap-2"
-              style={{ background: headerBg, borderColor: border }}>
+            <div
+              className="p-4 border-t shrink-0 flex items-center gap-2"
+              style={{ background: headerBg, borderColor: border }}
+            >
               <input
                 type="text"
                 value={miloInput}
                 onChange={e => setMiloInput(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && handleSendMilo()}
-                placeholder="Ask MILO about invariants, hints, or logic..."
-                className="flex-1 px-3 py-2 rounded-xl text-xs outline-none border transition-gpu focus:border-indigo-500"
-                style={{ background: panelBg, borderColor: border, color: textPri }}
+                placeholder="Ask a question..."
+                className="flex-1 h-10 px-4 rounded-lg text-[13px] outline-none border"
+                style={{ background: codeSurface, borderColor: border, color: textPri }}
               />
               <button
+                type="button"
                 onClick={() => handleSendMilo()}
                 disabled={!miloInput.trim() || miloLoading}
-                className="p-2 rounded-xl text-white transition-gpu disabled:opacity-40"
-                style={{ background: '#6366F1' }}
+                className="plan-btn-flow h-10 px-4 rounded-lg text-xs font-semibold cursor-pointer disabled:opacity-40 shrink-0"
+                style={{ background: btnBg, color: btnFg, border: btnBorder }}
               >
-                <span className="material-symbols-outlined text-sm">send</span>
+                Send
               </button>
             </div>
-
           </div>
         </div>
       )}
 
-      {/* ── Submission Accepted Celebration Modal ───────────────────────── */}
+      {/* Submission Accepted Modal */}
       {showSubmitModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
-          <div className="rounded-3xl p-6 max-w-sm w-full text-center border shadow-2xl space-y-4"
-            style={{ background: panelBg, borderColor: border }}>
-            <div className="w-16 h-16 rounded-2xl mx-auto flex items-center justify-center bg-emerald-500/20 text-emerald-500 text-3xl">
-              ✓
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div
+            className="rounded-2xl p-6 max-w-sm w-full text-center border space-y-4"
+            style={{ background: panelBg, borderColor: border }}
+          >
+            <div
+              className="w-12 h-12 rounded-xl mx-auto flex items-center justify-center text-base font-bold"
+              style={{ background: okBg, color: okColor, border: `1px solid ${okBorder}` }}
+            >
+              <span className="material-symbols-outlined !text-[24px]">check</span>
             </div>
-            <div>
-              <h3 className="text-xl font-headline font-extrabold" style={{ color: textPri }}>Accepted!</h3>
-              <p className="text-xs mt-1" style={{ color: textSec }}>
-                All testcases passed with flying colors. +{question.difficulty === 'Hard' ? 5 : question.difficulty === 'Medium' ? 4 : 3} Elo rating points awarded!
+            <div className="space-y-2">
+              <h3 className="text-base font-headline font-bold" style={{ color: textPri }}>Accepted</h3>
+              <p className="text-xs" style={{ color: textSec }}>
+                All test cases passed. +{question.difficulty === 'Hard' ? 5 : question.difficulty === 'Medium' ? 4 : 3} rating added.
               </p>
             </div>
-            <div className="p-3 rounded-xl font-mono text-xs border space-y-1" style={{ background: codeSurface, borderColor: border }}>
-              <p><span style={{ color: textSec }}>Runtime:</span> 18 ms (Beats 89%)</p>
-              <p><span style={{ color: textSec }}>Memory:</span> 14.6 MB (Beats 76%)</p>
+            <div
+              className="p-4 rounded-xl font-mono text-xs border space-y-2"
+              style={{ background: codeSurface, borderColor: border }}
+            >
+              <p><span style={{ color: textSec }}>Runtime:</span> 18 ms</p>
+              <p><span style={{ color: textSec }}>Memory:</span> 14.6 MB</p>
             </div>
             <button
+              type="button"
               onClick={() => setShowSubmitModal(false)}
-              className="w-full py-2.5 rounded-xl text-xs font-bold transition-gpu hover:opacity-90"
-              style={{ background: '#6366F1', color: '#fff' }}
+              className="plan-btn-flow w-full h-10 rounded-lg text-xs font-semibold cursor-pointer"
+              style={{ background: btnBg, color: btnFg, border: btnBorder }}
             >
-              Continue Practicing
+              Continue
             </button>
           </div>
         </div>
       )}
-
     </div>
   );
 }
