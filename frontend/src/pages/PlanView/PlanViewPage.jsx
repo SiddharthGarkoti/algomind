@@ -1922,25 +1922,35 @@ function PlanViewPage({ theme, toggleTheme }) {
           <div className="rounded-2xl overflow-hidden" style={{ background: surface, border: `1px solid ${border}` }}>
             {/* Top half: Topic Summary & Core Concept */}
             <div className="p-5 sm:p-6">
-              <div className="flex items-start gap-3.5 mb-4">
-                <div
-                  className="shrink-0 w-9 h-9 rounded-xl flex items-center justify-center mt-0.5"
-                  style={{ background: surfLow, border: `1px solid ${border}` }}
-                >
-                  <span className="material-symbols-outlined" style={{ color: textPri, fontSize: '18px' }}>menu_book</span>
-                </div>
-                <div className="flex-grow min-w-0">
-                  <div className="flex items-center gap-2 mb-1 flex-wrap">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: textSec }}>
-                      {isMasterII ? 'Master II Core' : 'Core Concept'}
-                    </p>
-                    <span className="text-[11px] px-2 py-0.5 rounded-md font-medium"
-                      style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}>
-                      {topic.level}
-                    </span>
+              <div className="flex items-start justify-between gap-4 mb-4">
+                <div className="flex items-start gap-3.5 min-w-0">
+                  <div
+                    className="shrink-0 w-9 h-9 rounded-xl flex items-center justify-center mt-0.5"
+                    style={{ background: surfLow, border: `1px solid ${border}` }}
+                  >
+                    <span className="material-symbols-outlined" style={{ color: textPri, fontSize: '18px' }}>menu_book</span>
                   </div>
-                  <h2 className="text-lg font-headline font-bold tracking-tight" style={{ color: textPri }}>{topic.theory.title}</h2>
+                  <div className="flex-grow min-w-0">
+                    <div className="flex items-center gap-2 mb-1 flex-wrap">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: textSec }}>
+                        {isMasterII ? 'Master II Core' : 'Core Concept'}
+                      </p>
+                      <span className="text-[11px] px-2 py-0.5 rounded-md font-medium"
+                        style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}>
+                        {topic.level}
+                      </span>
+                    </div>
+                    <h2 className="text-lg font-headline font-bold tracking-tight" style={{ color: textPri }}>{topic.theory.title}</h2>
+                  </div>
                 </div>
+
+                {/* Milo Tutor inside top-right corner of the box (hat + teaching cane) */}
+                <MiloTutorPeek
+                  isDark={isDark}
+                  topicName={topic?.name}
+                  tutorEvent={tutorEvent}
+                  onAskFocus={focusMentorInput}
+                />
               </div>
 
               <p className="text-[13px] leading-[1.85] whitespace-pre-line" style={{ color: textSec }}>
@@ -2405,14 +2415,6 @@ function PlanViewPage({ theme, toggleTheme }) {
           </div>
         </div>
       )}
-
-      {/* Animated Milo Tutor side-peek (hat + cane; every 5 min or on question) */}
-      <MiloTutorPeek
-        isDark={isDark}
-        topicName={topic?.name}
-        tutorEvent={tutorEvent}
-        onAskFocus={focusMentorInput}
-      />
 
       {/* Toast */}
       {toast && <Toast msg={toast.msg} ok={toast.ok} onDone={() => setToast(null)} />}
