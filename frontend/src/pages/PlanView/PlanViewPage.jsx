@@ -1148,7 +1148,7 @@ function extendQueue(queue, completedSet) {
 /* ══════════════════════════════════════════════════════════════════
    ProblemRow
 ══════════════════════════════════════════════════════════════════ */
-function ProblemRow({ problem, isDone, isVerified, onToggle, onVerify, verifying, isDark, border, textPri, textSec, onAsk }) {
+function ProblemRow({ problem, isDone, isVerified, isSlidingDown, isShiftingUp, onToggle, onVerify, verifying, isDark, border, textPri, textSec, onAsk }) {
   const [drawer, setDrawer] = useState(null);
   const diffColor = isDark ? (DIFF_COLOR[problem.difficulty] || textSec) : (DIFF_COLOR_LIGHT[problem.difficulty] || textSec);
   const surfLow = isDark ? '#18181B' : '#F4F4F6';
@@ -1163,10 +1163,11 @@ function ProblemRow({ problem, isDone, isVerified, onToggle, onVerify, verifying
 
   return (
     <div
-      className="rounded-2xl overflow-hidden transition-colors"
+      className={`rounded-2xl overflow-hidden dash-row-anim${isSlidingDown ? ' plan-row-slide-bottom' : ''}${isShiftingUp ? ' plan-row-shift-up' : ''}`}
       style={{
         background: cardBg,
         border: `1px solid ${isVerified ? okBorder : border}`,
+        opacity: isDone ? 0.78 : 1,
       }}
     >
       <div className="flex flex-col sm:flex-row sm:items-center gap-4 px-5 py-4">
@@ -1210,7 +1211,7 @@ function ProblemRow({ problem, isDone, isVerified, onToggle, onVerify, verifying
           {problem.hint && (
             <button
               onClick={() => setDrawer(drawer === 'hint' ? null : 'hint')}
-              className="text-xs font-medium px-3 py-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+              className="plan-btn-flow text-xs font-medium px-3 py-1.5 rounded-lg cursor-pointer whitespace-nowrap"
               style={{
                 background: drawer === 'hint' ? btnBg : surfLow,
                 color: drawer === 'hint' ? btnFg : textSec,
@@ -1222,7 +1223,7 @@ function ProblemRow({ problem, isDone, isVerified, onToggle, onVerify, verifying
           )}
           <button
             onClick={onAsk}
-            className="text-xs font-medium px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap"
+            className="plan-btn-flow text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1 cursor-pointer whitespace-nowrap"
             style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}
           >
             <span>Ask Mentor</span>
@@ -1231,7 +1232,7 @@ function ProblemRow({ problem, isDone, isVerified, onToggle, onVerify, verifying
             <button
               onClick={() => onVerify(problem)}
               disabled={verifying === problem.id}
-              className="text-xs font-medium px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1 disabled:opacity-50 cursor-pointer whitespace-nowrap"
+              className="plan-btn-flow text-xs font-medium px-3 py-1.5 rounded-lg flex items-center gap-1 disabled:opacity-50 cursor-pointer whitespace-nowrap"
               style={{ background: okBg, color: okColor, border: `1px solid ${okBorder}` }}
             >
               {verifying === problem.id
@@ -1256,7 +1257,7 @@ function ProblemRow({ problem, isDone, isVerified, onToggle, onVerify, verifying
                 }, '*');
               } catch { }
             }}
-            className="text-xs font-semibold px-3.5 py-1.5 rounded-lg transition-opacity hover:opacity-85 flex items-center gap-1 whitespace-nowrap"
+            className="plan-btn-flow text-xs font-semibold px-3.5 py-1.5 rounded-lg flex items-center gap-1 whitespace-nowrap"
             style={{ background: btnBg, color: btnFg, border: `1px solid ${border}` }}
           >
             Solve
@@ -1614,7 +1615,23 @@ function PlanViewPage({ theme, toggleTheme }) {
   const isMasterII = topic ? (topic.id.endsWith('-2') || topic.id === 'dp-3') : false;
 
   /* ── Handlers ── */
-  const toggleDone = (id) => setDone(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const [slidingDownIds, setSlidingDownIds] = useState(() => new Set());
+  const [shiftingUpActive, setShiftingUpActive] = useState(false);
+
+  const triggerQuestionSlide = useCallback((id) => {
+    setSlidingDownIds(new Set([id]));
+    setShiftingUpActive(true);
+    setTimeout(() => {
+      setSlidingDownIds(new Set());
+      setShiftingUpActive(false);
+    }, 680);
+  }, []);
+
+  const toggleDone = (id) => {
+    const marking = !done.has(id);
+    setDone(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+    if (marking) triggerQuestionSlide(id);
+  };
 
   const verifyProblem = useCallback(async (problem) => {
     if (!isAuthenticated) { setToast({ msg: 'Sign in to verify with LeetCode', ok: false }); return; }
@@ -1629,6 +1646,7 @@ function PlanViewPage({ theme, toggleTheme }) {
       if (res.verified) {
         setVerified(prev => new Set([...prev, problem.id]));
         setDone(prev => new Set([...prev, problem.id]));
+        triggerQuestionSlide(problem.id);
         if (res.already_credited) {
           setToast({ msg: `${problem.title} verified! (Already credited, no points on resubmission)`, ok: true });
         } else {
@@ -1644,7 +1662,7 @@ function PlanViewPage({ theme, toggleTheme }) {
     } finally {
       setVerifying(null);
     }
-  }, [isAuthenticated, updateUser]);
+  }, [isAuthenticated, updateUser, triggerQuestionSlide]);
 
   const goNext = useCallback(() => {
     if (!allCompDone) return;
@@ -1706,6 +1724,7 @@ function PlanViewPage({ theme, toggleTheme }) {
         if (match) {
           setVerified((prev) => new Set([...prev, match.id]));
           setDone((prev) => new Set([...prev, match.id]));
+          triggerQuestionSlide(match.id);
           setToast({ msg: `${match.title} accepted — synced automatically!`, ok: true });
           if (isAuthenticated && !verified.has(match.id) && !extVerifySentRef.current.has(acceptedSlug)) {
             extVerifySentRef.current.add(acceptedSlug);
@@ -1829,7 +1848,7 @@ function PlanViewPage({ theme, toggleTheme }) {
                 <button
                   key={`${id}-${idx}`}
                   onClick={handleTopicClick}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-gpu shrink-0"
+                  className="plan-btn-flow flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0"
                   style={{
                     background: isActive ? btnBg : surfLow,
                     color: isActive ? btnFg : isPast ? textPri : textSec,
@@ -1861,7 +1880,7 @@ function PlanViewPage({ theme, toggleTheme }) {
 
           <button
             onClick={openPlanEditor}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition-gpu hover:opacity-85 cursor-pointer shrink-0 whitespace-nowrap"
+            className="plan-btn-flow flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium cursor-pointer shrink-0 whitespace-nowrap"
             style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}>
             <span className="material-symbols-outlined text-sm">tune</span>
             <span>Edit Plan</span>
@@ -2012,12 +2031,17 @@ function PlanViewPage({ theme, toggleTheme }) {
           </div>
 
           <div className="space-y-2.5">
-            {topic.compulsory.map(p => (
+            {[
+              ...topic.compulsory.filter(p => !verified.has(p.id)),
+              ...topic.compulsory.filter(p => verified.has(p.id)),
+            ].map(p => (
               <ProblemRow
                 key={p.id}
                 problem={p}
                 isDone={verified.has(p.id)}
                 isVerified={verified.has(p.id)}
+                isSlidingDown={slidingDownIds.has(p.id)}
+                isShiftingUp={shiftingUpActive && !verified.has(p.id)}
                 onAsk={() => askAI(p)}
                 {...rowProps}
               />
@@ -2038,12 +2062,17 @@ function PlanViewPage({ theme, toggleTheme }) {
               <div className="flex-grow h-px" style={{ background: border }} />
             </div>
             <div className="space-y-2.5">
-              {topic.optional.map(p => (
+              {[
+                ...topic.optional.filter(p => !done.has(p.id)),
+                ...topic.optional.filter(p => done.has(p.id)),
+              ].map(p => (
                 <ProblemRow
                   key={p.id}
                   problem={p}
                   isDone={done.has(p.id)}
                   isVerified={verified.has(p.id)}
+                  isSlidingDown={slidingDownIds.has(p.id)}
+                  isShiftingUp={shiftingUpActive && !done.has(p.id)}
                   onToggle={() => toggleDone(p.id)}
                   onAsk={() => askAI(p)}
                   {...rowProps}
@@ -2079,7 +2108,7 @@ function PlanViewPage({ theme, toggleTheme }) {
           <button
             onClick={goNext}
             disabled={!allCompDone}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-lg font-semibold text-xs transition-gpu shrink-0 whitespace-nowrap"
+            className="plan-btn-flow flex items-center gap-2 px-5 py-2.5 rounded-lg font-semibold text-xs shrink-0 whitespace-nowrap"
             style={{
               background: btnBg,
               color: btnFg,

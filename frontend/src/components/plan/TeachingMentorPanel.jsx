@@ -346,8 +346,8 @@ export default function TeachingMentorPanel({
 
   return (
     <div
-      className={embedded ? '' : 'mt-5 rounded-2xl overflow-hidden'}
-      style={embedded ? { borderTop: `1px solid ${border}` } : { background: surface, border: `1px solid ${border}` }}
+      className={embedded ? 'pt-1' : 'mt-5 rounded-2xl overflow-hidden'}
+      style={embedded ? undefined : { background: surface, border: `1px solid ${border}` }}
     >
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-5 sm:px-6 pt-4 pb-3">
@@ -494,7 +494,7 @@ export default function TeachingMentorPanel({
         <button
           type="button"
           onClick={startRecording}
-          className="inline-flex items-center justify-center gap-1.5 px-3 h-10 rounded-lg text-xs font-medium cursor-pointer shrink-0 whitespace-nowrap"
+          className="plan-btn-flow inline-flex items-center justify-center gap-1.5 px-3 h-10 rounded-lg text-xs font-medium cursor-pointer shrink-0 whitespace-nowrap"
           style={{
             background: recording
               ? (isDark ? 'rgba(217,119,119,0.16)' : 'rgba(184,50,50,0.10)')
@@ -523,7 +523,7 @@ export default function TeachingMentorPanel({
         <button
           type="submit"
           disabled={sending || (!input.trim() && !pendingAudioUrl)}
-          className="inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-lg text-xs font-semibold cursor-pointer disabled:opacity-40 shrink-0 whitespace-nowrap"
+          className="plan-btn-flow inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-lg text-xs font-semibold cursor-pointer disabled:opacity-40 shrink-0 whitespace-nowrap"
           style={{ background: btnBg, color: btnFg, border: btnBorder }}
         >
           <span>Send</span>
