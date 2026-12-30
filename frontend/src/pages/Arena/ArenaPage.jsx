@@ -5,9 +5,53 @@ import api from '../../utils/api.js';
 import ArenaIDE from '../../components/IDE/ArenaIDE.jsx';
 import { ARENA_QUESTIONS } from '../../data/arenaQuestions.js';
 
-const TOPICS = ['All', 'Arrays', 'Strings', 'Stack', 'Linked List', 'DP', 'Binary Search', 'SQL', 'LLD'];
 const DIFFS = ['All', 'Easy', 'Medium', 'Hard'];
 const DIFF_RANK = { Easy: 1, Medium: 2, Hard: 3 };
+
+const DATA_STRUCTURES = [
+  'Arrays', 'Strings', 'Linked List', 'Stack', 'Queue', 'Hash Table',
+  'Heap', 'Trees', 'BST', 'Trie', 'Graphs', 'Matrix', 'Union Find',
+  'Segment Tree', 'Fenwick Tree', 'SQL', 'LLD',
+];
+
+const ALGORITHMS = [
+  'Two Pointers', 'Sliding Window', 'Binary Search', 'Prefix Sum', 'Sorting',
+  'Recursion', 'Backtracking', 'Greedy', 'DP', 'Divide & Conquer',
+  'BFS', 'DFS', 'Shortest Path', 'Topological Sort', 'Bit Manipulation',
+  'Math', 'Monotonic Stack', 'Intervals',
+];
+
+const ALL_COMPANIES = [
+  'Adobe', 'Airbnb', 'Amazon', 'Apple', 'Atlassian', 'Bloomberg', 'ByteDance',
+  'Cisco', 'Coinbase', 'DoorDash', 'Dropbox', 'Goldman Sachs', 'Google', 'IBM',
+  'Intel', 'LinkedIn', 'Meta', 'Microsoft', 'Netflix', 'Nvidia', 'Oracle',
+  'Palantir', 'PayPal', 'Pinterest', 'Qualcomm', 'Reddit', 'Salesforce', 'Snap',
+  'Spotify', 'Stripe', 'TikTok', 'Uber', 'Visa', 'VMware', 'Walmart', 'X',
+];
+
+const TOPIC_ALIASES = {
+  arrays: ['array', 'arrays'],
+  strings: ['string', 'strings'],
+  dp: ['dp', 'dynamic programming'],
+  trees: ['tree', 'trees', 'binary tree'],
+  graphs: ['graph', 'graphs'],
+  heap: ['heap', 'priority queue'],
+  'hash table': ['hash', 'hash table', 'hashmap'],
+  'linked list': ['linked list', 'linked-list'],
+  'binary search': ['binary search', 'binary-search'],
+  bst: ['bst', 'binary search tree'],
+  'union find': ['union find', 'dsu', 'disjoint set'],
+};
+
+function matchesTopic(questionTopic, selectedTopic) {
+  if (selectedTopic === 'All') return true;
+  const qt = String(questionTopic || '').trim().toLowerCase();
+  const st = String(selectedTopic || '').trim().toLowerCase();
+  if (qt === st) return true;
+  const aliases = TOPIC_ALIASES[st];
+  if (aliases && aliases.includes(qt)) return true;
+  return false;
+}
 
 function getDiffStyle(diff, isDark) {
   if (diff === 'Easy') {
@@ -41,9 +85,10 @@ function ArenaPage({ theme, toggleTheme }) {
   const [sortBy, setSortBy] = useState('number'); // 'number' | 'diff' | 'title' | 'company'
   const [sortDir, setSortDir] = useState('asc'); // 'asc' | 'desc' (ascending default)
   const [showFilters, setShowFilters] = useState(false);
+  const [showCompanies, setShowCompanies] = useState(false);
 
   const allCompanies = useMemo(() => {
-    const set = new Set();
+    const set = new Set(ALL_COMPANIES);
     ARENA_QUESTIONS.forEach(q => {
       (q.companies || []).forEach(c => {
         if (c && String(c).trim()) set.add(String(c).trim());
@@ -167,9 +212,9 @@ function ArenaPage({ theme, toggleTheme }) {
   const filtered = useMemo(() => {
     const qLower = search.trim().toLowerCase();
     const list = ARENA_QUESTIONS.filter(q => {
-      const matchTopic = topicFilter === 'All' || q.topic === topicFilter;
+      const matchTopic = matchesTopic(q.topic, topicFilter);
       const matchDiff = diffFilter === 'All' || q.diff === diffFilter;
-      const matchCompany = companyFilter === 'All' || (q.companies || []).includes(companyFilter);
+      const matchCompany = companyFilter === 'All' || (q.companies || []).some(c => String(c).toLowerCase() === companyFilter.toLowerCase());
       const matchSearch = !qLower || q.title.toLowerCase().includes(qLower) || String(q.number).includes(qLower);
       return matchTopic && matchDiff && matchCompany && matchSearch;
     });
@@ -193,10 +238,13 @@ function ArenaPage({ theme, toggleTheme }) {
     });
   }, [topicFilter, diffFilter, companyFilter, search, sortBy, sortDir]);
 
-  const activeFilterCount =
-    (topicFilter !== 'All' ? 1 : 0) +
-    (diffFilter !== 'All' ? 1 : 0) +
-    (companyFilter !== 'All' ? 1 : 0);
+  const filterPanelCount = (topicFilter !== 'All' ? 1 : 0) + (diffFilter !== 'All' ? 1 : 0);
+  const clearAllFilters = () => {
+    setTopicFilter('All');
+    setDiffFilter('All');
+    setCompanyFilter('All');
+    setSearch('');
+  };
 
   if (showIDE) {
     return (
@@ -297,105 +345,196 @@ function ArenaPage({ theme, toggleTheme }) {
                 </button>
               </div>
 
-              {/* Filter Toggle Button */}
+              {/* Separate By Company Button */}
               <button
                 type="button"
-                onClick={() => setShowFilters(v => !v)}
+                onClick={() => {
+                  setShowCompanies(v => !v);
+                  if (!showCompanies) setShowFilters(false);
+                }}
                 className="plan-btn-flow h-8 px-4 rounded-lg text-xs font-medium inline-flex items-center gap-2 cursor-pointer"
                 style={
-                  showFilters || activeFilterCount > 0
+                  showCompanies || companyFilter !== 'All'
+                    ? { background: btnBg, color: btnFg, border: btnBorder }
+                    : { background: surfLow, color: textSec, border: `1px solid ${border}` }
+                }
+              >
+                <span className="material-symbols-outlined !text-[16px]">business</span>
+                <span>{companyFilter !== 'All' ? companyFilter : 'By Company'}</span>
+              </button>
+
+              {/* Topics & Difficulty Filter Toggle Button */}
+              <button
+                type="button"
+                onClick={() => {
+                  setShowFilters(v => !v);
+                  if (!showFilters) setShowCompanies(false);
+                }}
+                className="plan-btn-flow h-8 px-4 rounded-lg text-xs font-medium inline-flex items-center gap-2 cursor-pointer"
+                style={
+                  showFilters || filterPanelCount > 0
                     ? { background: btnBg, color: btnFg, border: btnBorder }
                     : { background: surfLow, color: textSec, border: `1px solid ${border}` }
                 }
               >
                 <span className="material-symbols-outlined !text-[16px]">filter_list</span>
-                <span>Filter{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
+                <span>Filter{filterPanelCount > 0 ? ` (${filterPanelCount})` : ''}</span>
               </button>
             </div>
           </div>
 
-          {/* Collapsible Topic & Difficulty Filter Bar */}
-          {showFilters && (
+          {/* Dedicated By Company Panel */}
+          {showCompanies && (
             <div
               className="rounded-2xl p-4 space-y-4 arena-sort-row"
               style={{ background: cardBg, border: `1px solid ${border}` }}
             >
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-medium uppercase tracking-[0.06em] mr-2" style={{ color: textSec }}>
-                  Difficulty
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-medium uppercase tracking-[0.06em]" style={{ color: textSec }}>
+                  By Company
                 </span>
-                {DIFFS.map(d => {
-                  const active = diffFilter === d;
-                  const ds = d !== 'All' ? getDiffStyle(d, isDark) : null;
-                  return (
-                    <button
-                      key={d}
-                      type="button"
-                      onClick={() => setDiffFilter(d)}
-                      className="plan-btn-flow h-8 px-4 rounded-lg text-xs font-medium cursor-pointer"
-                      style={
-                        active
-                          ? (ds
-                            ? { background: ds.bg, color: ds.color, border: `1px solid ${ds.border}` }
-                            : { background: btnBg, color: btnFg, border: btnBorder })
-                          : { background: surfLow, color: textSec, border: `1px solid ${border}` }
-                      }
-                    >
-                      {d}
-                    </button>
-                  );
-                })}
+                {companyFilter !== 'All' && (
+                  <button
+                    type="button"
+                    onClick={() => setCompanyFilter('All')}
+                    className="text-[11px] font-medium cursor-pointer hover:opacity-80"
+                    style={{ color: textSec }}
+                  >
+                    Clear
+                  </button>
+                )}
               </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-medium uppercase tracking-[0.06em] mr-2" style={{ color: textSec }}>
-                  Topic
-                </span>
-                {TOPICS.map(t => {
-                  const active = topicFilter === t;
+              <div className="flex flex-wrap gap-2">
+                {allCompanies.map(c => {
+                  const active = companyFilter === c;
                   return (
                     <button
-                      key={t}
+                      key={c}
                       type="button"
-                      onClick={() => setTopicFilter(t)}
-                      className="plan-btn-flow h-8 px-4 rounded-lg text-xs font-medium cursor-pointer"
+                      onClick={() => setCompanyFilter(c)}
+                      className="plan-btn-flow h-8 px-3 rounded-lg text-xs font-medium cursor-pointer"
                       style={
                         active
                           ? { background: btnBg, color: btnFg, border: btnBorder }
                           : { background: surfLow, color: textSec, border: `1px solid ${border}` }
                       }
                     >
-                      {t}
+                      {c}
                     </button>
                   );
                 })}
               </div>
+            </div>
+          )}
 
-              {allCompanies.length > 1 && (
+          {/* Collapsible Difficulty, Data Structures & Algorithms Filter Panel */}
+          {showFilters && (
+            <div
+              className="rounded-2xl p-4 space-y-4 arena-sort-row"
+              style={{ background: cardBg, border: `1px solid ${border}` }}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] font-medium uppercase tracking-[0.06em] mr-2" style={{ color: textSec }}>
-                    Company
+                  <span className="text-[11px] font-medium uppercase tracking-[0.06em] w-28 shrink-0" style={{ color: textSec }}>
+                    Difficulty
                   </span>
-                  {allCompanies.map(c => {
-                    const active = companyFilter === c;
+                  {DIFFS.map(d => {
+                    const active = diffFilter === d;
+                    const ds = d !== 'All' ? getDiffStyle(d, isDark) : null;
                     return (
                       <button
-                        key={c}
+                        key={d}
                         type="button"
-                        onClick={() => setCompanyFilter(c)}
-                        className="plan-btn-flow h-8 px-4 rounded-lg text-xs font-medium cursor-pointer"
+                        onClick={() => setDiffFilter(d)}
+                        className="plan-btn-flow h-8 px-3 rounded-lg text-xs font-medium cursor-pointer"
+                        style={
+                          active
+                            ? (ds
+                              ? { background: ds.bg, color: ds.color, border: `1px solid ${ds.border}` }
+                              : { background: btnBg, color: btnFg, border: btnBorder })
+                            : { background: surfLow, color: textSec, border: `1px solid ${border}` }
+                        }
+                      >
+                        {d}
+                      </button>
+                    );
+                  })}
+                </div>
+                {(filterPanelCount > 0 || companyFilter !== 'All') && (
+                  <button
+                    type="button"
+                    onClick={clearAllFilters}
+                    className="text-[11px] font-medium cursor-pointer hover:opacity-80"
+                    style={{ color: textSec }}
+                  >
+                    Reset all
+                  </button>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-start gap-2">
+                <span className="text-[11px] font-medium uppercase tracking-[0.06em] w-28 shrink-0 pt-2" style={{ color: textSec }}>
+                  Data Structures
+                </span>
+                <div className="flex-1 flex flex-wrap gap-2 min-w-[200px]">
+                  <button
+                    type="button"
+                    onClick={() => setTopicFilter('All')}
+                    className="plan-btn-flow h-8 px-3 rounded-lg text-xs font-medium cursor-pointer"
+                    style={
+                      topicFilter === 'All'
+                        ? { background: btnBg, color: btnFg, border: btnBorder }
+                        : { background: surfLow, color: textSec, border: `1px solid ${border}` }
+                    }
+                  >
+                    All
+                  </button>
+                  {DATA_STRUCTURES.map(t => {
+                    const active = topicFilter === t;
+                    return (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setTopicFilter(t)}
+                        className="plan-btn-flow h-8 px-3 rounded-lg text-xs font-medium cursor-pointer"
                         style={
                           active
                             ? { background: btnBg, color: btnFg, border: btnBorder }
                             : { background: surfLow, color: textSec, border: `1px solid ${border}` }
                         }
                       >
-                        {c}
+                        {t}
                       </button>
                     );
                   })}
                 </div>
-              )}
+              </div>
+
+              <div className="flex flex-wrap items-start gap-2">
+                <span className="text-[11px] font-medium uppercase tracking-[0.06em] w-28 shrink-0 pt-2" style={{ color: textSec }}>
+                  Algorithms
+                </span>
+                <div className="flex-1 flex flex-wrap gap-2 min-w-[200px]">
+                  {ALGORITHMS.map(t => {
+                    const active = topicFilter === t;
+                    return (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setTopicFilter(t)}
+                        className="plan-btn-flow h-8 px-3 rounded-lg text-xs font-medium cursor-pointer"
+                        style={
+                          active
+                            ? { background: btnBg, color: btnFg, border: btnBorder }
+                            : { background: surfLow, color: textSec, border: `1px solid ${border}` }
+                        }
+                      >
+                        {t}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           )}
         </div>
@@ -460,9 +599,17 @@ function ArenaPage({ theme, toggleTheme }) {
           </div>
 
           {filtered.length === 0 ? (
-            <div className="text-center py-16 px-6 space-y-2" style={{ color: textSec }}>
+            <div className="text-center py-16 px-6 space-y-4" style={{ color: textSec }}>
               <span className="material-symbols-outlined !text-[32px] opacity-60">search_off</span>
               <p className="text-[13px]">No problems match these filters.</p>
+              <button
+                type="button"
+                onClick={clearAllFilters}
+                className="plan-btn-flow h-8 px-4 rounded-lg text-xs font-medium cursor-pointer"
+                style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}
+              >
+                Reset filters
+              </button>
             </div>
           ) : (
             <div key={listAnimKey} className="px-2 space-y-1">
