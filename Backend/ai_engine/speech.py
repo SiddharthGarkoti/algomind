@@ -10,6 +10,7 @@ in `ai_engine/voice/`:
 """
 
 import os
+import re
 import uuid
 from pathlib import Path
 
@@ -62,20 +63,39 @@ def _apply_phonic_and_glossary(raw_transcript: str) -> dict:
     }
 
 
-def synthesize_speech(text: str, voice: str = 'kabir', pacing: float = 1.0) -> dict:
-    voice_key = (voice or 'kabir').lower().strip()
-    if voice_key == 'milo':
-        voice_key = 'kabir'
-    if voice_key not in INTERVIEWER_PROFILES:
-        voice_key = 'kabir'
+def _humanize_for_speech(text: str) -> str:
+    """Turn technical notation and markdown into smooth, natural spoken English."""
+    s = str(text or '')
+    s = re.sub(r'\bO\(\s*1\s*\)', 'O of 1', s)
+    s = re.sub(r'\bO\(\s*n\s*\^\s*2\s*\)|O\(\s*n²\s*\)', 'O of n squared', s)
+    s = re.sub(r'\bO\(\s*n\s*log\s*n\s*\)', 'O of n log n', s, flags=re.IGNORECASE)
+    s = re.sub(r'\bO\(\s*log\s*n\s*\)', 'O of log n', s, flags=re.IGNORECASE)
+    s = re.sub(r'\bO\(\s*n\s*\)', 'O of n', s)
+    s = re.sub(r'\bO\(\s*([A-Za-z+\s]+?)\s*\)', r'O of \1', s)
+    # Remove markdown bullets/numbering prefixes so voice flows naturally
+    s = re.sub(r'^\s*[-*•]\s+', '', s, flags=re.MULTILINE)
+    s = re.sub(r'^\s*\d+[.)]\s+', '', s, flags=re.MULTILINE)
+    return sanitize_interview_text(s)
 
-    clean_text = sanitize_interview_text(text)
+
+def synthesize_speech(text: str, voice: str = 'milo', pacing: float = 1.04) -> dict:
+    voice_key = (voice or 'milo').lower().strip()
+    if voice_key not in INTERVIEWER_PROFILES:
+        voice_key = 'milo'
+
+    clean_text = _humanize_for_speech(text)
     if not clean_text:
         return {'success': False, 'audio_url': None, 'clean_text': '', 'fallback_to_client': True}
     if len(clean_text) > 1800:
         clean_text = clean_text[:1800].rsplit(' ', 1)[0] + '.'
 
-    result = synthesize_interviewer_speech(clean_text, interviewer_name=voice_key, pacing=str(pacing))
+    # skip_mastering=True avoids slow FFmpeg subprocess so audio starts fast
+    result = synthesize_interviewer_speech(
+        clean_text,
+        interviewer_name=voice_key,
+        pacing=str(pacing),
+        skip_mastering=True,
+    )
     result.setdefault('clean_text', clean_text)
     return result
 
@@ -112,6 +132,7 @@ def transcribe_speech(uploaded_file, context: str = '') -> dict:
                     result = client.audio.transcriptions.create(
                         file=(temp_path.name, audio_fh.read()),
                         model='whisper-large-v3-turbo',
+                        language='en',
                         prompt=prompt,
                         temperature=0.0,
                     )

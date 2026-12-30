@@ -36,6 +36,20 @@ except ImportError:
 
 # 6 Focused, Iconic Evaluators with Unmistakable Authentic Accents
 INTERVIEWER_PROFILES = {
+    "milo": {
+        "name": "Milo",
+        "gender": "male",
+        "region": "United States",
+        "region_flag": "US",
+        "accent_label": "Fluent English (Conversational)",
+        "sub_label": "DSA Tutor",
+        "bcp47": "en-US",
+        "neural_voice": "en-US-AndrewMultilingualNeural",
+        "gemini_voice": "Puck",
+        "pitch": 1.0,
+        "rate": 1.04,
+        "sample_intro": "Hey, I'm Milo. Let's walk through this concept step by step."
+    },
     "kabir": {
         "name": "Kabir",
         "gender": "male",
@@ -293,7 +307,7 @@ async def _generate_edge_tts(clean_text, voice_name, output_path, rate_str="+0%"
     await communicate.save(output_path)
 
 
-def synthesize_interviewer_speech(text, interviewer_name="Kabir", pacing="1.0"):
+def synthesize_interviewer_speech(text, interviewer_name="Kabir", pacing="1.0", skip_mastering=False):
     text = sanitize_interview_text(text)
     """
     Synthesize high-fidelity human speech for a designated interviewer.
@@ -349,12 +363,15 @@ def synthesize_interviewer_speech(text, interviewer_name="Kabir", pacing="1.0"):
             asyncio.run(_generate_edge_tts(clean_text, voice_name, str(raw_tmp), rate_str=rate_str))
             
             if raw_tmp.exists() and raw_tmp.stat().st_size > 500:
-                mastered = apply_submind_audio_mastering(raw_tmp, mp3_filepath)
-                if not mastered or not mp3_filepath.exists():
+                if skip_mastering:
                     raw_tmp.replace(mp3_filepath)
                 else:
-                    if raw_tmp.exists():
-                        raw_tmp.unlink(missing_ok=True)
+                    mastered = apply_submind_audio_mastering(raw_tmp, mp3_filepath)
+                    if not mastered or not mp3_filepath.exists():
+                        raw_tmp.replace(mp3_filepath)
+                    else:
+                        if raw_tmp.exists():
+                            raw_tmp.unlink(missing_ok=True)
             
             if mp3_filepath.exists() and mp3_filepath.stat().st_size > 500:
                 return {

@@ -4,16 +4,48 @@ import { API_BASE_URL } from '../../config.js';
 
 const MEDIA_ORIGIN = (API_BASE_URL || '').replace(/\/api\/?$/, '').replace(/\/$/, '');
 
-function stripMarkdownForSpeech(text) {
+function humanizeTextForSpeech(text) {
   return String(text || '')
     .replace(/```[\s\S]*?```/g, ' code block omitted. ')
     .replace(/`([^`]+)`/g, '$1')
     .replace(/\*\*([^*]+)\*\*/g, '$1')
     .replace(/\*([^*]+)\*/g, '$1')
     .replace(/^#{1,6}\s+/gm, '')
+    .replace(/^\s*[-*•]\s+/gm, '')
+    .replace(/^\s*\d+[.)]\s+/gm, '')
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/\bO\(\s*1\s*\)/g, 'O of 1')
+    .replace(/\bO\(\s*n\s*\^\s*2\s*\)|O\(\s*n²\s*\)/g, 'O of n squared')
+    .replace(/\bO\(\s*n\s*log\s*n\s*\)/gi, 'O of n log n')
+    .replace(/\bO\(\s*log\s*n\s*\)/gi, 'O of log n')
+    .replace(/\bO\(\s*n\s*\)/g, 'O of n')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function pickNaturalEnglishVoice() {
+  if (typeof window === 'undefined' || !window.speechSynthesis) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  const preferredNames = [
+    'Microsoft Andrew Online (Natural)',
+    'Microsoft Ava Online (Natural)',
+    'Microsoft Aria Online (Natural)',
+    'Microsoft Brian Online (Natural)',
+    'Google US English',
+    'Google UK English Male',
+    'Samantha',
+    'Daniel',
+  ];
+  for (const name of preferredNames) {
+    const found = voices.find((v) => v.name.includes(name) && v.lang.startsWith('en'));
+    if (found) return found;
+  }
+  return (
+    voices.find((v) => v.lang === 'en-US' && /natural|neural|online/i.test(v.name)) ||
+    voices.find((v) => v.lang.startsWith('en-US')) ||
+    voices.find((v) => v.lang.startsWith('en')) ||
+    null
+  );
 }
 
 function detectEndpoint(text) {
@@ -36,6 +68,7 @@ export default function TeachingMentorPanel({
   const [sending, setSending] = useState(false);
   const [autoSpeak, setAutoSpeak] = useState(false);
   const [speakingIdx, setSpeakingIdx] = useState(null);
+  const [loadingAudioIdx, setLoadingAudioIdx] = useState(null);
   const [recording, setRecording] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
@@ -49,6 +82,7 @@ export default function TeachingMentorPanel({
   const liveTranscriptRef = useRef('');
   const timerRef = useRef(null);
   const activeAudioElRef = useRef(null);
+  const ttsCacheRef = useRef(new Map());
   const createdUrlsRef = useRef([]);
   const listRef = useRef(null);
 
@@ -73,6 +107,7 @@ export default function TeachingMentorPanel({
       }
     } catch { }
     setSpeakingIdx(null);
+    setLoadingAudioIdx(null);
   };
 
   const stopRecording = () => {
@@ -129,60 +164,98 @@ export default function TeachingMentorPanel({
     }
   }, [messages, sending]);
 
-  /* TTS: uses AlgoMind /api/ai/tts/ (IMAIRA+-ported Edge TTS neural voice), falls back to browser speechSynthesis */
+  /* Background prefetch TTS so clicking Listen plays instantaneously with zero lag */
+  const fetchTtsAudioUrl = (text) => {
+    const key = text.trim();
+    if (!key) return Promise.resolve(null);
+    if (ttsCacheRef.current.has(key)) return ttsCacheRef.current.get(key);
+
+    const p = Promise.race([
+      api.post('/ai/tts/', { text: key, voice: 'milo', pacing: 1.04 }),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('tts_timeout')), 3500)),
+    ])
+      .then((res) => {
+        if (res?.success && res?.audio_url) {
+          const url = res.audio_url.startsWith('http') ? res.audio_url : `${MEDIA_ORIGIN}${res.audio_url}`;
+          return { url, cleanText: res.clean_text || key };
+        }
+        return { url: null, cleanText: res?.clean_text || key };
+      })
+      .catch(() => {
+        ttsCacheRef.current.delete(key);
+        return { url: null, cleanText: key };
+      });
+
+    ttsCacheRef.current.set(key, p);
+    return p;
+  };
+
+  /* TTS: auto-unmutes the side Audio toggle, plays prefetched fluent English voice instantly */
   const speakText = async (text, idx) => {
-    if (speakingIdx === idx) {
+    if (speakingIdx === idx || loadingAudioIdx === idx) {
       stopSpeech();
       return;
     }
     stopSpeech();
-    setSpeakingIdx(idx);
-    onTutorActivity?.({ message: 'Reading the explanation aloud.', persist: true });
+    // Clicking Listen automatically unmutes the side Audio Reply toggle
+    setAutoSpeak(true);
+    setLoadingAudioIdx(idx);
+    onTutorActivity?.({ message: 'Reading aloud.', persist: true });
 
     const fallbackSpeak = (raw) => {
+      setLoadingAudioIdx(null);
       if (typeof window === 'undefined' || !window.speechSynthesis) {
         setVoiceNote('Audio playback is not supported in this browser.');
         setSpeakingIdx(null);
         return;
       }
-      const cleaned = stripMarkdownForSpeech(raw);
+      const cleaned = humanizeTextForSpeech(raw);
       if (!cleaned) { setSpeakingIdx(null); return; }
       try {
         const utter = new SpeechSynthesisUtterance(cleaned);
-        utter.rate = 1.0;
+        utter.lang = 'en-US';
+        utter.rate = 1.02;
+        utter.pitch = 1.0;
+        const bestVoice = pickNaturalEnglishVoice();
+        if (bestVoice) utter.voice = bestVoice;
         utter.onend = () => {
           setSpeakingIdx(null);
-          onTutorActivity?.({ message: 'Ready if you have another question.', persist: false });
+          onTutorActivity?.({ message: 'Done.', persist: false });
         };
         utter.onerror = () => setSpeakingIdx(null);
+        setSpeakingIdx(idx);
         window.speechSynthesis.speak(utter);
       } catch {
         setSpeakingIdx(null);
       }
     };
 
-    try {
-      const res = await api.post('/ai/tts/', { text, voice: 'milo', pacing: 1.0 });
-      if (res?.success && res?.audio_url) {
-        const url = res.audio_url.startsWith('http') ? res.audio_url : `${MEDIA_ORIGIN}${res.audio_url}`;
-        const audio = new Audio(url);
+    const result = await fetchTtsAudioUrl(text);
+    if (result?.url) {
+      try {
+        const audio = new Audio(result.url);
         activeAudioElRef.current = audio;
+        audio.onplaying = () => {
+          setLoadingAudioIdx(null);
+          setSpeakingIdx(idx);
+        };
         audio.onended = () => {
           activeAudioElRef.current = null;
           setSpeakingIdx(null);
-          onTutorActivity?.({ message: 'Ready if you have another question.', persist: false });
+          setLoadingAudioIdx(null);
+          onTutorActivity?.({ message: 'Done.', persist: false });
         };
         audio.onerror = () => {
           activeAudioElRef.current = null;
-          fallbackSpeak(res.clean_text || text);
+          fallbackSpeak(result.cleanText || text);
         };
         await audio.play();
         return;
+      } catch {
+        activeAudioElRef.current = null;
       }
-      fallbackSpeak(res?.clean_text || text);
-    } catch {
-      fallbackSpeak(text);
     }
+    fallbackSpeak(result?.cleanText || text);
   };
 
   /* STT: records audio clip + live browser preview; falls back to /api/ai/stt/ (Groq Whisper / Gemini from IMAIRA+) */
@@ -315,13 +388,15 @@ export default function TeachingMentorPanel({
       });
       const replyText = data?.response || data?.message
         || 'Focus on the core invariant first, then verify how each step moves toward the base case.';
+      // Immediately warm TTS cache in the background so Listen plays with zero delay
+      fetchTtsAudioUrl(replyText);
       setMessages((prev) => {
         const next = [...prev, { role: 'teacher', text: replyText }];
         if (autoSpeak) {
           const replyIndex = next.length - 1;
           setTimeout(() => speakText(replyText, replyIndex), 60);
         } else {
-          onTutorActivity?.({ message: 'Here is the explanation. Tap Listen to hear it.', persist: false });
+          onTutorActivity?.({ message: 'Reply ready.', persist: false });
         }
         return next;
       });
@@ -423,17 +498,17 @@ export default function TeachingMentorPanel({
                       <button
                         type="button"
                         onClick={() => speakText(m.text, idx)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer whitespace-nowrap"
+                        className="plan-btn-flow inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer whitespace-nowrap"
                         style={{
                           background: isDark ? 'rgba(255,255,255,0.06)' : '#FFFFFF',
-                          color: isSpeaking ? textPri : textSec,
+                          color: isSpeaking || loadingAudioIdx === idx ? textPri : textSec,
                           border: `1px solid ${border}`,
                         }}
                       >
                         <span className="material-symbols-outlined !text-[14px]">
-                          {isSpeaking ? 'stop' : 'volume_up'}
+                          {isSpeaking ? 'stop' : loadingAudioIdx === idx ? 'hourglass_top' : 'volume_up'}
                         </span>
-                        <span>{isSpeaking ? 'Stop Audio' : 'Listen'}</span>
+                        <span>{isSpeaking ? 'Stop' : loadingAudioIdx === idx ? 'Loading...' : 'Listen'}</span>
                       </button>
                     </div>
                   )}
