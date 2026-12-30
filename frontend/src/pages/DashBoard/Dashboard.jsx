@@ -289,6 +289,71 @@ const DEFAULT_ARRAYS_EXTRAS = [
     isDone: false,
     isVerified: false,
   },
+  {
+    id: 'arr-1-f',
+    topicId: 'arrays-1',
+    title: 'Best Time to Buy and Sell Stock',
+    difficulty: 'easy',
+    category: 'Arrays & Prefix Sum',
+    slug: 'best-time-to-buy-and-sell-stock',
+    href: 'https://leetcode.com/problems/best-time-to-buy-and-sell-stock/',
+    platform: 'leetcode',
+    isOptional: true,
+    isDone: false,
+    isVerified: false,
+  },
+  {
+    id: 'arr-1-g',
+    topicId: 'arrays-1',
+    title: 'Container With Most Water',
+    difficulty: 'medium',
+    category: 'Arrays & Prefix Sum',
+    slug: 'container-with-most-water',
+    href: 'https://leetcode.com/problems/container-with-most-water/',
+    platform: 'leetcode',
+    isOptional: true,
+    isDone: false,
+    isVerified: false,
+  },
+  {
+    id: 'arr-1-h',
+    topicId: 'arrays-1',
+    title: 'Move Zeroes',
+    difficulty: 'easy',
+    category: 'Arrays & Prefix Sum',
+    slug: 'move-zeroes',
+    href: 'https://leetcode.com/problems/move-zeroes/',
+    platform: 'leetcode',
+    isOptional: true,
+    isDone: false,
+    isVerified: false,
+  },
+  {
+    id: 'arr-1-i',
+    topicId: 'arrays-1',
+    title: 'Majority Element',
+    difficulty: 'easy',
+    category: 'Arrays & Prefix Sum',
+    slug: 'majority-element',
+    href: 'https://leetcode.com/problems/majority-element/',
+    platform: 'leetcode',
+    isOptional: true,
+    isDone: false,
+    isVerified: false,
+  },
+  {
+    id: 'arr-1-j',
+    topicId: 'arrays-1',
+    title: 'Find the Duplicate Number',
+    difficulty: 'medium',
+    category: 'Arrays & Prefix Sum',
+    slug: 'find-the-duplicate-number',
+    href: 'https://leetcode.com/problems/find-the-duplicate-number/',
+    platform: 'leetcode',
+    isOptional: true,
+    isDone: false,
+    isVerified: false,
+  },
 ];
 
 function getSameTopicExtras(topicId, topicName, existingTitlesLower, userId) {
@@ -733,12 +798,27 @@ function Dashboard({ theme, toggleTheme }) {
       });
     if (extras.length === 0) return;
 
+    // Keep existing plan rows if all extras are also completed, otherwise swap in unsolved same-topic rows
     const nextRows = [...extras, ...rowsAfterSolve.filter((r) => !extras.some((e) => e.id === r.id))].slice(0, 3);
     setPlanQuestions(nextRows);
     try {
       localStorage.setItem(`algomind_dashboard_plan_cache_${userId}`, JSON.stringify(nextRows));
     } catch { }
   };
+
+  // Auto-refill on load / sync if all 3 visible rows are already solved and no animation is playing
+  useEffect(() => {
+    if (animPlayingRef.current || heldTopOrderIds) return;
+    if (!Array.isArray(planQuestions) || planQuestions.length === 0) return;
+    const allSolved = planQuestions.every((r) => {
+      const k = normalizeKey(r.title);
+      const s = normalizeKey(r.slug);
+      return r.isDone || r.isVerified || completedKeys.has(k) || (s && completedKeys.has(s));
+    });
+    if (allSolved) {
+      maybeRefillSameTopicAfterComplete(planQuestions);
+    }
+  }, [planQuestions, completedKeys, heldTopOrderIds]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* 3-stage visible animation when returning to Dashboard:
      (0) Brief settle pause showing row number (01/02/03)
@@ -1189,6 +1269,26 @@ function Dashboard({ theme, toggleTheme }) {
   const now = new Date();
   const dayOfYear = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000);
   const activePool = uniqueDailyPool.length > 0 ? uniqueDailyPool : dailyPool;
+  // Show subtle plain text when all required problems in the active topic are completed
+  const canMoveToNextTopic = (() => {
+    try {
+      const pool = JSON.parse(localStorage.getItem(`algomind_dashboard_topic_pool_${userId}`) || 'null');
+      const saved = JSON.parse(localStorage.getItem(`algomind_plan_v2_${userId}`) || 'null');
+      const doneIds = new Set([...(saved?.done ?? []), ...(saved?.verified ?? [])]);
+      if (pool && Array.isArray(pool.rows) && pool.rows.length > 0) {
+        const compulsory = pool.rows.filter((r) => !r.isOptional);
+        if (compulsory.length > 0) {
+          return compulsory.every((r) => {
+            const k = normalizeKey(r.title);
+            const s = normalizeKey(r.slug);
+            return doneIds.has(r.id) || r.isDone || r.isVerified || completedKeys.has(k) || (s && completedKeys.has(s));
+          });
+        }
+      }
+    } catch { }
+    return planTasks.length > 0 && planTasks.every((t) => isQuestionDone(t));
+  })();
+
   const dailyQuestion = activePool[dayOfYear % activePool.length];
   dailyQuestionRef.current = dailyQuestion;
 
@@ -1381,22 +1481,32 @@ function Dashboard({ theme, toggleTheme }) {
                   className="rounded-2xl overflow-hidden task-card-anim stagger-2 dash-card-hover"
                   style={{ background: cardBg, border: `1px solid ${border}` }}
                 >
-                  <div className="flex items-center justify-between px-5 py-3.5">
-                    <div>
+                  <div className="flex items-center justify-between gap-3 px-5 py-3.5">
+                    <div className="min-w-0">
                       <h3 className="font-semibold" style={{ color: textPri }}>Current Plan</h3>
-                      <p className="text-xs mt-0.5" style={{ color: textSec }}>
+                      <p className="text-xs mt-0.5 truncate" style={{ color: textSec }}>
                         {planTasks[0]?.category ? `Active topic: ${planTasks[0].category}` : 'Next 3 problems from your practice plan'}
                         {verifyingCheck ? ' · Checking status...' : ''}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => navigate('/plan-view')}
-                      className="text-xs font-medium transition-colors cursor-pointer hover:opacity-80"
-                      style={{ color: textSec }}
-                    >
-                      View all
-                    </button>
+                    <div className="flex items-center gap-3 shrink-0">
+                      {canMoveToNextTopic && (
+                        <span
+                          className="text-xs font-medium whitespace-nowrap"
+                          style={{ color: isDark ? '#6BBF97' : '#2F855A' }}
+                        >
+                          Can move to next topic
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => navigate('/plan-view')}
+                        className="text-xs font-medium transition-colors cursor-pointer hover:opacity-80 whitespace-nowrap"
+                        style={{ color: textSec }}
+                      >
+                        View all
+                      </button>
+                    </div>
                   </div>
 
                   <div className="overflow-x-auto">
