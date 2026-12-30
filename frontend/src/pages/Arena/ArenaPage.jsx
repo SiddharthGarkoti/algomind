@@ -134,9 +134,10 @@ function ArenaPage({ theme, toggleTheme }) {
   const [sortDir, setSortDir] = useState('asc'); // ascending default
   const [showFilters, setShowFilters] = useState(false);
   const [showCompanies, setShowCompanies] = useState(false);
-  const [page, setPage] = useState(1);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [openingId, setOpeningId] = useState(null);
   const bounceRef = useRef(null);
+  const loadMoreRef = useRef(null);
 
   const [importedData, setImportedData] = useState(() => cachedIndex);
   const [loadingBank, setLoadingBank] = useState(() => !cachedIndex);
@@ -390,7 +391,7 @@ function ArenaPage({ theme, toggleTheme }) {
       setSortBy(field);
       setSortDir('asc');
     }
-    setPage(1);
+    setVisibleCount(PAGE_SIZE);
   };
 
   // Load solved slugs from local cache first; refresh once per 10-min TTL
@@ -427,7 +428,7 @@ function ArenaPage({ theme, toggleTheme }) {
   }, [isAuthenticated, cacheKey]);
 
   useEffect(() => {
-    setPage(1);
+    setVisibleCount(PAGE_SIZE);
   }, [topicFilter, diffFilter, companyFilter, search, sortBy, sortDir]);
 
   // Unified monochrome theme tokens
@@ -475,9 +476,25 @@ function ArenaPage({ theme, toggleTheme }) {
     });
   }, [allQuestions, topicFilter, diffFilter, companyFilter, search, sortBy, sortDir]);
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const pageItems = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const pageItems = filtered.slice(0, visibleCount);
+  const hasMore = visibleCount < filtered.length;
+
+  // Seamless infinite scroll: auto-load next batch of 50 as user scrolls near bottom
+  useEffect(() => {
+    if (!hasMore || showIDE) return;
+    const target = loadMoreRef.current;
+    if (!target || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount(prev => Math.min(filtered.length, prev + PAGE_SIZE));
+        }
+      },
+      { rootMargin: '320px 0px' }
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [hasMore, filtered.length, showIDE, visibleCount]);
 
   const hasAnyFilter = topicFilter !== 'All' || diffFilter !== 'All' || companyFilter !== 'All' || search.trim().length > 0;
   const clearAllFilters = () => {
@@ -501,7 +518,7 @@ function ArenaPage({ theme, toggleTheme }) {
     );
   }
 
-  const listAnimKey = `${sortBy}-${sortDir}-${topicFilter}-${diffFilter}-${companyFilter}-${safePage}`;
+  const listAnimKey = `${sortBy}-${sortDir}-${topicFilter}-${diffFilter}-${companyFilter}`;
 
   return (
     <DashboardLayout theme={theme} toggleTheme={toggleTheme}>
@@ -858,7 +875,7 @@ function ArenaPage({ theme, toggleTheme }) {
                   <div
                     key={q.id}
                     className="arena-sort-row grid grid-cols-1 sm:grid-cols-12 items-center gap-4 px-4 py-3 rounded-xl transition-colors"
-                    style={{ animationDelay: `${Math.min(idx, 12) * 16}ms` }}
+                    style={{ animationDelay: `${Math.min(idx % PAGE_SIZE, 10) * 14}ms` }}
                     onMouseEnter={e => {
                       e.currentTarget.style.background = isDark
                         ? 'rgba(255,255,255,0.035)'
@@ -935,35 +952,14 @@ function ArenaPage({ theme, toggleTheme }) {
             </div>
           )}
 
-          {/* Pagination Footer */}
-          {totalPages > 1 && (
-            <div className="mt-4 px-6 py-3 flex items-center justify-between gap-4 border-t" style={{ borderColor: border }}>
+          {/* Infinite scroll sentinel & subtle status */}
+          {filtered.length > 0 && (
+            <div ref={loadMoreRef} className="px-6 py-4 flex items-center justify-center">
               <span className="text-[11px] font-mono" style={{ color: textSec }}>
-                {((safePage - 1) * PAGE_SIZE) + 1}–{Math.min(safePage * PAGE_SIZE, filtered.length)} of {filtered.length.toLocaleString()}
+                {hasMore
+                  ? `Showing ${pageItems.length.toLocaleString()} of ${filtered.length.toLocaleString()} — scroll for more`
+                  : `All ${filtered.length.toLocaleString()} problems loaded`}
               </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={safePage <= 1}
-                  onClick={() => { setPage(p => Math.max(1, p - 1)); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                  className="plan-btn-flow h-8 px-3 rounded-lg text-xs font-medium cursor-pointer disabled:opacity-40"
-                  style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}
-                >
-                  Prev
-                </button>
-                <span className="text-xs font-mono px-2" style={{ color: textSec }}>
-                  {safePage} / {totalPages}
-                </span>
-                <button
-                  type="button"
-                  disabled={safePage >= totalPages}
-                  onClick={() => { setPage(p => Math.min(totalPages, p + 1)); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                  className="plan-btn-flow h-8 px-3 rounded-lg text-xs font-medium cursor-pointer disabled:opacity-40"
-                  style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}
-                >
-                  Next
-                </button>
-              </div>
             </div>
           )}
         </div>
