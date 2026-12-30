@@ -17,7 +17,7 @@ function loadNotifSettings() {
   try {
     const raw = localStorage.getItem(NOTIF_KEY);
     if (raw) return JSON.parse(raw);
-  } catch {}
+  } catch { }
   return { notifPush: true, notifEmail: false, notifChat: true, chatSound: false, notifStreak: true };
 }
 
@@ -133,7 +133,7 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
       const maxRating = Math.max(0, ...list.map(p => p.stats?.rating ?? 0));
       const appStreak = typeof user?.streak === 'number' ? user.streak : 0;
       let savedPlan = {};
-      try { savedPlan = JSON.parse(localStorage.getItem(`algomind_plan_progress_${user?.id}`) || '{}'); } catch {}
+      try { savedPlan = JSON.parse(localStorage.getItem(`algomind_plan_progress_${user?.id}`) || '{}'); } catch { }
       const completedPlanTopics = new Set(savedPlan.completed || []);
       const getTopicSolved = (slugKeywords) => {
         let count = 0;
@@ -174,7 +174,7 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
       } else {
         next = [...prev, id];
       }
-      try { localStorage.setItem(`algomind_pinned_badges_${user?.id}`, JSON.stringify(next)); } catch {}
+      try { localStorage.setItem(`algomind_pinned_badges_${user?.id}`, JSON.stringify(next)); } catch { }
       window.dispatchEvent(new CustomEvent('algomind:badges-updated', { detail: next }));
       setBadgeSaveMsg(`Saved (${next.length}/5)`);
       return next;
@@ -284,7 +284,7 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
         }
       });
       setPlatforms(updated);
-    } catch {}
+    } catch { }
   }, []);
 
   useEffect(() => {
@@ -451,13 +451,13 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
 
   // Navigation Items
   const navTabs = [
-    { id: 'account',       label: 'Account',       icon: 'person' },
-    { id: 'badges',        label: 'Badges',        icon: 'workspace_premium' },
-    { id: 'platforms',     label: 'Platforms',     icon: 'hub' },
-    { id: 'editor',        label: 'Editor',        icon: 'terminal' },
-    { id: 'appearance',    label: 'Appearance',    icon: 'palette' },
+    { id: 'account', label: 'Account', icon: 'person' },
+    { id: 'badges', label: 'Badges', icon: 'workspace_premium' },
+    { id: 'platforms', label: 'Platforms', icon: 'hub' },
+    { id: 'editor', label: 'Editor', icon: 'terminal' },
+    { id: 'appearance', label: 'Appearance', icon: 'palette' },
     { id: 'notifications', label: 'Notifications', icon: 'notifications' },
-    { id: 'danger',        label: 'Data & Privacy',icon: 'shield' },
+    { id: 'danger', label: 'Data & Privacy', icon: 'shield' },
   ];
 
   const cardProps = { isDark, surface, surfLow, border, textPri, textSec };
@@ -465,9 +465,9 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
   const idleTabBtn = { background: surfLow, color: textSec, border: `1px solid ${border}` };
 
   const inner = (
-    <div className={embedded ? 'space-y-5' : 'w-full space-y-6 pb-16'}>
+    <div className={embedded ? 'flex-1 min-h-0 flex flex-col space-y-5' : 'w-full space-y-6 pb-16'}>
       {/* Page Header */}
-      <div className="pb-3 border-b" style={{ borderColor: border }}>
+      <div className="pb-3 border-b shrink-0 pr-10" style={{ borderColor: border }}>
         <h1 className="font-headline font-bold tracking-tight" style={{ color: textPri }}>
           Settings
         </h1>
@@ -477,9 +477,9 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
       </div>
 
       {/* Split-View: Nav Rail + Content */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+      <div className={embedded ? 'flex-1 min-h-0 grid grid-cols-1 grid-rows-[auto_1fr] md:grid-cols-12 md:grid-rows-1 gap-6' : 'grid grid-cols-1 md:grid-cols-12 gap-6 items-start'}>
         {/* Left Navigation */}
-        <div className="md:col-span-3">
+        <div className="md:col-span-3 shrink-0">
           <div ref={tabListRef} className="relative flex md:flex-col gap-1 overflow-x-auto pb-2 md:pb-0 scrollbar-none">
             <div
               className="hidden md:block absolute left-0 right-0 top-0 h-[38px] rounded-xl pointer-events-none z-0"
@@ -521,7 +521,13 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
         </div>
 
         {/* Right Main Content */}
-        <div className="md:col-span-9 space-y-5 min-w-0">
+        <div
+          className={embedded
+            ? 'md:col-span-9 min-w-0 min-h-0 overflow-y-auto custom-scrollbar pr-2 pb-2 space-y-5'
+            : 'md:col-span-9 space-y-5 min-w-0'
+          }
+          style={embedded ? { scrollbarGutter: 'stable' } : undefined}
+        >
           {/* ── 1. ACCOUNT ── */}
           {activeTab === 'account' && (
             <>

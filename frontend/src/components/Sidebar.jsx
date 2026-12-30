@@ -531,8 +531,15 @@ function Sidebar({ isDark, navigate: navProp, toggleTheme }) {
           onClick={() => setActiveModal(null)}
         >
           <div
-            className="modal-pop relative w-full max-w-5xl h-[min(84svh,700px)] rounded-2xl overflow-hidden flex flex-col"
+            className="modal-pop relative rounded-2xl overflow-hidden flex flex-col"
             style={{
+              width: 'min(94vw, 1024px)',
+              height: 'min(84svh, 680px)',
+              minWidth: 'min(94vw, 1024px)',
+              maxWidth: 'min(94vw, 1024px)',
+              minHeight: 'min(84svh, 680px)',
+              maxHeight: 'min(84svh, 680px)',
+              flexShrink: 0,
               background: modalBg,
               border: `1px solid ${borderCol}`,
               boxShadow: isDark ? '0 24px 64px -16px rgba(0,0,0,0.75)' : '0 24px 64px -16px rgba(9,9,11,0.22)',
@@ -548,7 +555,14 @@ function Sidebar({ isDark, navigate: navProp, toggleTheme }) {
             >
               <span className="material-symbols-outlined !text-[18px]">close</span>
             </button>
-            <div className="flex-1 min-h-0 overflow-y-auto p-6 custom-scrollbar">
+            <div
+              className={`flex-1 min-h-0 p-6 ${
+                activeModal === 'settings'
+                  ? 'overflow-hidden flex flex-col'
+                  : 'overflow-y-auto custom-scrollbar'
+              }`}
+              style={activeModal === 'settings' ? undefined : { scrollbarGutter: 'stable' }}
+            >
               <Suspense
                 fallback={
                   <div className="flex items-center justify-center py-20">
