@@ -714,12 +714,36 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   return true;
 });
 
+// Auto-clear stale challenge if all AlgoMind tabs were closed
+let closeCheckTimer = null;
+chrome.tabs.onRemoved.addListener((tabId) => {
+  if (!state.active) return;
+  if (tabId !== state.algomindTabId) return;
+  if (closeCheckTimer) clearTimeout(closeCheckTimer);
+  closeCheckTimer = setTimeout(async () => {
+    closeCheckTimer = null;
+    if (!state.active) return;
+    const tabs = await chrome.tabs.query({}).catch(() => []);
+    const hasAlgomind = tabs.some((t) => isAlgomindUrl(t.url || ''));
+    if (!hasAlgomind) {
+      log('All AlgoMind tabs closed — clearing stale challenge state.');
+      await stopChallenge(null, { force: true });
+    }
+  }, 5000);
+});
+
 // ─── Startup ───────────────────────────────────────────────────────────────────
 (async () => {
   await loadState();
   await loadTrackingState();
   if (state.active) {
-    log('Resuming active challenge after service worker restart.');
-    runHeartbeatLoop();
+    const stale = !state.lastHeartbeat || (Date.now() - state.lastHeartbeat > 60_000);
+    if (stale) {
+      log('Clearing stale challenge state on startup.');
+      await stopChallenge(null, { force: true });
+    } else {
+      log('Resuming active challenge after service worker restart.');
+      runHeartbeatLoop();
+    }
   }
 })();

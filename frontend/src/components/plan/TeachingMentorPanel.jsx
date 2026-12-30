@@ -1,5 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import api from '../../utils/api.js';
+import { API_BASE_URL } from '../../config.js';
+
+const MEDIA_ORIGIN = (API_BASE_URL || '').replace(/\/api\/?$/, '').replace(/\/$/, '');
 
 function stripMarkdownForSpeech(text) {
   return String(text || '')
@@ -20,13 +23,21 @@ function detectEndpoint(text) {
   return '/ai/explain/';
 }
 
-export default function TeachingMentorPanel({ topic, isDark, user }) {
+export default function TeachingMentorPanel({
+  topic,
+  isDark,
+  user,
+  embedded = false,
+  inputRef = null,
+  onTutorActivity = null,
+}) {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [autoSpeak, setAutoSpeak] = useState(false);
   const [speakingIdx, setSpeakingIdx] = useState(null);
   const [recording, setRecording] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [pendingAudioUrl, setPendingAudioUrl] = useState(null);
   const [voiceNote, setVoiceNote] = useState('');
@@ -35,7 +46,9 @@ export default function TeachingMentorPanel({ topic, isDark, user }) {
   const mediaStreamRef = useRef(null);
   const audioChunksRef = useRef([]);
   const recognitionRef = useRef(null);
+  const liveTranscriptRef = useRef('');
   const timerRef = useRef(null);
+  const activeAudioElRef = useRef(null);
   const createdUrlsRef = useRef([]);
   const listRef = useRef(null);
 
@@ -50,6 +63,11 @@ export default function TeachingMentorPanel({ topic, isDark, user }) {
 
   const stopSpeech = () => {
     try {
+      if (activeAudioElRef.current) {
+        activeAudioElRef.current.pause();
+        activeAudioElRef.current.currentTime = 0;
+        activeAudioElRef.current = null;
+      }
       if (typeof window !== 'undefined' && window.speechSynthesis) {
         window.speechSynthesis.cancel();
       }
@@ -84,7 +102,6 @@ export default function TeachingMentorPanel({ topic, isDark, user }) {
     }
   };
 
-  // Reset conversation & clean up audio when topic changes
   useEffect(() => {
     stopSpeech();
     stopRecording();
@@ -95,7 +112,6 @@ export default function TeachingMentorPanel({ topic, isDark, user }) {
     setVoiceNote('');
   }, [topic?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Cleanup on unmount
   useEffect(() => {
     return () => {
       stopSpeech();
@@ -113,28 +129,77 @@ export default function TeachingMentorPanel({ topic, isDark, user }) {
     }
   }, [messages, sending]);
 
-  const speakText = (text, idx) => {
-    if (typeof window === 'undefined' || !window.speechSynthesis) {
-      setVoiceNote('Audio playback is not supported in this browser.');
-      return;
-    }
+  /* TTS: uses AlgoMind /api/ai/tts/ (IMAIRA+-ported Edge TTS neural voice), falls back to browser speechSynthesis */
+  const speakText = async (text, idx) => {
     if (speakingIdx === idx) {
       stopSpeech();
       return;
     }
     stopSpeech();
-    const cleaned = stripMarkdownForSpeech(text);
-    if (!cleaned) return;
+    setSpeakingIdx(idx);
+    onTutorActivity?.({ message: 'Reading the explanation aloud.', persist: true });
+
+    const fallbackSpeak = (raw) => {
+      if (typeof window === 'undefined' || !window.speechSynthesis) {
+        setVoiceNote('Audio playback is not supported in this browser.');
+        setSpeakingIdx(null);
+        return;
+      }
+      const cleaned = stripMarkdownForSpeech(raw);
+      if (!cleaned) { setSpeakingIdx(null); return; }
+      try {
+        const utter = new SpeechSynthesisUtterance(cleaned);
+        utter.rate = 1.0;
+        utter.onend = () => {
+          setSpeakingIdx(null);
+          onTutorActivity?.({ message: 'Ready if you have another question.', persist: false });
+        };
+        utter.onerror = () => setSpeakingIdx(null);
+        window.speechSynthesis.speak(utter);
+      } catch {
+        setSpeakingIdx(null);
+      }
+    };
+
     try {
-      const utter = new SpeechSynthesisUtterance(cleaned);
-      utter.rate = 1.0;
-      utter.pitch = 1.0;
-      utter.onend = () => setSpeakingIdx(null);
-      utter.onerror = () => setSpeakingIdx(null);
-      setSpeakingIdx(idx);
-      window.speechSynthesis.speak(utter);
+      const res = await api.post('/ai/tts/', { text, voice: 'milo', pacing: 1.0 });
+      if (res?.success && res?.audio_url) {
+        const url = res.audio_url.startsWith('http') ? res.audio_url : `${MEDIA_ORIGIN}${res.audio_url}`;
+        const audio = new Audio(url);
+        activeAudioElRef.current = audio;
+        audio.onended = () => {
+          activeAudioElRef.current = null;
+          setSpeakingIdx(null);
+          onTutorActivity?.({ message: 'Ready if you have another question.', persist: false });
+        };
+        audio.onerror = () => {
+          activeAudioElRef.current = null;
+          fallbackSpeak(res.clean_text || text);
+        };
+        await audio.play();
+        return;
+      }
+      fallbackSpeak(res?.clean_text || text);
     } catch {
-      setSpeakingIdx(null);
+      fallbackSpeak(text);
+    }
+  };
+
+  /* STT: records audio clip + live browser preview; falls back to /api/ai/stt/ (Groq Whisper / Gemini from IMAIRA+) */
+  const transcribeViaServer = async (blob) => {
+    setTranscribing(true);
+    try {
+      const fd = new FormData();
+      fd.append('audio', blob, 'question.webm');
+      fd.append('context', topic?.name || '');
+      const res = await api.postForm('/ai/stt/', fd);
+      if (res?.success && res?.transcript) {
+        setInput((prev) => (prev.trim() ? prev : res.transcript));
+      }
+    } catch {
+      // Live SpeechRecognition transcript already populated if supported
+    } finally {
+      setTranscribing(false);
     }
   };
 
@@ -145,9 +210,9 @@ export default function TeachingMentorPanel({ topic, isDark, user }) {
       return;
     }
 
+    liveTranscriptRef.current = '';
     let startedAny = false;
 
-    // 1. Live microphone audio clip recording (so user can send & replay their voice question)
     if (navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined') {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -163,6 +228,10 @@ export default function TeachingMentorPanel({ topic, isDark, user }) {
             const url = URL.createObjectURL(blob);
             createdUrlsRef.current.push(url);
             setPendingAudioUrl(url);
+            // If browser live STT did not capture text, use IMAIRA+-ported backend STT
+            if (!liveTranscriptRef.current.trim()) {
+              transcribeViaServer(blob);
+            }
           }
           releaseTracks();
         };
@@ -174,7 +243,6 @@ export default function TeachingMentorPanel({ topic, isDark, user }) {
       }
     }
 
-    // 2. Live speech-to-text transcription into the question input
     const SpeechRec = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
     if (SpeechRec) {
       try {
@@ -191,7 +259,9 @@ export default function TeachingMentorPanel({ topic, isDark, user }) {
             if (event.results[i].isFinal) finalTranscript += `${chunk} `;
             else interimTranscript += chunk;
           }
-          const combined = [baseText, finalTranscript.trim(), interimTranscript.trim()].filter(Boolean).join(' ');
+          const spoken = [finalTranscript.trim(), interimTranscript.trim()].filter(Boolean).join(' ');
+          liveTranscriptRef.current = spoken;
+          const combined = [baseText, spoken].filter(Boolean).join(' ');
           setInput(combined);
         };
         rec.onerror = () => {
@@ -210,6 +280,7 @@ export default function TeachingMentorPanel({ topic, isDark, user }) {
       setRecording(true);
       setRecordSeconds(0);
       timerRef.current = setInterval(() => setRecordSeconds((s) => s + 1), 1000);
+      onTutorActivity?.({ message: 'Listening to your question.', persist: true });
     }
   };
 
@@ -233,6 +304,7 @@ export default function TeachingMentorPanel({ topic, isDark, user }) {
       setPendingAudioUrl(null);
     }
     setSending(true);
+    onTutorActivity?.({ message: `Thinking about ${topic?.name || 'your question'}...`, persist: true });
 
     try {
       const endpoint = detectEndpoint(rawText || topic?.name || '');
@@ -248,6 +320,8 @@ export default function TeachingMentorPanel({ topic, isDark, user }) {
         if (autoSpeak) {
           const replyIndex = next.length - 1;
           setTimeout(() => speakText(replyText, replyIndex), 60);
+        } else {
+          onTutorActivity?.({ message: 'Here is the explanation. Tap Listen to hear it.', persist: false });
         }
         return next;
       });
@@ -256,6 +330,7 @@ export default function TeachingMentorPanel({ topic, isDark, user }) {
         ...prev,
         { role: 'teacher', text: 'Could not reach the mentor right now. Try again in a moment.' },
       ]);
+      onTutorActivity?.({ message: 'Connection paused. Try asking again.', persist: false });
     } finally {
       setSending(false);
     }
@@ -271,17 +346,14 @@ export default function TeachingMentorPanel({ topic, isDark, user }) {
 
   return (
     <div
-      className="mt-5 rounded-2xl overflow-hidden"
-      style={{ background: surface, border: `1px solid ${border}` }}
+      className={embedded ? '' : 'mt-5 rounded-2xl overflow-hidden'}
+      style={embedded ? { borderTop: `1px solid ${border}` } : { background: surface, border: `1px solid ${border}` }}
     >
       {/* Header */}
-      <div
-        className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5"
-        style={{ borderBottom: `1px solid ${border}` }}
-      >
+      <div className="flex flex-wrap items-center justify-between gap-2 px-5 sm:px-6 pt-4 pb-3">
         <div>
           <h3 className="text-sm font-semibold" style={{ color: textPri }}>
-            Ask During Lesson
+            Ask Question
           </h3>
           <p className="text-xs mt-0.5" style={{ color: textSec }}>
             Type or record a question about {topic?.name || 'this topic'}. Listen to replies aloud.
@@ -311,7 +383,7 @@ export default function TeachingMentorPanel({ topic, isDark, user }) {
 
       {/* Quick Prompts */}
       {messages.length === 0 && (
-        <div className="px-5 pt-4 flex flex-wrap gap-2">
+        <div className="px-5 sm:px-6 pb-1 flex flex-wrap gap-2">
           {quickPrompts.map((prompt) => (
             <button
               key={prompt}
@@ -328,10 +400,7 @@ export default function TeachingMentorPanel({ topic, isDark, user }) {
 
       {/* Messages */}
       {(messages.length > 0 || sending) && (
-        <div
-          ref={listRef}
-          className="px-5 pt-4 pb-2 space-y-3 max-h-72 overflow-y-auto"
-        >
+        <div ref={listRef} className="px-5 sm:px-6 pt-2 pb-2 space-y-3 max-h-72 overflow-y-auto">
           {messages.map((m, idx) => {
             const isUser = m.role === 'user';
             const isSpeaking = speakingIdx === idx;
@@ -340,22 +409,14 @@ export default function TeachingMentorPanel({ topic, isDark, user }) {
                 <div
                   className="max-w-[85%] rounded-xl px-4 py-3 text-[13px] leading-relaxed"
                   style={{
-                    background: isUser
-                      ? (isDark ? '#27272A' : '#18181B')
-                      : surfaceLo,
-                    color: isUser
-                      ? '#F4F4F5'
-                      : textPri,
+                    background: isUser ? (isDark ? '#27272A' : '#18181B') : surfaceLo,
+                    color: isUser ? '#F4F4F5' : textPri,
                     border: `1px solid ${isUser ? 'transparent' : border}`,
                   }}
                 >
                   <p className="whitespace-pre-line">{m.text}</p>
                   {m.audioUrl && (
-                    <audio
-                      controls
-                      src={m.audioUrl}
-                      className="mt-2.5 h-8 w-full max-w-[240px]"
-                    />
+                    <audio controls src={m.audioUrl} className="mt-2.5 h-8 w-full max-w-[240px]" />
                   )}
                   {!isUser && (
                     <div className="mt-2.5 flex items-center gap-2">
@@ -396,7 +457,7 @@ export default function TeachingMentorPanel({ topic, isDark, user }) {
       {/* Pending recorded audio chip */}
       {pendingAudioUrl && (
         <div
-          className="mx-5 mt-3 px-3 py-2 rounded-xl flex items-center justify-between gap-3"
+          className="mx-5 sm:mx-6 mt-2 px-3 py-2 rounded-xl flex items-center justify-between gap-3"
           style={{ background: surfaceLo, border: `1px solid ${border}` }}
         >
           <audio controls src={pendingAudioUrl} className="h-8 flex-1 min-w-0" />
@@ -411,8 +472,13 @@ export default function TeachingMentorPanel({ topic, isDark, user }) {
         </div>
       )}
 
+      {transcribing && (
+        <p className="px-5 sm:px-6 pt-2 text-xs" style={{ color: textSec }}>
+          Transcribing audio...
+        </p>
+      )}
       {voiceNote && (
-        <p className="px-5 pt-2 text-xs" style={{ color: isDark ? '#D4A85E' : '#A16207' }}>
+        <p className="px-5 sm:px-6 pt-2 text-xs" style={{ color: isDark ? '#D4A85E' : '#A16207' }}>
           {voiceNote}
         </p>
       )}
@@ -423,7 +489,7 @@ export default function TeachingMentorPanel({ topic, isDark, user }) {
           e.preventDefault();
           handleSend();
         }}
-        className="p-4 flex items-center gap-2"
+        className="px-5 sm:px-6 py-4 flex items-center gap-2"
       >
         <button
           type="button"
@@ -433,9 +499,7 @@ export default function TeachingMentorPanel({ topic, isDark, user }) {
             background: recording
               ? (isDark ? 'rgba(217,119,119,0.16)' : 'rgba(184,50,50,0.10)')
               : surfaceLo,
-            color: recording
-              ? (isDark ? '#D97777' : '#B83232')
-              : textPri,
+            color: recording ? (isDark ? '#D97777' : '#B83232') : textPri,
             border: `1px solid ${recording ? (isDark ? 'rgba(217,119,119,0.4)' : 'rgba(184,50,50,0.3)') : border}`,
           }}
           title={recording ? 'Stop recording' : 'Ask with voice'}
@@ -447,16 +511,13 @@ export default function TeachingMentorPanel({ topic, isDark, user }) {
         </button>
 
         <input
+          ref={inputRef}
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder={recording ? 'Listening... speak your question' : `Ask anything about ${topic?.name || 'this concept'}...`}
           className="flex-1 min-w-0 h-10 px-3.5 rounded-lg text-[13px] outline-none"
-          style={{
-            background: surfaceLo,
-            color: textPri,
-            border: `1px solid ${border}`,
-          }}
+          style={{ background: surfaceLo, color: textPri, border: `1px solid ${border}` }}
         />
 
         <button

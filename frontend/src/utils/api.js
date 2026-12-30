@@ -260,6 +260,9 @@ const api = {
     clearApiCache();
     return requestForm(path, formData, 'PATCH');
   },
+  postForm: async (path, formData) => {
+    return requestForm(path, formData, 'POST');
+  },
   clearCache: clearApiCache,
   // expose token helpers so AuthContext can use them
   getToken,

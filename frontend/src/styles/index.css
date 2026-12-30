@@ -428,6 +428,39 @@ button:not(:disabled):active,
 .analytics-topic-row:hover {
   transform: translate3d(3px, 0, 0);
 }
+
+/* 60fps Milo tutor side-peek animation (GPU transform + opacity only) */
+@keyframes miloBob {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50%      { transform: translate3d(0, -4px, 0); }
+}
+@keyframes miloCaneTap {
+  0%, 100% { transform: rotate(-10deg) translate3d(0, 0, 0); }
+  25%      { transform: rotate(2deg) translate3d(0, 1px, 0); }
+  45%      { transform: rotate(-10deg) translate3d(0, 0, 0); }
+}
+.milo-tutor-panel {
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms ease;
+  will-change: transform, opacity;
+}
+.milo-tutor-hidden {
+  transform: translate3d(calc(100% + 20px), 0, 0);
+  opacity: 0;
+  pointer-events: none;
+}
+.milo-tutor-visible {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+}
+.milo-bob {
+  animation: miloBob 3.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  will-change: transform;
+}
+.milo-cane {
+  transform-origin: top center;
+  animation: miloCaneTap 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  will-change: transform;
+}
 .spinner              { animation: spin 1s linear infinite; will-change: transform; }
 .page-enter           { animation: pageEnter 320ms cubic-bezier(0.22, 1, 0.36, 1) 20ms both; isolation: isolate; }
 .notification-fade-in { animation: notificationFade 0.4s ease forwards; isolation: isolate; }

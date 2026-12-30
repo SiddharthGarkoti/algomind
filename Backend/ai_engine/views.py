@@ -120,3 +120,42 @@ class GeneratePlanView(APIView):
 
         plan = generate_plan(weak_areas, intensity, user_stats)
         return Response(plan)
+
+
+class TTSView(APIView):
+    """
+    POST /api/ai/tts/
+    Body: { text: '...', voice?: 'milo'|'kabir'|'payal'|'arthur'|'david'|'charlotte', pacing?: 1.0 }
+    Synthesizes speech using the IMAIRA+-ported Edge TTS engine (cached MP3s) with clean browser fallback.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [AIThrottle]
+
+    def post(self, request):
+        text = str(request.data.get('text', '') or '').strip()
+        if not text:
+            return Response({'detail': 'text is required.'}, status=status.HTTP_400_BAD_REQUEST)
+        voice = str(request.data.get('voice', 'milo') or 'milo')
+        pacing = request.data.get('pacing', 1.0)
+        from .speech import synthesize_speech
+        result = synthesize_speech(text, voice=voice, pacing=pacing)
+        return Response(result)
+
+
+class STTView(APIView):
+    """
+    POST /api/ai/stt/
+    Multipart: audio=<file>, context=<topic name>
+    Transcribes voice questions using Groq Whisper (primary) or Gemini dialect-neutral STT (IMAIRA+ port).
+    """
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [AIThrottle]
+
+    def post(self, request):
+        audio = request.FILES.get('audio')
+        if not audio:
+            return Response({'detail': 'audio file is required.'}, status=status.HTTP_400_BAD_REQUEST)
+        context = str(request.data.get('context', '') or '').strip()
+        from .speech import transcribe_speech
+        result = transcribe_speech(audio, context=context)
+        return Response(result)

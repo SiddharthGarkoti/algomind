@@ -36,8 +36,40 @@ function isRestrictedPath(platform) {
 // ─── Overlay UI ────────────────────────────────────────────────────────────────
 let overlayEl = null;
 
+function getSafeProblemRedirectUrl() {
+  const host = window.location.hostname;
+  const path = window.location.pathname || '';
+  if (host.includes('leetcode.com')) {
+    const m = path.match(/^\/problems\/([^/?#]+)/i);
+    if (m) return `https://leetcode.com/problems/${m[1]}/description/`;
+  }
+  if (host.includes('codeforces.com')) {
+    const m1 = path.match(/^\/contest\/(\d+)\/problem\/([A-Za-z0-9]+)/i);
+    if (m1) return `https://codeforces.com/contest/${m1[1]}/problem/${m1[2]}`;
+    const m2 = path.match(/^\/problemset\/problem\/(\d+)\/([A-Za-z0-9]+)/i);
+    if (m2) return `https://codeforces.com/problemset/problem/${m2[1]}/${m2[2]}`;
+  }
+  try {
+    const saved = sessionStorage.getItem('algomind_last_safe_url');
+    if (saved) return saved;
+  } catch { }
+  return null;
+}
+
+function redirectBackToProblem() {
+  const target = getSafeProblemRedirectUrl();
+  if (target && target !== window.location.href) {
+    window.location.replace(target);
+  } else if (window.history.length > 1) {
+    window.history.back();
+  }
+}
+
+let autoRedirectTimer = null;
+
 function showWarningOverlay(message) {
   if (overlayEl) return; // Don't duplicate
+  const safeTarget = getSafeProblemRedirectUrl();
   overlayEl = document.createElement('div');
   overlayEl.id = 'algomind-violation-overlay';
   overlayEl.innerHTML = `
@@ -51,17 +83,53 @@ function showWarningOverlay(message) {
       </div>
       <div class="algomind-logo">Restricted During Challenge</div>
       <div class="algomind-message">${message}</div>
-      <div class="algomind-sub">Return to the problem page to avoid an additional strike.</div>
+      <div class="algomind-sub">Returning you to the problem page...</div>
+      <button type="button" id="algomind-back-btn" style="margin-top:16px;padding:8px 16px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#F4F4F5;color:#09090B;font:600 12px/1 system-ui,-apple-system,sans-serif;cursor:pointer;">
+        ${safeTarget ? 'Back to Problem' : 'Go Back'}
+      </button>
     </div>
   `;
   document.body.appendChild(overlayEl);
+  overlayEl.querySelector('#algomind-back-btn')?.addEventListener('click', () => {
+    if (autoRedirectTimer) { clearTimeout(autoRedirectTimer); autoRedirectTimer = null; }
+    redirectBackToProblem();
+  });
+
+  if (autoRedirectTimer) clearTimeout(autoRedirectTimer);
+  autoRedirectTimer = setTimeout(() => {
+    autoRedirectTimer = null;
+    // Double-check challenge is still active before redirecting
+    getChallengeActiveState((active) => {
+      if (active) redirectBackToProblem();
+      else hideWarningOverlay();
+    });
+  }, 900);
   log('Warning overlay shown.');
 }
 
 function hideWarningOverlay() {
+  if (autoRedirectTimer) {
+    clearTimeout(autoRedirectTimer);
+    autoRedirectTimer = null;
+  }
   if (overlayEl) {
     overlayEl.remove();
     overlayEl = null;
+  }
+}
+
+function getChallengeActiveState(cb) {
+  if (!chrome.runtime?.id) { cb(false); return; }
+  try {
+    chrome.storage.local.get('algomind_state', (data) => {
+      if (chrome.runtime.lastError) { cb(false); return; }
+      const s = data?.algomind_state;
+      // Treat as inactive if flag is false or heartbeat is stale (> 2 min)
+      const isFresh = s?.lastHeartbeat ? (Date.now() - s.lastHeartbeat < 120_000) : true;
+      cb(Boolean(s?.active && isFresh));
+    });
+  } catch {
+    cb(false);
   }
 }
 
@@ -378,12 +446,24 @@ function runCheck() {
   const platform = currentPlatform();
   if (!platform) return;
 
-  if (isRestrictedPath(platform)) {
-    const message = `${window.location.pathname} is unavailable during an active AlgoMind challenge.`;
-    showWarningOverlay(message);
-    reportViolation(`Visited restricted page: ${window.location.href}`);
-  } else {
+  const restricted = isRestrictedPath(platform);
+
+  // Track last safe problem URL so restricted pages can always return the user cleanly
+  if (!restricted) {
+    try { sessionStorage.setItem('algomind_last_safe_url', window.location.href); } catch { }
     hideWarningOverlay();
+  } else {
+    // ONLY enforce overlays / redirects / strikes when a Challenge is actively running!
+    // Never interfere with LeetCode/Codeforces contests, solutions, or normal browsing when inactive.
+    getChallengeActiveState((isActive) => {
+      if (!isActive) {
+        hideWarningOverlay();
+        return;
+      }
+      const message = `${window.location.pathname} is unavailable during an active AlgoMind challenge.`;
+      showWarningOverlay(message);
+      reportViolation(`Visited restricted page: ${window.location.href}`);
+    });
   }
 
   refreshTrackFlagForSlug();
@@ -392,6 +472,17 @@ function runCheck() {
     setTimeout(checkCodeforcesAccepted, 3000);
     setTimeout(checkCodeforcesAccepted, 7000);
   }
+}
+
+// Immediately hide/update overlay if challenge state flips in storage
+if (chrome.storage?.onChanged) {
+  chrome.storage.onChanged.addListener((changes) => {
+    if (changes.algomind_state) {
+      const next = changes.algomind_state.newValue;
+      if (!next?.active) hideWarningOverlay();
+      else runCheck();
+    }
+  });
 }
 
 // ─── URL Change Observer (SPA-safe) ────────────────────────────────────────────
