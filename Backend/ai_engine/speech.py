@@ -1,31 +1,28 @@
 """
-speech.py — AlgoMind STT & TTS engine ported from IMAIRA+.
-
-TTS:
-  - Primary: Edge TTS neural human voices (cached MP3s in MEDIA_ROOT/audio_cache)
-  - Text sanitizer adapted from IMAIRA+ (strips markdown, code blocks, XML/SSML, operators)
-  - Fallback: returns fallback_to_client=True + clean_text for browser speechSynthesis
-
-STT:
-  - Primary: Groq Whisper (whisper-large-v3-turbo) using AlgoMind's GROQ_API_KEY
-  - Secondary: Gemini Files API (google-genai) using IMAIRA+'s dialect-neutral prompt
-  - Fallback: returns fallback_to_client=True for browser SpeechRecognition
+speech.py — Unified STT/TTS facade backed by the copied IMAIRA+ voice package
+in `ai_engine/voice/`:
+  - voice/tts_engine.py         (Edge TTS neural voices + sanitizer + caching)
+  - voice/stt_engine.py         (Gemini dialect-neutral STT + glossary check)
+  - voice/accent_normalizer.py  (Sub-5ms N-gram Soundex/Metaphone/RapidFuzz phonic engine)
+  - voice/normalizer.py         (Accent substitution matrix + Double Metaphone normalizer)
+  - voice/glossary.py           (Hard-coded technical word glossary & suggestions)
+  - voice/catalog.py            (Hard-coded PHONETIC_CORRECTIONS & keyword catalog)
 """
 
-import asyncio
-import hashlib
 import os
-import re
 import uuid
 from pathlib import Path
 
 from django.conf import settings
 
-try:
-    import edge_tts
-    HAS_EDGE_TTS = True
-except ImportError:
-    HAS_EDGE_TTS = False
+from .voice.tts_engine import (
+    INTERVIEWER_PROFILES,
+    sanitize_interview_text,
+    synthesize_interviewer_speech,
+)
+from .voice.accent_normalizer import normalize_accent_transcript
+from .voice.normalizer import PhoneticNormalizer
+from .voice.glossary import find_possible_corrections
 
 try:
     from groq import Groq
@@ -34,141 +31,53 @@ except ImportError:
     HAS_GROQ = False
 
 try:
-    from google import genai
-    HAS_GENAI = True
-except ImportError:
-    HAS_GENAI = False
-
-
-VOICE_PROFILES = {
-    'milo': {
-        'name': 'Milo',
-        'neural_voice': 'en-IN-PrabhatNeural',
-        'bcp47': 'en-IN',
-    },
-    'kabir': {
-        'name': 'Kabir',
-        'neural_voice': 'en-IN-PrabhatNeural',
-        'bcp47': 'en-IN',
-    },
-    'payal': {
-        'name': 'Payal',
-        'neural_voice': 'en-IN-NeerjaExpressiveNeural',
-        'bcp47': 'en-IN',
-    },
-    'arthur': {
-        'name': 'Arthur',
-        'neural_voice': 'en-GB-ThomasNeural',
-        'bcp47': 'en-GB',
-    },
-    'david': {
-        'name': 'David',
-        'neural_voice': 'en-US-ChristopherNeural',
-        'bcp47': 'en-US',
-    },
-    'charlotte': {
-        'name': 'Charlotte',
-        'neural_voice': 'en-GB-MaisieNeural',
-        'bcp47': 'en-GB',
-    },
-}
+    from .voice.stt_engine import transcribe_candidate_speech
+    HAS_IMAIRA_STT = True
+except Exception:
+    HAS_IMAIRA_STT = False
 
 SUPPORTED_AUDIO_EXTS = {'.wav', '.mp3', '.m4a', '.webm', '.ogg', '.flac', '.aac'}
+_PHONETIC_NORMALIZER = PhoneticNormalizer()
 
 
-def sanitize_speech_text(text: str) -> str:
-    """Clean markdown, code blocks, XML/SSML, and code operators for natural TTS."""
+def _apply_phonic_and_glossary(raw_transcript: str) -> dict:
+    """Run IMAIRA+'s accent phonic normalizer + technical glossary suggestions."""
+    text = (raw_transcript or '').strip()
     if not text:
-        return ''
-    clean = re.sub(r'<\?xml[^>]*\?>', ' ', text, flags=re.IGNORECASE)
-    clean = re.sub(
-        r'</?(?:speak|voice|prosody|mstts:[^>]+|audio|break|emphasis|lang|phoneme|say-as|sub|p|s)[^>]*>',
-        ' ',
-        clean,
-        flags=re.IGNORECASE,
-    )
-    clean = re.sub(r'<[^>]+>', ' ', clean)
-    clean = re.sub(r'```[\s\S]*?```', ' code block omitted. ', clean)
-    clean = re.sub(r'`([^`]*)`', r'\1', clean)
-    clean = re.sub(r'[*_#~\[\]()\\<>=|{}]', ' ', clean)
-    clean = re.sub(r'&(?:[a-z\d]+|#\d+|#x[a-f\d]+);', ' ', clean)
-    clean = re.sub(r'https?://\S+', '', clean)
-    clean = re.sub(r'\s+([.,?!:;])', r'\1', clean)
-    clean = re.sub(r'\.{2,}', '.', clean)
-    clean = re.sub(r'\s+', ' ', clean).strip()
-    return clean
+        return {'transcript': '', 'raw_transcript': '', 'replacements': [], 'corrections': []}
+
+    normalized, replacements = normalize_accent_transcript(text)
+    deep_normalized, deep_repls = _PHONETIC_NORMALIZER.normalize(normalized)
+    # Prefer deep normalized output while keeping full replacement trace
+    final_text = deep_normalized or normalized
+    all_repls = list(replacements) + [
+        r for r in deep_repls if r not in replacements
+    ]
+    suggestions = find_possible_corrections(final_text)
+    return {
+        'transcript': final_text,
+        'raw_transcript': text,
+        'replacements': all_repls,
+        'corrections': suggestions,
+    }
 
 
-async def _run_edge_tts(clean_text: str, voice_name: str, output_path: str, rate_str: str = '+0%'):
-    communicate = edge_tts.Communicate(clean_text, voice_name, rate=rate_str)
-    await communicate.save(output_path)
+def synthesize_speech(text: str, voice: str = 'kabir', pacing: float = 1.0) -> dict:
+    voice_key = (voice or 'kabir').lower().strip()
+    if voice_key == 'milo':
+        voice_key = 'kabir'
+    if voice_key not in INTERVIEWER_PROFILES:
+        voice_key = 'kabir'
 
-
-def synthesize_speech(text: str, voice: str = 'milo', pacing: float = 1.0) -> dict:
-    clean_text = sanitize_speech_text(text)
+    clean_text = sanitize_interview_text(text)
     if not clean_text:
-        return {
-            'success': False,
-            'audio_url': None,
-            'clean_text': '',
-            'fallback_to_client': True,
-        }
-
-    # Cap length to keep synthesis fast and storage bounded
+        return {'success': False, 'audio_url': None, 'clean_text': '', 'fallback_to_client': True}
     if len(clean_text) > 1800:
         clean_text = clean_text[:1800].rsplit(' ', 1)[0] + '.'
 
-    profile = VOICE_PROFILES.get((voice or 'milo').lower().strip(), VOICE_PROFILES['milo'])
-    try:
-        factor = max(0.75, min(1.35, float(pacing)))
-    except (ValueError, TypeError):
-        factor = 1.0
-    delta = int((factor - 1.0) * 100)
-    rate_str = f'+{delta}%' if delta >= 0 else f'{delta}%'
-
-    cache_dir = Path(settings.MEDIA_ROOT) / 'audio_cache'
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    digest = hashlib.md5(f"{profile['neural_voice']}_{rate_str}_{clean_text}".encode('utf-8')).hexdigest()
-    filename = f"tts_{profile['name'].lower()}_{digest}.mp3"
-    filepath = cache_dir / filename
-    audio_url = f"{settings.MEDIA_URL}audio_cache/{filename}"
-
-    if filepath.exists() and filepath.stat().st_size > 500:
-        return {
-            'success': True,
-            'audio_url': audio_url,
-            'voice': profile['name'],
-            'bcp47': profile['bcp47'],
-            'clean_text': clean_text,
-            'engine': 'edge-tts',
-            'cached': True,
-        }
-
-    if HAS_EDGE_TTS:
-        try:
-            asyncio.run(_run_edge_tts(clean_text, profile['neural_voice'], str(filepath), rate_str=rate_str))
-            if filepath.exists() and filepath.stat().st_size > 500:
-                return {
-                    'success': True,
-                    'audio_url': audio_url,
-                    'voice': profile['name'],
-                    'bcp47': profile['bcp47'],
-                    'clean_text': clean_text,
-                    'engine': 'edge-tts',
-                    'cached': False,
-                }
-        except Exception:
-            pass
-
-    return {
-        'success': False,
-        'audio_url': None,
-        'voice': profile['name'],
-        'bcp47': profile['bcp47'],
-        'clean_text': clean_text,
-        'fallback_to_client': True,
-        'error': 'Server TTS unavailable; using browser speech synthesis.',
-    }
+    result = synthesize_interviewer_speech(clean_text, interviewer_name=voice_key, pacing=str(pacing))
+    result.setdefault('clean_text', clean_text)
+    return result
 
 
 def transcribe_speech(uploaded_file, context: str = '') -> dict:
@@ -188,7 +97,7 @@ def transcribe_speech(uploaded_file, context: str = '') -> dict:
         if temp_path.stat().st_size < 200:
             return {'success': False, 'transcript': '', 'fallback_to_client': True, 'error': 'Audio clip too short.'}
 
-        # 1. Primary: Groq Whisper (already installed & configured in AlgoMind)
+        # 1. Primary: Groq Whisper + IMAIRA+ phonic & glossary pipeline
         groq_key = getattr(settings, 'GROQ_API_KEY', '') or os.getenv('GROQ_API_KEY', '')
         if HAS_GROQ and groq_key:
             try:
@@ -206,46 +115,32 @@ def transcribe_speech(uploaded_file, context: str = '') -> dict:
                         prompt=prompt,
                         temperature=0.0,
                     )
-                transcript = (getattr(result, 'text', '') or '').strip()
-                if transcript:
+                raw = (getattr(result, 'text', '') or '').strip()
+                if raw:
+                    post = _apply_phonic_and_glossary(raw)
                     return {
                         'success': True,
-                        'transcript': transcript,
-                        'word_count': len(transcript.split()),
-                        'engine': 'groq-whisper',
+                        **post,
+                        'word_count': len(post['transcript'].split()),
+                        'engine': 'groq-whisper+imaira-phonic',
                     }
             except Exception:
                 pass
 
-        # 2. Secondary: Gemini dialect-neutral STT (exact IMAIRA+ strategy)
+        # 2. Secondary: Copied IMAIRA+ Gemini STT engine + phonic & glossary pipeline
         gemini_key = getattr(settings, 'GEMINI_API_KEY', '') or os.getenv('GEMINI_API_KEY', '')
-        if HAS_GENAI and gemini_key:
+        if HAS_IMAIRA_STT and gemini_key:
             try:
-                client = genai.Client(api_key=gemini_key)
-                uploaded = client.files.upload(file=str(temp_path))
-                try:
-                    prompt = (
-                        "You are a dialect-neutral speech transcription engine for a technical tutoring session. "
-                        f"Topic context: '{context}'. Transcribe verbatim, accurately capturing technical terms, "
-                        "algorithms, and acronyms. Output the transcript only."
-                    )
-                    response = client.models.generate_content(
-                        model='gemini-2.5-flash',
-                        contents=[uploaded, prompt],
-                    )
-                    transcript = (response.text or '').strip()
-                    if transcript:
-                        return {
-                            'success': True,
-                            'transcript': transcript,
-                            'word_count': len(transcript.split()),
-                            'engine': 'gemini-2.5-flash',
-                        }
-                finally:
-                    try:
-                        client.files.delete(name=uploaded.name)
-                    except Exception:
-                        pass
+                res = transcribe_candidate_speech(str(temp_path), question_context=context)
+                raw = (res.get('transcript') or '').strip()
+                if raw:
+                    post = _apply_phonic_and_glossary(raw)
+                    return {
+                        'success': True,
+                        **post,
+                        'word_count': len(post['transcript'].split()),
+                        'engine': 'imaira-gemini+phonic',
+                    }
             except Exception:
                 pass
 
