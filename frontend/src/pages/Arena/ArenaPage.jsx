@@ -36,10 +36,21 @@ function ArenaPage({ theme, toggleTheme }) {
   const { isAuthenticated, user } = useAuth();
   const [topicFilter, setTopicFilter] = useState('All');
   const [diffFilter, setDiffFilter] = useState('All');
+  const [companyFilter, setCompanyFilter] = useState('All');
   const [search, setSearch] = useState('');
-  const [sortBy, setSortBy] = useState('number'); // 'number' | 'diff' | 'title'
+  const [sortBy, setSortBy] = useState('number'); // 'number' | 'diff' | 'title' | 'company'
   const [sortDir, setSortDir] = useState('asc'); // 'asc' | 'desc' (ascending default)
   const [showFilters, setShowFilters] = useState(false);
+
+  const allCompanies = useMemo(() => {
+    const set = new Set();
+    ARENA_QUESTIONS.forEach(q => {
+      (q.companies || []).forEach(c => {
+        if (c && String(c).trim()) set.add(String(c).trim());
+      });
+    });
+    return ['All', ...Array.from(set).sort((a, b) => a.localeCompare(b))];
+  }, []);
 
   const [selected, setSelected] = useState(() => {
     const savedId = sessionStorage.getItem('algomind_arena_selected_id');
@@ -158,8 +169,9 @@ function ArenaPage({ theme, toggleTheme }) {
     const list = ARENA_QUESTIONS.filter(q => {
       const matchTopic = topicFilter === 'All' || q.topic === topicFilter;
       const matchDiff = diffFilter === 'All' || q.diff === diffFilter;
+      const matchCompany = companyFilter === 'All' || (q.companies || []).includes(companyFilter);
       const matchSearch = !qLower || q.title.toLowerCase().includes(qLower) || String(q.number).includes(qLower);
-      return matchTopic && matchDiff && matchSearch;
+      return matchTopic && matchDiff && matchCompany && matchSearch;
     });
 
     const dir = sortDir === 'asc' ? 1 : -1;
@@ -171,11 +183,20 @@ function ArenaPage({ theme, toggleTheme }) {
       if (sortBy === 'title') {
         return a.title.localeCompare(b.title) * dir;
       }
+      if (sortBy === 'company') {
+        const ca = a.companies?.[0] || 'zzz';
+        const cb = b.companies?.[0] || 'zzz';
+        const cmp = ca.localeCompare(cb);
+        return cmp !== 0 ? cmp * dir : (a.number - b.number) * dir;
+      }
       return (a.number - b.number) * dir;
     });
-  }, [topicFilter, diffFilter, search, sortBy, sortDir]);
+  }, [topicFilter, diffFilter, companyFilter, search, sortBy, sortDir]);
 
-  const activeFilterCount = (topicFilter !== 'All' ? 1 : 0) + (diffFilter !== 'All' ? 1 : 0);
+  const activeFilterCount =
+    (topicFilter !== 'All' ? 1 : 0) +
+    (diffFilter !== 'All' ? 1 : 0) +
+    (companyFilter !== 'All' ? 1 : 0);
 
   if (showIDE) {
     return (
@@ -190,7 +211,7 @@ function ArenaPage({ theme, toggleTheme }) {
     );
   }
 
-  const listAnimKey = `${sortBy}-${sortDir}-${topicFilter}-${diffFilter}`;
+  const listAnimKey = `${sortBy}-${sortDir}-${topicFilter}-${diffFilter}-${companyFilter}`;
 
   return (
     <DashboardLayout theme={theme} toggleTheme={toggleTheme}>
@@ -258,6 +279,7 @@ function ArenaPage({ theme, toggleTheme }) {
                   <option value="number" style={{ background: isDark ? '#18181B' : '#FFFFFF', color: textPri }}># Number</option>
                   <option value="diff" style={{ background: isDark ? '#18181B' : '#FFFFFF', color: textPri }}>Difficulty</option>
                   <option value="title" style={{ background: isDark ? '#18181B' : '#FFFFFF', color: textPri }}>Title</option>
+                  <option value="company" style={{ background: isDark ? '#18181B' : '#FFFFFF', color: textPri }}>Company</option>
                 </select>
                 <button
                   type="button"
@@ -348,6 +370,32 @@ function ArenaPage({ theme, toggleTheme }) {
                   );
                 })}
               </div>
+
+              {allCompanies.length > 1 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-medium uppercase tracking-[0.06em] mr-2" style={{ color: textSec }}>
+                    Company
+                  </span>
+                  {allCompanies.map(c => {
+                    const active = companyFilter === c;
+                    return (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => setCompanyFilter(c)}
+                        className="plan-btn-flow h-8 px-4 rounded-lg text-xs font-medium cursor-pointer"
+                        style={
+                          active
+                            ? { background: btnBg, color: btnFg, border: btnBorder }
+                            : { background: surfLow, color: textSec, border: `1px solid ${border}` }
+                        }
+                      >
+                        {c}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -453,11 +501,6 @@ function ArenaPage({ theme, toggleTheme }) {
                           </span>
                         )}
                       </div>
-                      {q.companies?.length > 0 && (
-                        <p className="text-[11px] mt-1 truncate" style={{ color: textSec }}>
-                          {q.companies.slice(0, 3).join(' · ')}
-                        </p>
-                      )}
                     </div>
 
                     <div className="sm:col-span-2 text-xs" style={{ color: textSec }}>
