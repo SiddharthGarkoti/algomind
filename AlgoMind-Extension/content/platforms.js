@@ -115,6 +115,8 @@ function hideWarningOverlay() {
     overlayEl.remove();
     overlayEl = null;
   }
+  // Also remove any orphaned overlay DOM nodes left by a previously reloaded extension version
+  document.querySelectorAll('#algomind-violation-overlay').forEach((el) => el.remove());
 }
 
 function getChallengeActiveState(cb) {
