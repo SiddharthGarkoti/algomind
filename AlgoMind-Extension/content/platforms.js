@@ -186,19 +186,48 @@ function getLeetCodeTitle(slug) {
     .join(' ');
 }
 
-function showSyncBanner(text) {
+function showSyncBanner(_text) {
+  // Silent background sync — do not show any toast/banner to the user
+}
+
+// ─── Silent Solved-Badge Detector (when opening an already-solved LC problem) ──
+const seenSolvedOnPage = new Set();
+
+function isLeetCodePageMarkedSolved(slug) {
+  if (!slug) return false;
+  // LeetCode renders a small "Solved" label + checkmark icon in the problem header
+  const headerArea = document.querySelector('[data-cy="question-title"]')?.closest('div')?.parentElement || document.querySelector('main') || document.body;
+  if (!headerArea) return false;
+
+  const candidates = headerArea.querySelectorAll('div, span');
+  for (const el of candidates) {
+    if (el.children.length > 2) continue;
+    const txt = (el.textContent || '').trim();
+    if (txt === 'Solved' && el.getBoundingClientRect().width > 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function checkPassiveSolvedLeetCode() {
+  if (currentPlatform() !== 'leetcode.com') return;
+  const slug = getLeetCodeSlug();
+  if (!slug || seenSolvedOnPage.has(slug)) return;
+  if (!isLeetCodePageMarkedSolved(slug)) return;
+
+  seenSolvedOnPage.add(slug);
+  if (!chrome.runtime?.id) return;
   try {
-    const existing = document.getElementById('algomind-sync-banner');
-    if (existing) existing.remove();
-    const banner = document.createElement('div');
-    banner.id = 'algomind-sync-banner';
-    banner.style.cssText =
-      'position:fixed;top:16px;right:16px;z-index:2147483647;padding:10px 14px;border-radius:10px;' +
-      'background:#121215;color:#F4F4F5;border:1px solid rgba(107,191,151,0.45);' +
-      'font:600 12px/1.3 system-ui,-apple-system,sans-serif;box-shadow:0 12px 30px -12px rgba(0,0,0,0.65);';
-    banner.textContent = text;
-    document.body.appendChild(banner);
-    setTimeout(() => banner.remove(), 3500);
+    chrome.runtime.sendMessage({
+      type: 'ALGOMIND_SOLVED_SEEN',
+      platform: 'leetcode',
+      slug,
+      title: getLeetCodeTitle(slug),
+      silent: true,
+    }, () => {
+      if (chrome.runtime.lastError) { }
+    });
   } catch { }
 }
 
@@ -469,6 +498,10 @@ function runCheck() {
   }
 
   refreshTrackFlagForSlug();
+  if (platform === 'leetcode.com' && getLeetCodeSlug()) {
+    setTimeout(checkPassiveSolvedLeetCode, 1500);
+    setTimeout(checkPassiveSolvedLeetCode, 3800);
+  }
   if (platform === 'codeforces.com' && isCodeforcesStatusPage()) {
     checkCodeforcesAccepted();
     setTimeout(checkCodeforcesAccepted, 3000);

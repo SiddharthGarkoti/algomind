@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { Routes, Route, Navigate } from 'react-router-dom';
 
 import { AuthProvider, useAuth } from '../context/AuthContext.jsx';
+import api from '../utils/api.js';
 import { GuestOrAuthRoute, AuthOnlyRoute } from '../components/common/PrivateRoute.jsx';
 import GuestConvertBanner from '../components/common/GuestConvertBanner.jsx';
 
@@ -123,6 +124,64 @@ function AppRoutes() {
     setIsDark(prev => !prev);
     setTimeout(() => root.classList.remove('theme-transition'), 400);
   };
+
+  const { user, isAuthenticated } = useAuth();
+
+  // Silent background sync of solved LeetCode slugs reported by AlgoMind FP extension
+  useEffect(() => {
+    const userId = user?.id || 'guest';
+    const arenaKey = `algomind_arena_solved_${userId}`;
+
+    const handleSilentSlugs = (rawSlugs) => {
+      const slugs = Array.isArray(rawSlugs)
+        ? [...new Set(rawSlugs.map(s => String(s || '').trim().toLowerCase()).filter(s => /^[a-z0-9-]{1,140}$/.test(s)))]
+        : [];
+      if (slugs.length === 0) return;
+
+      try {
+        const cached = JSON.parse(localStorage.getItem(arenaKey) || 'null');
+        const prevSlugs = Array.isArray(cached?.slugs) ? cached.slugs : [];
+        const merged = [...new Set([...prevSlugs, ...slugs])];
+        localStorage.setItem(arenaKey, JSON.stringify({ slugs: merged, ts: cached?.ts || Date.now() }));
+      } catch {}
+
+      try {
+        const localDone = JSON.parse(localStorage.getItem('algomind_completed_questions') || '[]');
+        const mergedDone = [...new Set([...(Array.isArray(localDone) ? localDone : []), ...slugs])];
+        localStorage.setItem('algomind_completed_questions', JSON.stringify(mergedDone));
+      } catch {}
+
+      window.dispatchEvent(new CustomEvent('algomind:solved-updated', { detail: { slugs } }));
+
+      if (isAuthenticated) {
+        api.post('/analytics/record-solved-batch/', { platform: 'leetcode', slugs }, { skipClearCache: true }).catch(() => {});
+      }
+    };
+
+    const onMessage = (event) => {
+      if (event.source !== window) return;
+      if (event.data?.type === 'ALGOMIND_SILENT_SOLVED_SYNC') {
+        handleSilentSlugs(event.data.slugs);
+      }
+    };
+
+    const requestQueued = () => {
+      try { window.postMessage({ type: 'ALGOMIND_CONSUME_SILENT_SOLVED' }, '*'); } catch {}
+    };
+
+    const onFocus = () => requestQueued();
+    const onVisibility = () => { if (document.visibilityState === 'visible') requestQueued(); };
+
+    window.addEventListener('message', onMessage);
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibility);
+    requestQueued();
+    return () => {
+      window.removeEventListener('message', onMessage);
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [user?.id, isAuthenticated]);
 
   const thin = { isDark, toggleTheme };
   const dash = { theme: isDark ? 'dark' : 'light', toggleTheme };

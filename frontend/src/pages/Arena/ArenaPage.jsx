@@ -435,6 +435,21 @@ function ArenaPage({ theme, toggleTheme }) {
       .catch(() => { });
   }, [isAuthenticated, cacheKey]);
 
+  // Update thin green ticks silently when background extension sync records new slugs
+  useEffect(() => {
+    const onSolvedUpdated = (e) => {
+      const nextSlugs = Array.isArray(e?.detail?.slugs) ? e.detail.slugs : [];
+      if (nextSlugs.length === 0) return;
+      setSolvedSlugs(prev => {
+        const merged = new Set(prev);
+        nextSlugs.forEach(s => merged.add(String(s).toLowerCase()));
+        return merged;
+      });
+    };
+    window.addEventListener('algomind:solved-updated', onSolvedUpdated);
+    return () => window.removeEventListener('algomind:solved-updated', onSolvedUpdated);
+  }, []);
+
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
   }, [topicFilter, diffFilter, platformFilter, companyFilter, search, sortBy, sortDir]);
@@ -934,12 +949,21 @@ function ArenaPage({ theme, toggleTheme }) {
                           {q.title}
                         </h3>
                         {solved && (
-                          <span
-                            className="text-[11px] font-medium px-2 py-0.5 rounded-md shrink-0"
-                            style={{ background: okBg, color: okColor, border: `1px solid ${okBorder}` }}
+                          <svg
+                            className="w-3.5 h-3.5 shrink-0"
+                            viewBox="0 0 16 16"
+                            fill="none"
+                            aria-label="Solved"
+                            title="Solved"
                           >
-                            Solved
-                          </span>
+                            <path
+                              d="M3 8.5L6.5 12L13 4.5"
+                              stroke={okColor}
+                              strokeWidth="1.7"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
                         )}
                       </div>
                     </div>

@@ -10,6 +10,7 @@ from .views import (
     VerifySolvedView,
     SolvedSlugsView,
     SyncPlatformsView,
+    RecordSolvedBatchView,
 )
 
 urlpatterns = [
@@ -23,4 +24,5 @@ urlpatterns = [
     path('preview/<str:platform>/<str:handle>/', PreviewStatsView.as_view(),  name='preview_stats'),
     path('verify-solved/',                  VerifySolvedView.as_view(),       name='verify_solved'),
     path('solved-slugs/',                   SolvedSlugsView.as_view(),        name='solved_slugs'),
+    path('record-solved-batch/',            RecordSolvedBatchView.as_view(),  name='record_solved_batch'),
 ]

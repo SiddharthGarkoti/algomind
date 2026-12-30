@@ -82,6 +82,10 @@ window.addEventListener('message', (event) => {
       flushPendingAccepted();
       break;
 
+    case 'ALGOMIND_CONSUME_SILENT_SOLVED':
+      flushSilentSolved();
+      break;
+
     default:
       break;
   }
@@ -94,6 +98,18 @@ function flushPendingAccepted() {
       const items = response?.items || [];
       for (const item of items) {
         window.postMessage(item, '*');
+      }
+    });
+  } catch { }
+}
+
+function flushSilentSolved() {
+  try {
+    chrome.runtime.sendMessage({ type: 'ALGOMIND_CONSUME_SILENT_SOLVED' }, (response) => {
+      if (chrome.runtime.lastError) return;
+      const slugs = response?.slugs || [];
+      if (slugs.length > 0) {
+        window.postMessage({ type: 'ALGOMIND_SILENT_SOLVED_SYNC', slugs }, '*');
       }
     });
   } catch { }

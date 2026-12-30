@@ -76,7 +76,11 @@ let autoSyncEnabled = true; // user-controlled optional toggle in popup
 let trackedSolves = {};     // { [slug]: { slug, title, url, platform, source, ts } }
 let pendingAccepted = [];   // [{ slug, title, url, platform, source, ts }]
 let recentAccepted = {};    // { [slug]: ts } — survives pendingAccepted flush for 60s
+let pendingSilentSlugs = []; // silent passive solved slugs queued for DB/Redis sync
+let seenSilentSlugs = {};    // { [slug]: ts } — dedupe for 24h so we don't re-send
 const RECENT_ACCEPTED_DEDUPE_MS = 60_000;
+const SILENT_SOLVED_DEDUPE_MS = 24 * 60 * 60 * 1000;
+const MAX_PENDING_SILENT = 200;
 
 function pruneTrackedSolves() {
   const now = Date.now();
@@ -93,6 +97,12 @@ function pruneTrackedSolves() {
       changed = true;
     }
   }
+  for (const [slug, ts] of Object.entries(seenSilentSlugs)) {
+    if (!ts || now - ts > SILENT_SOLVED_DEDUPE_MS) {
+      delete seenSilentSlugs[slug];
+      changed = true;
+    }
+  }
   return changed;
 }
 
@@ -103,6 +113,8 @@ async function saveTrackingState() {
     algomind_tracked_solves: trackedSolves,
     algomind_pending_accepted: pendingAccepted.slice(-MAX_PENDING_ACCEPTED),
     algomind_recent_accepted: recentAccepted,
+    algomind_pending_silent_slugs: pendingSilentSlugs.slice(-MAX_PENDING_SILENT),
+    algomind_seen_silent_slugs: seenSilentSlugs,
   });
 }
 
@@ -112,6 +124,8 @@ async function loadTrackingState() {
     'algomind_tracked_solves',
     'algomind_pending_accepted',
     'algomind_recent_accepted',
+    'algomind_pending_silent_slugs',
+    'algomind_seen_silent_slugs',
   ]);
   autoSyncEnabled = data.algomind_auto_sync_enabled !== false;
   trackedSolves = (data.algomind_tracked_solves && typeof data.algomind_tracked_solves === 'object')
@@ -123,7 +137,35 @@ async function loadTrackingState() {
   recentAccepted = (data.algomind_recent_accepted && typeof data.algomind_recent_accepted === 'object')
     ? data.algomind_recent_accepted
     : {};
+  pendingSilentSlugs = Array.isArray(data.algomind_pending_silent_slugs)
+    ? data.algomind_pending_silent_slugs
+    : [];
+  seenSilentSlugs = (data.algomind_seen_silent_slugs && typeof data.algomind_seen_silent_slugs === 'object')
+    ? data.algomind_seen_silent_slugs
+    : {};
   if (pruneTrackedSolves()) await saveTrackingState();
+}
+
+async function recordSilentSolvedSlug(entry) {
+  const slug = String(entry?.slug || '').trim().toLowerCase();
+  if (!slug || !/^[a-z0-9-]{1,140}$/.test(slug)) return { recorded: false };
+  await loadTrackingState();
+  if (!autoSyncEnabled || state.active) return { recorded: false };
+
+  const now = Date.now();
+  if (seenSilentSlugs[slug] && now - seenSilentSlugs[slug] < SILENT_SOLVED_DEDUPE_MS) {
+    return { recorded: false, duplicate: true };
+  }
+  seenSilentSlugs[slug] = now;
+  if (!pendingSilentSlugs.includes(slug)) {
+    pendingSilentSlugs.push(slug);
+    if (pendingSilentSlugs.length > MAX_PENDING_SILENT) {
+      pendingSilentSlugs = pendingSilentSlugs.slice(-MAX_PENDING_SILENT);
+    }
+  }
+  await saveTrackingState();
+  await broadcastToAlgomindTabs({ type: 'ALGOMIND_SILENT_SOLVED_SYNC', slugs: [slug] });
+  return { recorded: true, silent: true };
 }
 
 async function broadcastToAlgomindTabs(payload) {
@@ -697,6 +739,19 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
     case 'ALGOMIND_SUBMISSION_ACCEPTED':
       recordAcceptedSubmission(msg).then((result) => sendResponse(result));
+      return true;
+
+    case 'ALGOMIND_SOLVED_SEEN':
+      recordSilentSolvedSlug(msg).then((result) => sendResponse(result));
+      return true;
+
+    case 'ALGOMIND_CONSUME_SILENT_SOLVED':
+      loadTrackingState().then(async () => {
+        const slugs = [...pendingSilentSlugs];
+        pendingSilentSlugs = [];
+        await saveTrackingState();
+        sendResponse({ slugs });
+      });
       return true;
 
     case 'ALGOMIND_CONSUME_PENDING_ACCEPTED':

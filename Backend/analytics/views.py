@@ -559,3 +559,65 @@ class SolvedSlugsView(APIView):
             'count': len(slugs),
             'fetched_remote': fetched_remote,
         })
+
+
+class RecordSolvedBatchView(APIView):
+    """
+    POST /api/analytics/record-solved-batch/
+    Body: { platform: 'leetcode', slugs: ['two-sum', '3sum'] }
+    Silently persists solved problem slugs detected while browsing into
+    VerifiedProblem DB and updates the Redis accepted-slugs cache.
+    No rating changes or notifications are emitted.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        import re
+        from django.core.cache import cache
+        from .models import VerifiedProblem
+
+        platform = str(request.data.get('platform', 'leetcode')).strip().lower()
+        if platform not in ('leetcode', 'codeforces'):
+            return Response({'recorded': 0, 'detail': 'Unsupported platform.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        raw_slugs = request.data.get('slugs')
+        if not isinstance(raw_slugs, list) or not raw_slugs:
+            return Response({'recorded': 0})
+
+        slug_re = re.compile(r'^[a-z0-9-]{1,140}$')
+        clean_slugs = sorted({
+            str(s).strip().lower()
+            for s in raw_slugs[:200]
+            if isinstance(s, str) and slug_re.match(str(s).strip().lower())
+        })
+        if not clean_slugs:
+            return Response({'recorded': 0})
+
+        existing = set(
+            VerifiedProblem.objects.filter(
+                user=request.user, platform=platform, slug__in=clean_slugs
+            ).values_list('slug', flat=True)
+        )
+        new_slugs = [s for s in clean_slugs if s not in existing]
+        if new_slugs:
+            VerifiedProblem.objects.bulk_create(
+                [
+                    VerifiedProblem(user=request.user, platform=platform, slug=s, is_plan=False)
+                    for s in new_slugs
+                ],
+                ignore_conflicts=True,
+            )
+
+        # Immediately update Redis accepted-slugs cache
+        if platform == 'leetcode':
+            lc_profile = PlatformProfile.objects.filter(
+                user=request.user, platform_name='leetcode'
+            ).first()
+            if lc_profile and lc_profile.handle:
+                cache_key = f'lc_accepted_slugs:{lc_profile.handle.lower()}'
+                cached = cache.get(cache_key)
+                if isinstance(cached, list):
+                    merged = sorted(set(cached) | set(clean_slugs))
+                    cache.set(cache_key, merged, timeout=600)
+
+        return Response({'recorded': len(new_slugs), 'total': len(clean_slugs)})
