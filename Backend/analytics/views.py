@@ -86,8 +86,9 @@ class ConnectPlatformView(APIView):
         try:
             raw = fetch_stats(platform, handle)
         except ValueError as e:
-            # User genuinely not found — remove the profile we just saved
-            profile.delete()
+            # Only remove if newly created — never wipe an existing connected handle on update/sync error
+            if created:
+                profile.delete()
             return Response({'detail': str(e)}, status=status.HTTP_400_BAD_REQUEST)
         except RuntimeError as e:
             # API blocked or network error — keep the profile handle saved,

@@ -1779,6 +1779,229 @@ function PlanViewPage({ theme, toggleTheme }) {
     }
   }, []);
 
+  /* ── Infinite Topic Content Slides (same topic, deeper angles) ── */
+  const topicSlides = useMemo(() => {
+    if (!topic) return [];
+    const baseIdeas = Array.isArray(topic.theory?.keyIdeas) ? topic.theory.keyIdeas : [];
+    const compList = Array.isArray(topic.compulsory) ? topic.compulsory : [];
+
+    const DEEP_DIVES = {
+      'arrays-1': [
+        {
+          tag: 'Pattern Breakdown',
+          title: 'How to Spot the Right Array Technique',
+          body: `Most array problems collapse into one pass once you pick the right invariant.
+
+**Subarray sum equals K:** Negative numbers break sliding window, so switch to **prefix sum + hashmap** storing how many times each running sum appeared.
+
+**Product except self:** Replace division with a left-to-right prefix pass and a right-to-left suffix pass in the output array.
+
+**Maximum subarray:** If extending the previous subarray makes the sum smaller than starting fresh at \`nums[i]\`, restart here (Kadane's rule).`,
+          keyIdeas: [
+            'Negatives present → prefix sum + map',
+            'Sorted / all non-negative → two pointers',
+            'Global best over contiguous range → Kadane',
+            'In-place constraint → read/write pointers',
+          ],
+        },
+        {
+          tag: 'Complexity & Pitfalls',
+          title: 'Invariants, Edge Cases & Trade-offs',
+          body: `Array bugs almost always happen at boundaries rather than the core formula.
+
+**Seed the prefix map:** Initialize \`count[0] = 1\` so subarrays starting at index \`0\` are counted on the very first match.
+
+**All-negative inputs:** Never initialize \`maxSum = 0\` in Kadane's algorithm — seed both \`current\` and \`best\` with \`nums[0]\`.
+
+**In-place rotation:** Reverse the whole array, then reverse \`[0, k-1]\` and \`[k, n-1]\`. Always normalize \`k = k % n\` first to avoid out-of-bounds swaps.`,
+          keyIdeas: [
+            'Prefix sum builds in O(n), queries in O(1)',
+            'Kadane runs in O(n) time, O(1) space',
+            'Always guard empty arrays & k = k % n',
+            'Check integer overflow on running sums',
+          ],
+        },
+      ],
+      'dp-1': [
+        {
+          tag: 'Pattern Breakdown',
+          title: 'From Brute Force to DP in 3 Steps',
+          body: `Write the plain recursive decision first, then remove repeated work.
+
+**1. Define state:** Decide the minimum parameters needed to represent a subproblem (e.g., index \`i\`, remaining \`amount\`).
+
+**2. Write transition:** Express \`dp[state]\` purely in terms of smaller states — e.g., take vs. skip.
+
+**3. Pick traversal order:** Tabulate from base cases upward so every dependency is already computed when you read it.`,
+          keyIdeas: [
+            'Start with recursion before tabulating',
+            'Memoize whenever states repeat',
+            'Track base cases explicitly first',
+            'Drop to rolling variables when safe',
+          ],
+        },
+        {
+          tag: 'Complexity & Pitfalls',
+          title: 'Avoiding Off-by-One & Bad Sentinels',
+          body: `**Sentinel choice:** Use \`amount + 1\` instead of \`Infinity\` or \`INT_MAX\` when minimizing coins so adding \`+ 1\` never overflows.
+
+**Unreachable states:** Return \`-1\` if the final cell still equals your sentinel.
+
+**Loop order matters:** In unbounded knapsack / coin change, iterating amounts outside vs. coins outside distinguishes combinations from permutations.`,
+          keyIdeas: [
+            'Time = (# states) × (transition cost)',
+            'Never add 1 to MAX_INT sentinel',
+            'Check dp[0] meaning before looping',
+            'Space drops from O(n) to O(1) on 1D recurrences',
+          ],
+        },
+      ],
+      'graphs-1': [
+        {
+          tag: 'Pattern Breakdown',
+          title: 'Choosing Between BFS, DFS & Multi-Source',
+          body: `**Unweighted shortest path:** Use **BFS** — the first time you dequeue a node, you reached it in the fewest edges.
+
+**Simultaneous spreading:** Push every starting source (e.g., all rotten oranges) into the queue at minute 0 for **multi-source BFS**.
+
+**Cycles & ordering:** Directed graphs need 3 states (\`unvisited\`, \`visiting\`, \`done\`) in DFS, or indegree tracking with Kahn's BFS.`,
+          keyIdeas: [
+            'Shortest unweighted hops → BFS',
+            'Multiple starts at t=0 → multi-source BFS',
+            'Flood fill / components → DFS or BFS',
+            'Dependencies / cycles → Kahn or 3-color DFS',
+          ],
+        },
+        {
+          tag: 'Complexity & Pitfalls',
+          title: 'Visited Timing & Cycle Safety',
+          body: `**Mark visited on enqueue, not dequeue:** Marking after popping causes the same neighbor to be pushed multiple times and blows up memory.
+
+**Directed vs. undirected cycles:** In undirected graphs, simply ignore the parent edge. In directed graphs, reaching a previously finished node is fine — only hitting a node currently in the recursion stack is a cycle.
+
+**Grid bounds:** Keep a single \`dirs = [[1,0],[-1,0],[0,1],[0,-1]]\` array to avoid copy-paste coordinate typos.`,
+          keyIdeas: [
+            'Adjacency list traversal is O(V + E)',
+            'Mark visited when pushing into queue',
+            'Distinguish visiting vs. visited in directed DFS',
+            'Check disconnected components in outer loop',
+          ],
+        },
+      ],
+    };
+
+    const slides = [
+      {
+        tag: isMasterII ? 'Master II Core' : 'Core Concept',
+        badge: topic.level,
+        title: topic.theory.title,
+        body: topic.theory.body,
+        keyIdeas: baseIdeas,
+      },
+    ];
+
+    if (DEEP_DIVES[topic.id]) {
+      slides.push(...DEEP_DIVES[topic.id]);
+    } else {
+      const ideaFocus = baseIdeas.slice(0, 2).join(' and ') || topic.name;
+      slides.push({
+        tag: 'Pattern Breakdown',
+        title: `When to Apply ${topic.name}`,
+        body: `Recognize **${topic.name}** problems by looking at the constraints and what must stay true across each step.
+
+**Core mental model:** Anchor your solution around **${ideaFocus}**. Before coding, write down the invariant that holds after processing index \`i\` or node \`u\`.
+
+**Step-by-step workflow:** Sketch a tiny 3–5 element example by hand, trace state transitions manually, then verify the brute-force bottleneck you are eliminating.`,
+        keyIdeas: baseIdeas.length >= 2
+          ? baseIdeas.map((idea, idx) => `Step ${idx + 1}: ${idea}`)
+          : [
+              `Identify the invariant for ${topic.name}`,
+              'Trace a minimal example by hand first',
+              'Spot redundant work in brute force',
+              'Verify termination & base cases',
+            ],
+      });
+
+      slides.push({
+        tag: 'Complexity & Pitfalls',
+        title: `Edge Cases & Trade-offs in ${topic.name}`,
+        body: `**Check boundaries first:** Empty input, single-element input, duplicate values, and maximum constraints almost always expose subtle bugs faster than large random tests.
+
+**Separate correctness from optimization:** Confirm your state transition handles every case cleanly before trimming extra memory or combining loops.
+
+**Watch time/space balance:** Compare naive nested loops against the structure provided by **${topic.name}** so you can explain the trade-off clearly during review.`,
+        keyIdeas: [
+          'Test empty & single-element inputs',
+          'Check duplicate values and ties',
+          'Verify integer bounds and overflow',
+          'Keep code simple before micro-optimizing',
+        ],
+      });
+    }
+
+    const withNotes = compList.filter((p) => p.hint || p.explanation);
+    if (withNotes.length > 0) {
+      slides.push({
+        tag: 'Applied Walkthrough',
+        title: `Practice Clues — ${topic.name}`,
+        body: withNotes
+          .slice(0, 3)
+          .map(
+            (p) =>
+              `**${p.title}${p.number ? ` (#${p.number})` : ''}:** ${p.hint || ''} ${p.explanation ? p.explanation : ''}`.trim()
+          )
+          .join('\n\n'),
+        keyIdeas: withNotes.slice(0, 4).map((p) => `${p.title} · ${p.difficulty}`),
+      });
+    }
+
+    return slides;
+  }, [topic, isMasterII]);
+
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [slideDir, setSlideDir] = useState('next'); // 'next' | 'prev'
+  const [slideExiting, setSlideExiting] = useState(false);
+  const slideTimerRef = useRef(null);
+
+  useEffect(() => {
+    setSlideIdx(0);
+    setSlideDir('next');
+    setSlideExiting(false);
+    if (slideTimerRef.current) {
+      clearTimeout(slideTimerRef.current);
+      slideTimerRef.current = null;
+    }
+  }, [topic?.id]);
+
+  useEffect(() => () => {
+    if (slideTimerRef.current) clearTimeout(slideTimerRef.current);
+  }, []);
+
+  const goSlide = useCallback((delta) => {
+    const len = topicSlides.length;
+    if (len <= 1 || slideExiting) return;
+    setSlideDir(delta >= 0 ? 'next' : 'prev');
+    setSlideExiting(true);
+    if (slideTimerRef.current) clearTimeout(slideTimerRef.current);
+    slideTimerRef.current = setTimeout(() => {
+      setSlideIdx((prev) => (prev + delta + len) % len);
+      setSlideExiting(false);
+    }, 145);
+  }, [topicSlides.length, slideExiting]);
+
+  const activeSlide = topicSlides[slideIdx] ?? topicSlides[0] ?? null;
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      const tag = e.target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable) return;
+      if (e.key === 'ArrowRight') goSlide(1);
+      else if (e.key === 'ArrowLeft') goSlide(-1);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [goSlide]);
+
   const askAI = useCallback((problem) => {
     const q = encodeURIComponent(`Help me understand and solve LeetCode #${problem.number || ''} "${problem.title}". Can you explain the approach?`);
     navigate(`/chatbot?ask=${q}`);
@@ -1948,11 +2171,11 @@ function PlanViewPage({ theme, toggleTheme }) {
           </div>
         )}
 
-        {/* ── Unified Teaching Box: Topic Summary + Inline Q&A (with Audio) ── */}
+        {/* ── Unified Teaching Box: Topic Summary (infinite < > slides) + Inline Q&A (with Audio) ── */}
         <section className="mb-10">
           <div className="rounded-2xl overflow-hidden" style={{ background: surface, border: `1px solid ${border}` }}>
-            {/* Top half: Topic Summary & Core Concept */}
-            <div className="p-5 sm:p-6">
+            {/* Top half: Longer Topic Summary with infinite < > navigation */}
+            <div className="p-6 sm:p-7 min-h-[320px] sm:min-h-[360px] flex flex-col justify-between overflow-hidden">
               <div className="flex items-start justify-between gap-4 mb-4">
                 <div className="flex items-start gap-3.5 min-w-0">
                   <div
@@ -1961,17 +2184,26 @@ function PlanViewPage({ theme, toggleTheme }) {
                   >
                     <span className="material-symbols-outlined" style={{ color: textPri, fontSize: '18px' }}>menu_book</span>
                   </div>
-                  <div className="flex-grow min-w-0">
+                  <div
+                    key={`head-${slideIdx}`}
+                    className={`flex-grow min-w-0 plan-slide-content ${
+                      slideExiting
+                        ? (slideDir === 'next' ? 'plan-slide-exit-next' : 'plan-slide-exit-prev')
+                        : (slideDir === 'next' ? 'plan-slide-enter-next' : 'plan-slide-enter-prev')
+                    }`}
+                  >
                     <div className="flex items-center gap-2 mb-1 flex-wrap">
                       <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: textSec }}>
-                        {isMasterII ? 'Master II Core' : 'Core Concept'}
+                        {activeSlide?.tag || (isMasterII ? 'Master II Core' : 'Core Concept')}
                       </p>
                       <span className="text-[11px] px-2 py-0.5 rounded-md font-medium"
                         style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}>
                         {topic.level}
                       </span>
                     </div>
-                    <h2 className="text-lg font-headline font-bold tracking-tight" style={{ color: textPri }}>{topic.theory.title}</h2>
+                    <h2 className="text-lg font-headline font-bold tracking-tight" style={{ color: textPri }}>
+                      {activeSlide?.title || topic.theory.title}
+                    </h2>
                   </div>
                 </div>
 
@@ -1984,27 +2216,79 @@ function PlanViewPage({ theme, toggleTheme }) {
                 />
               </div>
 
-              <p className="text-[13px] leading-[1.85] whitespace-pre-line" style={{ color: textSec }}>
-                {topic.theory.body.split(/(\*\*.*?\*\*)/g).map((part, i) =>
-                  part.startsWith('**') && part.endsWith('**') && part.length > 4 ? (
-                    <strong key={i} style={{ color: textPri, fontWeight: 600 }}>
-                      {part.slice(2, -2)}
-                    </strong>
-                  ) : (
-                    part
-                  )
-                )}
-              </p>
+              <div
+                key={`body-${slideIdx}`}
+                className={`flex-grow flex flex-col justify-between plan-slide-content ${
+                  slideExiting
+                    ? (slideDir === 'next' ? 'plan-slide-exit-next' : 'plan-slide-exit-prev')
+                    : (slideDir === 'next' ? 'plan-slide-enter-next' : 'plan-slide-enter-prev')
+                }`}
+              >
+                <p className="text-[13px] leading-[1.85] whitespace-pre-line" style={{ color: textSec }}>
+                  {(activeSlide?.body || topic.theory.body).split(/(\*\*.*?\*\*|`[^`]+`)/g).map((part, i) => {
+                    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+                      return (
+                        <strong key={i} style={{ color: textPri, fontWeight: 600 }}>
+                          {part.slice(2, -2)}
+                        </strong>
+                      );
+                    }
+                    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+                      return (
+                        <code
+                          key={i}
+                          className="font-mono text-[12px] px-1.5 py-0.5 rounded"
+                          style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}
+                        >
+                          {part.slice(1, -1)}
+                        </code>
+                      );
+                    }
+                    return part;
+                  })}
+                </p>
 
-              <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {topic.theory.keyIdeas.map((idea, i) => (
-                  <div key={i} className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl"
-                    style={{ background: surfLow, border: `1px solid ${border}` }}>
-                    <span className="material-symbols-outlined shrink-0" style={{ fontSize: '14px', color: textSec }}>subdirectory_arrow_right</span>
-                    <span className="text-xs font-medium" style={{ color: textPri }}>{idea}</span>
-                  </div>
-                ))}
+                <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {(activeSlide?.keyIdeas || topic.theory.keyIdeas).map((idea, i) => (
+                    <div key={i} className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl"
+                      style={{ background: surfLow, border: `1px solid ${border}` }}>
+                      <span className="material-symbols-outlined shrink-0" style={{ fontSize: '14px', color: textSec }}>subdirectory_arrow_right</span>
+                      <span className="text-xs font-medium" style={{ color: textPri }}>{idea}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
+
+              {/* Compact infinite < > slide navigation */}
+              {topicSlides.length > 1 && (
+                <div className="mt-5 flex items-center justify-end gap-2">
+                  <span className="text-[11px] font-mono mr-1 select-none" style={{ color: textSec }}>
+                    {String(slideIdx + 1).padStart(2, '0')} / {String(topicSlides.length).padStart(2, '0')}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => goSlide(-1)}
+                    aria-label="Previous concept note"
+                    className="plan-btn-flow w-7 h-7 rounded-lg inline-flex items-center justify-center cursor-pointer"
+                    style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}
+                  >
+                    <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M15 18l-6-6 6-6" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => goSlide(1)}
+                    aria-label="Next concept note"
+                    className="plan-btn-flow w-7 h-7 rounded-lg inline-flex items-center justify-center cursor-pointer"
+                    style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}
+                  >
+                    <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M9 18l6-6-6-6" />
+                    </svg>
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Bottom half: Embedded Ask Question + Audio (IMAIRA+-ported STT/TTS) */}

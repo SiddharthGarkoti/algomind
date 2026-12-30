@@ -1849,20 +1849,32 @@ function Dashboard({ theme, toggleTheme }) {
 
                       {platforms.length > 0 ? (
                         <div className="flex flex-col gap-2 pt-1">
-                          {platforms.slice(0, 3).map((plat) => (
-                            <div
-                              key={plat.platform || plat.id}
-                              className="flex items-center justify-between px-3 py-2 rounded-lg text-xs"
-                              style={{ background: surface, border: `1px solid ${border}` }}
-                            >
-                              <span className="capitalize font-medium" style={{ color: textPri }}>
-                                {plat.platform}
-                              </span>
-                              <span className="font-mono" style={{ color: textSec }}>
-                                {plat.stats?.problems_solved ?? 0} solved
-                              </span>
-                            </div>
-                          ))}
+                          {platforms.slice(0, 3).map((plat) => {
+                            const rawName = String(plat.platform_name || plat.platform || '').toLowerCase();
+                            const displayName = rawName === 'leetcode'
+                              ? 'LeetCode'
+                              : rawName === 'codeforces'
+                                ? 'Codeforces'
+                                : rawName === 'codechef'
+                                  ? 'CodeChef'
+                                  : rawName === 'hackerrank'
+                                    ? 'HackerRank'
+                                    : (rawName || 'Platform');
+                            return (
+                              <div
+                                key={rawName || plat.id}
+                                className="flex items-center justify-between px-3 py-2 rounded-lg text-xs"
+                                style={{ background: surface, border: `1px solid ${border}` }}
+                              >
+                                <span className="font-medium" style={{ color: textPri }}>
+                                  {displayName}
+                                </span>
+                                <span className="font-mono" style={{ color: textSec }}>
+                                  {plat.stats?.problems_solved ?? 0} solved
+                                </span>
+                              </div>
+                            );
+                          })}
                         </div>
                       ) : (
                         <button

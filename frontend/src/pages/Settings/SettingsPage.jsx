@@ -324,9 +324,7 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
     if (!window.confirm(`Disconnect ${platform === 'leetcode' ? 'LeetCode' : 'Codeforces'}? Linked stats will be unlinked.`)) return;
     setPlatLoading(prev => ({ ...prev, [platform]: true }));
     try {
-      await api.delete('/analytics/connect/', {
-        data: { platform_name: platform }
-      });
+      await api.delete(`/analytics/connect/?platform_name=${encodeURIComponent(platform)}`);
       if (platform === 'leetcode') setLcInput('');
       if (platform === 'codeforces') setCfInput('');
       await fetchPlatformStatus();
