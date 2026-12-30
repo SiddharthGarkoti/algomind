@@ -6,6 +6,7 @@ import ArenaIDE from '../../components/IDE/ArenaIDE.jsx';
 import { ARENA_QUESTIONS } from '../../data/arenaQuestions.js';
 
 const DIFFS = ['All', 'Easy', 'Medium', 'Hard'];
+const PLATFORMS = ['All', 'LeetCode', 'Codeforces'];
 const DIFF_RANK = { Easy: 1, Medium: 2, Hard: 3 };
 const PAGE_SIZE = 50;
 
@@ -127,6 +128,7 @@ function ArenaPage({ theme, toggleTheme }) {
   const { isAuthenticated, user } = useAuth();
   const [topicFilter, setTopicFilter] = useState('All');
   const [diffFilter, setDiffFilter] = useState('All');
+  const [platformFilter, setPlatformFilter] = useState('All');
   const [companyFilter, setCompanyFilter] = useState('All');
   const [companySearch, setCompanySearch] = useState('');
   const [search, setSearch] = useState('');
@@ -154,7 +156,12 @@ function ArenaPage({ theme, toggleTheme }) {
   }, []);
 
   const allQuestions = useMemo(() => {
-    const curated = ARENA_QUESTIONS.map(q => ({ ...q, isCurated: true, isLc: Boolean(q.slug) }));
+    const curated = ARENA_QUESTIONS.map(q => ({
+      ...q,
+      isCurated: true,
+      isLc: Boolean(q.slug),
+      platform: (q.platform || 'leetcode').toLowerCase(),
+    }));
     const extra = importedData?.questions;
     if (!Array.isArray(extra) || extra.length === 0) return curated;
     const mapped = extra.map(item => ({
@@ -167,6 +174,7 @@ function ArenaPage({ theme, toggleTheme }) {
       tags: item.tg || [item.tp],
       companies: item.c || [],
       isLc: item.lc === 1,
+      platform: item.pf || 'leetcode',
       isCurated: false,
     }));
     return [...curated, ...mapped];
@@ -429,7 +437,7 @@ function ArenaPage({ theme, toggleTheme }) {
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
-  }, [topicFilter, diffFilter, companyFilter, search, sortBy, sortDir]);
+  }, [topicFilter, diffFilter, platformFilter, companyFilter, search, sortBy, sortDir]);
 
   // Unified monochrome theme tokens
   const cardBg = isDark
@@ -452,9 +460,10 @@ function ArenaPage({ theme, toggleTheme }) {
     const list = allQuestions.filter(q => {
       const matchTopic = matchesTopic(q, topicFilter);
       const matchDiff = diffFilter === 'All' || q.diff === diffFilter;
+      const matchPlatform = platformFilter === 'All' || String(q.platform || 'leetcode').toLowerCase() === platformFilter.toLowerCase();
       const matchCompany = companyFilter === 'All' || (q.companies || []).some(c => String(c).toLowerCase() === companyFilter.toLowerCase());
       const matchSearch = !qLower || q.title.toLowerCase().includes(qLower) || String(q.number).includes(qLower);
-      return matchTopic && matchDiff && matchCompany && matchSearch;
+      return matchTopic && matchDiff && matchPlatform && matchCompany && matchSearch;
     });
 
     const dir = sortDir === 'asc' ? 1 : -1;
@@ -474,7 +483,7 @@ function ArenaPage({ theme, toggleTheme }) {
       }
       return (a.number - b.number) * dir;
     });
-  }, [allQuestions, topicFilter, diffFilter, companyFilter, search, sortBy, sortDir]);
+  }, [allQuestions, topicFilter, diffFilter, platformFilter, companyFilter, search, sortBy, sortDir]);
 
   const pageItems = filtered.slice(0, visibleCount);
   const hasMore = visibleCount < filtered.length;
@@ -496,10 +505,16 @@ function ArenaPage({ theme, toggleTheme }) {
     return () => observer.disconnect();
   }, [hasMore, filtered.length, showIDE, visibleCount]);
 
-  const hasAnyFilter = topicFilter !== 'All' || diffFilter !== 'All' || companyFilter !== 'All' || search.trim().length > 0;
+  const hasAnyFilter =
+    topicFilter !== 'All' ||
+    diffFilter !== 'All' ||
+    platformFilter !== 'All' ||
+    companyFilter !== 'All' ||
+    search.trim().length > 0;
   const clearAllFilters = () => {
     setTopicFilter('All');
     setDiffFilter('All');
+    setPlatformFilter('All');
     setCompanyFilter('All');
     setCompanySearch('');
     setSearch('');
@@ -518,7 +533,7 @@ function ArenaPage({ theme, toggleTheme }) {
     );
   }
 
-  const listAnimKey = `${sortBy}-${sortDir}-${topicFilter}-${diffFilter}-${companyFilter}`;
+  const listAnimKey = `${sortBy}-${sortDir}-${topicFilter}-${diffFilter}-${platformFilter}-${companyFilter}`;
 
   return (
     <DashboardLayout theme={theme} toggleTheme={toggleTheme}>
@@ -633,7 +648,7 @@ function ArenaPage({ theme, toggleTheme }) {
                 }}
                 className="plan-btn-flow h-8 px-4 rounded-lg text-xs font-medium inline-flex items-center gap-2 cursor-pointer"
                 style={
-                  showFilters || topicFilter !== 'All' || diffFilter !== 'All'
+                  showFilters || topicFilter !== 'All' || diffFilter !== 'All' || platformFilter !== 'All'
                     ? { background: btnBg, color: btnFg, border: btnBorder }
                     : { background: surfLow, color: textSec, border: `1px solid ${border}` }
                 }
@@ -740,6 +755,30 @@ function ArenaPage({ theme, toggleTheme }) {
                     Reset all
                   </button>
                 )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-medium uppercase tracking-[0.06em] w-28 shrink-0" style={{ color: textSec }}>
+                  Platform
+                </span>
+                {PLATFORMS.map(p => {
+                  const active = platformFilter === p;
+                  return (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => setPlatformFilter(p)}
+                      className="plan-btn-flow h-8 px-3 rounded-lg text-xs font-medium cursor-pointer"
+                      style={
+                        active
+                          ? { background: btnBg, color: btnFg, border: btnBorder }
+                          : { background: surfLow, color: textSec, border: `1px solid ${border}` }
+                      }
+                    >
+                      {p}
+                    </button>
+                  );
+                })}
               </div>
 
               <div className="flex flex-wrap items-start gap-2">

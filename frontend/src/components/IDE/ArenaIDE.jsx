@@ -393,38 +393,20 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
           <div className="h-4 w-px shrink-0" style={{ background: border }} />
 
           <div className="flex items-center gap-2 min-w-0">
-            {question && (
-              <span className="text-xs font-mono shrink-0" style={{ color: textSec }}>
-                #{String(question.number).padStart(2, '0')}
+            {question ? (
+              <>
+                <span className="text-xs font-mono shrink-0" style={{ color: textSec }}>
+                  #{String(question.number).padStart(2, '0')}
+                </span>
+                <span className="text-xs font-semibold truncate max-w-[360px]" style={{ color: textPri }}>
+                  {question.title}
+                </span>
+              </>
+            ) : (
+              <span className="text-xs font-semibold truncate" style={{ color: textPri }}>
+                Blank Workspace
               </span>
             )}
-            <select
-              value={question ? question.id : 'blank'}
-              onChange={(e) => {
-                if (e.target.value === 'blank') {
-                  setSelected(null);
-                  return;
-                }
-                const found = ARENA_QUESTIONS.find(q => String(q.id) === e.target.value);
-                if (found) setSelected(found);
-              }}
-              className="text-xs font-semibold bg-transparent outline-none cursor-pointer truncate max-w-[320px]"
-              style={{ color: textPri }}
-            >
-              <option value="blank" style={{ background: panelBg, color: textPri }}>
-                Blank Workspace
-              </option>
-              {question && !ARENA_QUESTIONS.some(q => String(q.id) === String(question.id)) && (
-                <option value={question.id} style={{ background: panelBg, color: textPri }}>
-                  {question.number}. {question.title} ({question.diff})
-                </option>
-              )}
-              {ARENA_QUESTIONS.map(q => (
-                <option key={q.id} value={q.id} style={{ background: panelBg, color: textPri }}>
-                  {q.number}. {q.title} ({q.diff})
-                </option>
-              ))}
-            </select>
           </div>
         </div>
 
