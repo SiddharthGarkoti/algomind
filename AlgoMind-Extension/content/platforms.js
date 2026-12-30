@@ -83,7 +83,7 @@ function showWarningOverlay(message) {
       </div>
       <div class="algomind-logo">Restricted During Challenge</div>
       <div class="algomind-message">${message}</div>
-      <div class="algomind-sub">Returning you to the problem page...</div>
+      <div class="algomind-sub">Redirecting back to the problem page...</div>
       <button type="button" id="algomind-back-btn" style="margin-top:16px;padding:8px 16px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#F4F4F5;color:#09090B;font:600 12px/1 system-ui,-apple-system,sans-serif;cursor:pointer;">
         ${safeTarget ? 'Back to Problem' : 'Go Back'}
       </button>
@@ -98,12 +98,11 @@ function showWarningOverlay(message) {
   if (autoRedirectTimer) clearTimeout(autoRedirectTimer);
   autoRedirectTimer = setTimeout(() => {
     autoRedirectTimer = null;
-    // Double-check challenge is still active before redirecting
     getChallengeActiveState((active) => {
       if (active) redirectBackToProblem();
       else hideWarningOverlay();
     });
-  }, 900);
+  }, 500);
   log('Warning overlay shown.');
 }
 
@@ -124,9 +123,10 @@ function getChallengeActiveState(cb) {
     chrome.storage.local.get('algomind_state', (data) => {
       if (chrome.runtime.lastError) { cb(false); return; }
       const s = data?.algomind_state;
-      // Treat as inactive if flag is false or heartbeat is stale (> 2 min)
-      const isFresh = s?.lastHeartbeat ? (Date.now() - s.lastHeartbeat < 120_000) : true;
-      cb(Boolean(s?.active && isFresh));
+      // Strict guard: only active when flag is true, a partyCode exists, AND heartbeat is fresh (< 30s)
+      const hasRoom = Boolean(s?.partyCode && String(s.partyCode).trim());
+      const isFresh = Boolean(s?.lastHeartbeat && (Date.now() - s.lastHeartbeat < 30_000));
+      cb(Boolean(s?.active === true && hasRoom && isFresh));
     });
   } catch {
     cb(false);
@@ -547,6 +547,11 @@ chrome.runtime.onMessage.addListener((msg) => {
     document.body.appendChild(banner);
     setTimeout(() => banner.remove(), 5000);
   }
+});
+
+// Also remove any stale overlay on load if no challenge is running
+getChallengeActiveState((isActive) => {
+  if (!isActive) hideWarningOverlay();
 });
 
 // ─── Initial Check ─────────────────────────────────────────────────────────────

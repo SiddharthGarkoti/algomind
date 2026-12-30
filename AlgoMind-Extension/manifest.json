@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AlgoMind FP",
-  "version": "1.3.3",
+  "version": "1.3.4",
   "description": "Fair Play anti-cheat for AlgoMind challenges.",
   "permissions": [
     "tabs",
