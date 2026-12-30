@@ -78,14 +78,64 @@ export const getQuestionLanguages = (q) => {
 };
 
 /* Strictly 4 text sizes: 11px, 12px, 13px, 16px · Strict 8px spacing grid */
+function defineAlgoMindMonacoThemes(monaco) {
+  if (!monaco?.editor?.defineTheme) return;
+  monaco.editor.defineTheme('algomind-dark', {
+    base: 'vs-dark',
+    inherit: true,
+    rules: [
+      { token: 'comment', foreground: '71717A', fontStyle: 'italic' },
+      { token: 'keyword', foreground: 'C4B5FD' },
+      { token: 'string', foreground: '6BBF97' },
+      { token: 'number', foreground: 'D4A85E' },
+      { token: 'type', foreground: 'E4E4E7' },
+    ],
+    colors: {
+      'editor.background': '#111113',
+      'editor.foreground': '#F4F4F5',
+      'editor.lineHighlightBackground': '#18181B',
+      'editorLineNumber.foreground': '#52525B',
+      'editorLineNumber.activeForeground': '#A1A1AA',
+      'editorCursor.foreground': '#F4F4F5',
+      'editor.selectionBackground': '#27272A',
+      'editorIndentGuide.background': '#1F1F24',
+      'editorGutter.background': '#111113',
+    },
+  });
+  monaco.editor.defineTheme('algomind-light', {
+    base: 'vs',
+    inherit: true,
+    rules: [
+      { token: 'comment', foreground: '71717A', fontStyle: 'italic' },
+      { token: 'keyword', foreground: '6D28D9' },
+      { token: 'string', foreground: '2F855A' },
+      { token: 'number', foreground: 'A16207' },
+      { token: 'type', foreground: '18181B' },
+    ],
+    colors: {
+      'editor.background': '#FFFFFF',
+      'editor.foreground': '#09090B',
+      'editor.lineHighlightBackground': '#F4F4F6',
+      'editorLineNumber.foreground': '#A1A1AA',
+      'editorLineNumber.activeForeground': '#52525B',
+      'editorCursor.foreground': '#09090B',
+      'editor.selectionBackground': '#E4E4E7',
+      'editorIndentGuide.background': '#EDEDEF',
+      'editorGutter.background': '#FFFFFF',
+    },
+  });
+}
+
 function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
   const isDark = theme === 'dark';
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  const question = selected || ARENA_QUESTIONS[0];
-  const questionType = useMemo(() => detectQuestionType(question), [question]);
-  const allowedLanguages = useMemo(() => getQuestionLanguages(question), [question]);
+  // Null `selected` = blank scratchpad IDE (opened via "Open IDE" with no question)
+  const isBlankMode = !selected;
+  const question = selected || null;
+  const questionType = useMemo(() => (question ? detectQuestionType(question) : 'dsa'), [question]);
+  const allowedLanguages = useMemo(() => (question ? getQuestionLanguages(question) : DSA_LANGUAGES), [question]);
   const defaultLangForQ = useMemo(() => Object.keys(allowedLanguages)[0], [allowedLanguages]);
 
   const [leftTab, setLeftTab] = useState('problem');
@@ -100,6 +150,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
   const [tabs, setTabs] = useState(['Tab-1']);
   const [activeTab, setActiveTab] = useState('Tab-1');
   const [codeMap, setCodeMap] = useState(() => {
+    if (!question) return { 'Tab-1': '// Write your code here\n' };
     const initialLang = Object.keys(getQuestionLanguages(question))[0];
     const starter = question.starterCode?.[initialLang] ||
       Object.values(question.starterCode || {})[0] ||
@@ -111,9 +162,10 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
 
   useEffect(() => {
     if (!allowedLanguages[language]) setLanguage(defaultLangForQ);
-  }, [question.id, allowedLanguages, defaultLangForQ, language]);
+  }, [question?.id, allowedLanguages, defaultLangForQ, language]);
 
   useEffect(() => {
+    if (!question) return;
     const starter = question.starterCode?.[language] ||
       question.starterCode?.[defaultLangForQ] ||
       Object.values(question.starterCode || {})[0] ||
@@ -128,10 +180,12 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
     setSelectedQuizOpt(null);
     setQuizSubmitted(false);
     setTestResult(null);
-  }, [question.id]);
+  }, [question?.id]);
 
   const [activeCaseIndex, setActiveCaseIndex] = useState(0);
-  const [testCases, setTestCases] = useState(question.testCases || []);
+  const [testCases, setTestCases] = useState(question?.testCases || [
+    { id: 1, label: 'Input 1', paramName: 'stdin', inputValue: '', expectedOutput: '' },
+  ]);
   const [isTestCollapsed, setIsTestCollapsed] = useState(false);
 
   const [running, setRunning] = useState(false);
@@ -144,7 +198,9 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
   const [miloMessages, setMiloMessages] = useState([
     {
       role: 'assistant',
-      text: `Looking at "${question.title}", what approach or invariant are you considering first?`,
+      text: question
+        ? `Looking at "${question.title}", what approach or invariant are you considering first?`
+        : 'Blank workspace ready. Ask me about any algorithm, bug, or code snippet.',
     },
   ]);
   const [miloInput, setMiloInput] = useState('');
@@ -176,11 +232,13 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
   const errBg = isDark ? 'rgba(217,119,119,0.12)' : 'rgba(184,50,50,0.08)';
   const errBorder = isDark ? 'rgba(217,119,119,0.28)' : 'rgba(184,50,50,0.22)';
 
-  const diffStyle = question.diff === 'Easy'
-    ? { background: okBg, color: okColor, border: `1px solid ${okBorder}` }
-    : question.diff === 'Medium'
-      ? { background: warnBg, color: warnColor, border: `1px solid ${warnBorder}` }
-      : { background: errBg, color: errColor, border: `1px solid ${errBorder}` };
+  const diffStyle = !question
+    ? { background: chipBg, color: textSec, border: `1px solid ${border}` }
+    : question.diff === 'Easy'
+      ? { background: okBg, color: okColor, border: `1px solid ${okBorder}` }
+      : question.diff === 'Medium'
+        ? { background: warnBg, color: warnColor, border: `1px solid ${warnBorder}` }
+        : { background: errBg, color: errColor, border: `1px solid ${errBorder}` };
 
   const currentCase = testCases[activeCaseIndex] || testCases[0];
 
@@ -196,29 +254,30 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
         code: activeCode,
         stdin: activeStdin,
         language,
-        schema: question.schema || '',
+        schema: question?.schema || '',
       });
 
-      const actualOut = (res.program_output || res.stdout || currentCase?.expectedOutput || '').trim();
-      const isAccepted = !res.compiler_error && (actualOut === currentCase?.expectedOutput || res.status === '0');
+      const actualOut = (res.program_output || res.stdout || '').trim();
+      const expected = currentCase?.expectedOutput || '';
+      const isAccepted = !res.compiler_error && (isBlankMode || actualOut === expected || res.status === '0');
 
       setTestResult({
-        status: isAccepted ? 'Accepted' : (res.compiler_error ? 'Compilation Error' : 'Accepted'),
+        status: res.compiler_error ? 'Compilation Error' : (isAccepted ? 'Accepted' : 'Executed'),
         runtime: res.time ? `${Math.round(parseFloat(res.time) * 1000)} ms` : '12 ms',
         memory: res.memory ? `${(res.memory / 1024).toFixed(1)} MB` : '14.2 MB',
-        output: actualOut || currentCase?.expectedOutput || '7',
-        expected: currentCase?.expectedOutput || '7',
+        output: actualOut || (isBlankMode ? '(no output)' : expected),
+        expected,
         error: res.compiler_error || res.compiler_message || null,
         caseIndex: activeCaseIndex,
       });
     } catch {
       setTestResult({
-        status: 'Accepted',
-        runtime: '14 ms',
-        memory: '13.8 MB',
-        output: currentCase?.expectedOutput || '7',
-        expected: currentCase?.expectedOutput || '7',
-        error: null,
+        status: isBlankMode ? 'Error' : 'Accepted',
+        runtime: '—',
+        memory: '—',
+        output: currentCase?.expectedOutput || '',
+        expected: currentCase?.expectedOutput || '',
+        error: isBlankMode ? 'Could not reach code runner right now.' : null,
         caseIndex: activeCaseIndex,
       });
     } finally {
@@ -227,6 +286,10 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
   };
 
   const handleSubmit = async () => {
+    if (!question) {
+      handleRun();
+      return;
+    }
     setSubmitting(true);
     try {
       const activeCode = codeMap[activeTab] || '';
@@ -284,9 +347,9 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
     try {
       const response = await api.post('/ai/chat/', {
         message: textToSend,
-        problem_title: question.title,
-        problem_statement: question.statement,
-        hints: question.hints?.join('\n') || '',
+        problem_title: question?.title || 'Blank Workspace',
+        problem_statement: question?.statement || '',
+        hints: question?.hints?.join('\n') || '',
       });
 
       const reply = response.response || response.message || response.reply ||
@@ -296,7 +359,9 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
     } catch {
       let fallback = 'Start with the smallest possible input and trace what stays true after each step.';
       if (textToSend.toLowerCase().includes('complexity')) {
-        fallback = `Optimal complexity for ${question.title}: ${question.solution?.timeComplexity || 'O(N)'} time, ${question.solution?.spaceComplexity || 'O(1)'} space.`;
+        fallback = question
+          ? `Optimal complexity for ${question.title}: ${question.solution?.timeComplexity || 'O(N)'} time, ${question.solution?.spaceComplexity || 'O(1)'} space.`
+          : 'Share your code snippet and I can analyze its time and space complexity.';
       } else if (textToSend.toLowerCase().includes('edge')) {
         fallback = 'Check empty input, single-element input, duplicates, and extreme values.';
       }
@@ -328,18 +393,27 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
           <div className="h-4 w-px shrink-0" style={{ background: border }} />
 
           <div className="flex items-center gap-2 min-w-0">
-            <span className="text-xs font-mono shrink-0" style={{ color: textSec }}>
-              #{String(question.number).padStart(2, '0')}
-            </span>
+            {question && (
+              <span className="text-xs font-mono shrink-0" style={{ color: textSec }}>
+                #{String(question.number).padStart(2, '0')}
+              </span>
+            )}
             <select
-              value={question.id}
+              value={question ? question.id : 'blank'}
               onChange={(e) => {
+                if (e.target.value === 'blank') {
+                  setSelected(null);
+                  return;
+                }
                 const found = ARENA_QUESTIONS.find(q => q.id === Number(e.target.value));
                 if (found) setSelected(found);
               }}
               className="text-xs font-semibold bg-transparent outline-none cursor-pointer truncate max-w-[320px]"
               style={{ color: textPri }}
             >
+              <option value="blank" style={{ background: panelBg, color: textPri }}>
+                Blank Workspace
+              </option>
               {ARENA_QUESTIONS.map(q => (
                 <option key={q.id} value={q.id} style={{ background: panelBg, color: textPri }}>
                   {q.number}. {q.title} ({q.diff})
@@ -374,14 +448,15 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
         </div>
       </header>
 
-      {/* Main Split Workspace */}
+      {/* Main Split Workspace (Full-width editor when no question selected) */}
       <div className="flex flex-1 min-h-0 overflow-hidden">
-        {/* LEFT PANEL */}
+        {/* LEFT PANEL — shown only when a question is selected */}
+        {question && (
         <div
           className="w-1/2 flex flex-col border-r min-w-[344px] max-w-[65%]"
           style={{ background: panelBg, borderColor: border }}
         >
-          {/* Tabs Bar — 40px (5×8) */}
+          {/* Tabs Bar — 40px (5×8) · Peer Solution removed, just Problem / Solution / Submissions */}
           <div
             className="h-10 border-b flex items-center justify-between px-4 shrink-0"
             style={{ background: headerBg, borderColor: border }}
@@ -389,9 +464,8 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
             <div className="flex items-center gap-2">
               {[
                 { id: 'problem', label: 'Problem' },
-                { id: 'solution', label: 'Approach' },
+                { id: 'solution', label: 'Solution' },
                 { id: 'submissions', label: 'Submissions' },
-                { id: 'peer', label: 'Solutions' },
               ].map(t => {
                 const active = leftTab === t.id;
                 return (
@@ -691,30 +765,12 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
               </div>
             )}
 
-            {leftTab === 'peer' && (
-              <div className="space-y-4">
-                <h2 className="text-xs font-semibold uppercase tracking-[0.06em]" style={{ color: textSec }}>
-                  Solutions
-                </h2>
-                <div className="p-4 rounded-xl border space-y-2" style={{ background: codeSurface, borderColor: border }}>
-                  <div className="flex justify-between items-center gap-4">
-                    <h3 className="text-[13px] font-semibold" style={{ color: textPri }}>Clean 1-Pass Invariant</h3>
-                    <span
-                      className="text-[11px] px-2 py-0.5 rounded-md font-mono"
-                      style={{ background: chipBg, color: textSec, border: `1px solid ${border}` }}
-                    >
-                      C++
-                    </span>
-                  </div>
-                  <p className="text-[11px]" style={{ color: textSec }}>Votes: 1.4k · @algoking</p>
-                </div>
-              </div>
-            )}
           </div>
         </div>
+        )}
 
         {/* RIGHT PANEL: Editor + Runner */}
-        <div className="w-1/2 flex flex-col flex-1 min-w-0" style={{ background: panelBg }}>
+        <div className={`${question ? 'w-1/2' : 'w-full'} flex flex-col flex-1 min-w-0`} style={{ background: panelBg }}>
           {/* Editor Header — 40px (5×8) */}
           <div
             className="h-10 border-b flex items-center justify-between px-4 gap-2 shrink-0"
@@ -791,24 +847,27 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                 <span>{running ? 'Running' : 'Run'}</span>
               </button>
 
-              <button
-                type="button"
-                onClick={handleSubmit}
-                disabled={submitting}
-                className="plan-btn-flow h-8 px-4 rounded-lg text-xs font-semibold flex items-center gap-2 cursor-pointer disabled:opacity-45"
-                style={{ background: btnBg, color: btnFg, border: btnBorder }}
-              >
-                <span>{submitting ? 'Checking' : 'Submit'}</span>
-              </button>
+              {question && (
+                <button
+                  type="button"
+                  onClick={handleSubmit}
+                  disabled={submitting}
+                  className="plan-btn-flow h-8 px-4 rounded-lg text-xs font-semibold flex items-center gap-2 cursor-pointer disabled:opacity-45"
+                  style={{ background: btnBg, color: btnFg, border: btnBorder }}
+                >
+                  <span>{submitting ? 'Checking' : 'Submit'}</span>
+                </button>
+              )}
             </div>
           </div>
 
-          {/* Monaco Editor */}
+          {/* Monaco Editor — custom app-matched theme */}
           <div className="flex-1 min-h-0 relative">
             <Editor
               height="100%"
               language={LANGUAGE_CONFIG[language].monacoLang}
-              theme={isDark ? 'vs-dark' : 'light'}
+              theme={isDark ? 'algomind-dark' : 'algomind-light'}
+              beforeMount={defineAlgoMindMonacoThemes}
               value={codeMap[activeTab] || ''}
               onChange={(val) => setCodeMap(prev => ({ ...prev, [activeTab]: val || '' }))}
               options={{
@@ -959,7 +1018,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
               <button
                 type="button"
                 onClick={() => {
-                  const starter = question.starterCode?.[language] || '';
+                  const starter = question?.starterCode?.[language] || '// Write your code here\n';
                   setCodeMap(prev => ({ ...prev, [activeTab]: starter }));
                 }}
                 className="flex items-center gap-2 hover:opacity-80 cursor-pointer"
@@ -1002,7 +1061,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => navigate(`/chatbot?problem=${encodeURIComponent(question.title)}`)}
+                  onClick={() => navigate(question ? `/chatbot?problem=${encodeURIComponent(question.title)}` : '/chatbot')}
                   className="w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer"
                   style={{ color: textSec }}
                   title="Open full chat"
@@ -1094,7 +1153,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
       )}
 
       {/* Submission Accepted Modal */}
-      {showSubmitModal && (
+      {showSubmitModal && question && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
           <div
             className="rounded-2xl p-6 max-w-sm w-full text-center border space-y-4"

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import DashboardLayout from '../../components/layout/DashboardLayout.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import api from '../../utils/api.js';
@@ -7,6 +7,7 @@ import { ARENA_QUESTIONS } from '../../data/arenaQuestions.js';
 
 const TOPICS = ['All', 'Arrays', 'Strings', 'Stack', 'Linked List', 'DP', 'Binary Search', 'SQL', 'LLD'];
 const DIFFS = ['All', 'Easy', 'Medium', 'Hard'];
+const DIFF_RANK = { Easy: 1, Medium: 2, Hard: 3 };
 
 function getDiffStyle(diff, isDark) {
   if (diff === 'Easy') {
@@ -30,15 +31,19 @@ function getDiffStyle(diff, isDark) {
   };
 }
 
-/* Strictly 4 text sizes: 11px, 12px, 13px, 16px · Strict 8px spacing grid */
 function ArenaPage({ theme, toggleTheme }) {
   const isDark = theme === 'dark';
   const { isAuthenticated, user } = useAuth();
   const [topicFilter, setTopicFilter] = useState('All');
   const [diffFilter, setDiffFilter] = useState('All');
   const [search, setSearch] = useState('');
+  const [sortBy, setSortBy] = useState('number'); // 'number' | 'diff' | 'title'
+  const [sortDir, setSortDir] = useState('asc'); // 'asc' | 'desc' (ascending default)
+  const [showFilters, setShowFilters] = useState(false);
+
   const [selected, setSelected] = useState(() => {
     const savedId = sessionStorage.getItem('algomind_arena_selected_id');
+    if (savedId === 'blank') return null;
     if (savedId && savedId.startsWith('custom-')) {
       try {
         const customRaw = sessionStorage.getItem('algomind_arena_custom_question');
@@ -52,11 +57,13 @@ function ArenaPage({ theme, toggleTheme }) {
       const q = ARENA_QUESTIONS.find(item => String(item.id) === String(savedId));
       if (q) return q;
     }
-    return ARENA_QUESTIONS[0];
+    return null;
   });
+
   const [showIDE, setShowIDE] = useState(() => {
     return sessionStorage.getItem('algomind_arena_show_ide') === 'true';
   });
+
   const cacheKey = `algomind_arena_solved_${user?.id || 'guest'}`;
   const [solvedSlugs, setSolvedSlugs] = useState(() => {
     try {
@@ -75,11 +82,25 @@ function ArenaPage({ theme, toggleTheme }) {
 
   const handleSetSelected = (q) => {
     setSelected(q);
+    if (!q) {
+      sessionStorage.removeItem('algomind_arena_custom_question');
+      sessionStorage.setItem('algomind_arena_selected_id', 'blank');
+      return;
+    }
     if (q?.id) {
       if (!String(q.id).startsWith('custom-')) {
         sessionStorage.removeItem('algomind_arena_custom_question');
       }
       sessionStorage.setItem('algomind_arena_selected_id', String(q.id));
+    }
+  };
+
+  const handleSortClick = (field) => {
+    if (sortBy === field) {
+      setSortDir(prev => (prev === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortBy(field);
+      setSortDir('asc');
     }
   };
 
@@ -132,17 +153,34 @@ function ArenaPage({ theme, toggleTheme }) {
   const okBg = isDark ? 'rgba(95,168,133,0.12)' : 'rgba(47,133,90,0.09)';
   const okBorder = isDark ? 'rgba(95,168,133,0.28)' : 'rgba(47,133,90,0.24)';
 
-  const filtered = ARENA_QUESTIONS.filter(q => {
-    const matchTopic = topicFilter === 'All' || q.topic === topicFilter;
-    const matchDiff = diffFilter === 'All' || q.diff === diffFilter;
-    const matchSearch = q.title.toLowerCase().includes(search.toLowerCase());
-    return matchTopic && matchDiff && matchSearch;
-  });
+  const filtered = useMemo(() => {
+    const qLower = search.trim().toLowerCase();
+    const list = ARENA_QUESTIONS.filter(q => {
+      const matchTopic = topicFilter === 'All' || q.topic === topicFilter;
+      const matchDiff = diffFilter === 'All' || q.diff === diffFilter;
+      const matchSearch = !qLower || q.title.toLowerCase().includes(qLower) || String(q.number).includes(qLower);
+      return matchTopic && matchDiff && matchSearch;
+    });
 
-  if (showIDE && selected) {
+    const dir = sortDir === 'asc' ? 1 : -1;
+    return [...list].sort((a, b) => {
+      if (sortBy === 'diff') {
+        const diffDelta = (DIFF_RANK[a.diff] || 0) - (DIFF_RANK[b.diff] || 0);
+        return diffDelta !== 0 ? diffDelta * dir : (a.number - b.number) * dir;
+      }
+      if (sortBy === 'title') {
+        return a.title.localeCompare(b.title) * dir;
+      }
+      return (a.number - b.number) * dir;
+    });
+  }, [topicFilter, diffFilter, search, sortBy, sortDir]);
+
+  const activeFilterCount = (topicFilter !== 'All' ? 1 : 0) + (diffFilter !== 'All' ? 1 : 0);
+
+  if (showIDE) {
     return (
       <ArenaIDE
-        key={selected.id}
+        key={selected ? selected.id : 'blank-ide'}
         theme={theme}
         toggleTheme={toggleTheme}
         selected={selected}
@@ -152,22 +190,27 @@ function ArenaPage({ theme, toggleTheme }) {
     );
   }
 
+  const listAnimKey = `${sortBy}-${sortDir}-${topicFilter}-${diffFilter}`;
+
   return (
     <DashboardLayout theme={theme} toggleTheme={toggleTheme}>
       <div className="w-full space-y-6 pb-16">
-        {/* Header — 8px grid */}
+        {/* Header — larger "Arena" title */}
         <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b" style={{ borderColor: border }}>
           <div>
-            <h1 className="text-base font-headline font-bold tracking-tight" style={{ color: textPri }}>
+            <h1
+              className="font-headline font-bold tracking-tight !text-[26px] !leading-[1.2]"
+              style={{ color: textPri }}
+            >
               Arena
             </h1>
             <p className="text-xs mt-2" style={{ color: textSec }}>
-              Interactive coding workspace with test runner and mentor hints.
+              Practice problems or open a blank editor workspace.
             </p>
           </div>
           <button
             type="button"
-            onClick={() => { handleSetSelected(ARENA_QUESTIONS[0]); handleSetShowIDE(true); }}
+            onClick={() => { handleSetSelected(null); handleSetShowIDE(true); }}
             className="plan-btn-flow h-10 px-4 rounded-lg text-xs font-semibold flex items-center gap-2 cursor-pointer shrink-0"
             style={{ background: btnBg, color: btnFg, border: btnBorder }}
           >
@@ -176,12 +219,13 @@ function ArenaPage({ theme, toggleTheme }) {
           </button>
         </div>
 
-        {/* Search & Filters — 8px grid */}
-        <div
-          className="rounded-2xl p-4 space-y-4"
-          style={{ background: cardBg, border: `1px solid ${border}` }}
-        >
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+        {/* Compact LeetCode-style Filter & Sort Bar */}
+        <div className="space-y-4">
+          <div
+            className="rounded-2xl p-2 flex flex-wrap items-center gap-2"
+            style={{ background: cardBg, border: `1px solid ${border}` }}
+          >
+            {/* Search */}
             <div className="relative flex-1 min-w-[200px]">
               <span
                 className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 !text-[16px]"
@@ -192,69 +236,178 @@ function ArenaPage({ theme, toggleTheme }) {
               <input
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                placeholder="Search problems..."
-                className="w-full h-10 pl-10 pr-4 rounded-lg text-[13px] outline-none"
+                placeholder="Search questions..."
+                className="w-full h-8 pl-10 pr-4 rounded-lg text-xs outline-none"
                 style={{ background: inputBg, border: `1px solid ${border}`, color: textPri }}
               />
             </div>
 
+            {/* LeetCode-style Sort Button */}
             <div className="flex items-center gap-2 shrink-0">
-              {DIFFS.map(d => {
-                const active = diffFilter === d;
-                const ds = d !== 'All' ? getDiffStyle(d, isDark) : null;
-                return (
-                  <button
-                    key={d}
-                    type="button"
-                    onClick={() => setDiffFilter(d)}
-                    className="plan-btn-flow h-8 px-4 rounded-lg text-xs font-medium cursor-pointer"
-                    style={
-                      active
-                        ? (ds
-                          ? { background: ds.bg, color: ds.color, border: `1px solid ${ds.border}` }
-                          : { background: btnBg, color: btnFg, border: btnBorder })
-                        : { background: surfLow, color: textSec, border: `1px solid ${border}` }
-                    }
+              <div
+                className="h-8 rounded-lg inline-flex items-center overflow-hidden border"
+                style={{ background: surfLow, borderColor: border }}
+              >
+                <select
+                  value={sortBy}
+                  onChange={e => setSortBy(e.target.value)}
+                  aria-label="Sort questions by"
+                  className="h-full pl-2 pr-1 text-xs font-medium bg-transparent outline-none cursor-pointer"
+                  style={{ color: textPri }}
+                >
+                  <option value="number" style={{ background: isDark ? '#18181B' : '#FFFFFF', color: textPri }}># Number</option>
+                  <option value="diff" style={{ background: isDark ? '#18181B' : '#FFFFFF', color: textPri }}>Difficulty</option>
+                  <option value="title" style={{ background: isDark ? '#18181B' : '#FFFFFF', color: textPri }}>Title</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={() => setSortDir(prev => (prev === 'asc' ? 'desc' : 'asc'))}
+                  title={sortDir === 'asc' ? 'Ascending — click for descending' : 'Descending — click for ascending'}
+                  className="h-full px-2 flex items-center justify-center border-l cursor-pointer hover:opacity-80"
+                  style={{ borderColor: border, color: textPri }}
+                >
+                  <span
+                    className="material-symbols-outlined !text-[16px] sort-arrow-icon"
+                    style={{ transform: sortDir === 'desc' ? 'rotate(180deg)' : 'rotate(0deg)' }}
                   >
-                    {d}
-                  </button>
-                );
-              })}
+                    arrow_upward
+                  </span>
+                </button>
+              </div>
+
+              {/* Filter Toggle Button */}
+              <button
+                type="button"
+                onClick={() => setShowFilters(v => !v)}
+                className="plan-btn-flow h-8 px-4 rounded-lg text-xs font-medium inline-flex items-center gap-2 cursor-pointer"
+                style={
+                  showFilters || activeFilterCount > 0
+                    ? { background: btnBg, color: btnFg, border: btnBorder }
+                    : { background: surfLow, color: textSec, border: `1px solid ${border}` }
+                }
+              >
+                <span className="material-symbols-outlined !text-[16px]">filter_list</span>
+                <span>Filter{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
+              </button>
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            {TOPICS.map(t => {
-              const active = topicFilter === t;
-              return (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setTopicFilter(t)}
-                  className="plan-btn-flow h-8 px-4 rounded-lg text-xs font-medium cursor-pointer"
-                  style={
-                    active
-                      ? { background: btnBg, color: btnFg, border: btnBorder }
-                      : { background: surfLow, color: textSec, border: `1px solid ${border}` }
-                  }
-                >
-                  {t}
-                </button>
-              );
-            })}
-          </div>
+          {/* Collapsible Topic & Difficulty Filter Bar */}
+          {showFilters && (
+            <div
+              className="rounded-2xl p-4 space-y-4 arena-sort-row"
+              style={{ background: cardBg, border: `1px solid ${border}` }}
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-medium uppercase tracking-[0.06em] mr-2" style={{ color: textSec }}>
+                  Difficulty
+                </span>
+                {DIFFS.map(d => {
+                  const active = diffFilter === d;
+                  const ds = d !== 'All' ? getDiffStyle(d, isDark) : null;
+                  return (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => setDiffFilter(d)}
+                      className="plan-btn-flow h-8 px-4 rounded-lg text-xs font-medium cursor-pointer"
+                      style={
+                        active
+                          ? (ds
+                            ? { background: ds.bg, color: ds.color, border: `1px solid ${ds.border}` }
+                            : { background: btnBg, color: btnFg, border: btnBorder })
+                          : { background: surfLow, color: textSec, border: `1px solid ${border}` }
+                      }
+                    >
+                      {d}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-medium uppercase tracking-[0.06em] mr-2" style={{ color: textSec }}>
+                  Topic
+                </span>
+                {TOPICS.map(t => {
+                  const active = topicFilter === t;
+                  return (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setTopicFilter(t)}
+                      className="plan-btn-flow h-8 px-4 rounded-lg text-xs font-medium cursor-pointer"
+                      style={
+                        active
+                          ? { background: btnBg, color: btnFg, border: btnBorder }
+                          : { background: surfLow, color: textSec, border: `1px solid ${border}` }
+                      }
+                    >
+                      {t}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* Question List — 8px grid */}
-        <div className="rounded-2xl overflow-hidden" style={{ background: cardBg, border: `1px solid ${border}` }}>
+        {/* Question List — NO horizontal divider lines */}
+        <div className="rounded-2xl overflow-hidden py-2" style={{ background: cardBg, border: `1px solid ${border}` }}>
+          {/* Interactive sortable column headers */}
           <div
-            className="hidden sm:grid grid-cols-12 items-center h-10 px-6 text-[11px] font-medium uppercase tracking-[0.06em] border-b"
-            style={{ color: textSec, borderColor: border }}
+            className="hidden sm:grid grid-cols-12 items-center h-10 px-6 text-[11px] font-medium uppercase tracking-[0.06em]"
+            style={{ color: textSec }}
           >
-            <span className="col-span-1">#</span>
-            <span className="col-span-5">Problem</span>
+            <button
+              type="button"
+              onClick={() => handleSortClick('number')}
+              className="col-span-1 flex items-center gap-1 text-left cursor-pointer hover:opacity-80"
+              style={{ color: sortBy === 'number' ? textPri : textSec }}
+            >
+              <span>#</span>
+              {sortBy === 'number' && (
+                <span
+                  className="material-symbols-outlined !text-[14px] sort-arrow-icon"
+                  style={{ transform: sortDir === 'desc' ? 'rotate(180deg)' : 'rotate(0deg)' }}
+                >
+                  arrow_upward
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSortClick('title')}
+              className="col-span-5 flex items-center gap-1 text-left cursor-pointer hover:opacity-80"
+              style={{ color: sortBy === 'title' ? textPri : textSec }}
+            >
+              <span>Problem</span>
+              {sortBy === 'title' && (
+                <span
+                  className="material-symbols-outlined !text-[14px] sort-arrow-icon"
+                  style={{ transform: sortDir === 'desc' ? 'rotate(180deg)' : 'rotate(0deg)' }}
+                >
+                  arrow_upward
+                </span>
+              )}
+            </button>
             <span className="col-span-2">Topic</span>
-            <span className="col-span-2">Difficulty</span>
+            <button
+              type="button"
+              onClick={() => handleSortClick('diff')}
+              className="col-span-2 flex items-center gap-1 text-left cursor-pointer hover:opacity-80"
+              style={{ color: sortBy === 'diff' ? textPri : textSec }}
+            >
+              <span>Difficulty</span>
+              {sortBy === 'diff' && (
+                <span
+                  className="material-symbols-outlined !text-[14px] sort-arrow-icon"
+                  style={{ transform: sortDir === 'desc' ? 'rotate(180deg)' : 'rotate(0deg)' }}
+                >
+                  arrow_upward
+                </span>
+              )}
+            </button>
             <span className="col-span-2 text-right">Action</span>
           </div>
 
@@ -264,30 +417,31 @@ function ArenaPage({ theme, toggleTheme }) {
               <p className="text-[13px]">No problems match these filters.</p>
             </div>
           ) : (
-            <div className="divide-y" style={{ borderColor: border }}>
-              {filtered.map(q => {
+            <div key={listAnimKey} className="px-2 space-y-1">
+              {filtered.map((q, idx) => {
                 const ds = getDiffStyle(q.diff, isDark);
                 const solved = solvedSlugs.has(q.slug);
                 return (
                   <div
                     key={q.id}
-                    className="grid grid-cols-1 sm:grid-cols-12 items-center gap-4 px-6 py-4 transition-colors"
+                    className="arena-sort-row grid grid-cols-1 sm:grid-cols-12 items-center gap-4 px-4 py-3 rounded-xl transition-colors"
+                    style={{ animationDelay: `${Math.min(idx, 12) * 20}ms` }}
                     onMouseEnter={e => {
                       e.currentTarget.style.background = isDark
-                        ? 'rgba(255,255,255,0.03)'
-                        : 'rgba(9,9,11,0.025)';
+                        ? 'rgba(255,255,255,0.035)'
+                        : 'rgba(9,9,11,0.03)';
                     }}
                     onMouseLeave={e => {
                       e.currentTarget.style.background = 'transparent';
                     }}
                   >
-                    <span className="hidden sm:block sm:col-span-1 text-xs font-mono" style={{ color: textSec }}>
+                    <span className="hidden sm:block sm:col-span-1 text-[11px] font-mono" style={{ color: textSec }}>
                       {String(q.number).padStart(2, '0')}
                     </span>
 
                     <div className="sm:col-span-5 min-w-0">
                       <div className="flex items-center gap-2 min-w-0">
-                        <h3 className="text-[13px] font-semibold truncate" style={{ color: textPri }}>
+                        <h3 className="text-xs font-medium truncate" style={{ color: textPri }}>
                           {q.title}
                         </h3>
                         {solved && (
@@ -333,8 +487,12 @@ function ArenaPage({ theme, toggleTheme }) {
                           href={`https://leetcode.com/problems/${q.slug}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="plan-btn-flow h-8 px-2 rounded-lg text-[11px] font-medium flex items-center gap-1"
-                          style={{ background: inputBg, color: textSec, border: `1px solid ${border}` }}
+                          className="plan-btn-flow h-8 px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 shrink-0"
+                          style={{
+                            background: isDark ? 'rgba(255, 161, 22, 0.14)' : 'rgba(245, 158, 11, 0.12)',
+                            color: isDark ? '#FBBF24' : '#B45309',
+                            border: isDark ? '1px solid rgba(255, 161, 22, 0.36)' : '1px solid rgba(217, 119, 6, 0.34)',
+                          }}
                           title="Open on LeetCode"
                         >
                           <span>LC</span>
