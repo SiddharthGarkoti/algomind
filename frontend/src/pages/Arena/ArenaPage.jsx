@@ -7,6 +7,7 @@ import { ARENA_QUESTIONS } from '../../data/arenaQuestions.js';
 
 const DIFFS = ['All', 'Easy', 'Medium', 'Hard'];
 const DIFF_RANK = { Easy: 1, Medium: 2, Hard: 3 };
+const PAGE_SIZE = 50;
 
 const DATA_STRUCTURES = [
   'Arrays', 'Strings', 'Linked List', 'Stack', 'Queue', 'Hash Table',
@@ -21,36 +22,82 @@ const ALGORITHMS = [
   'Math', 'Monotonic Stack', 'Intervals',
 ];
 
-const ALL_COMPANIES = [
-  'Adobe', 'Airbnb', 'Amazon', 'Apple', 'Atlassian', 'Bloomberg', 'ByteDance',
-  'Cisco', 'Coinbase', 'DoorDash', 'Dropbox', 'Goldman Sachs', 'Google', 'IBM',
-  'Intel', 'LinkedIn', 'Meta', 'Microsoft', 'Netflix', 'Nvidia', 'Oracle',
-  'Palantir', 'PayPal', 'Pinterest', 'Qualcomm', 'Reddit', 'Salesforce', 'Snap',
-  'Spotify', 'Stripe', 'TikTok', 'Uber', 'Visa', 'VMware', 'Walmart', 'X',
-];
-
 const TOPIC_ALIASES = {
   arrays: ['array', 'arrays'],
   strings: ['string', 'strings'],
   dp: ['dp', 'dynamic programming'],
   trees: ['tree', 'trees', 'binary tree'],
-  graphs: ['graph', 'graphs'],
-  heap: ['heap', 'priority queue'],
+  graphs: ['graph', 'graphs', 'graph theory'],
+  heap: ['heap', 'priority queue', 'heap (priority queue)'],
   'hash table': ['hash', 'hash table', 'hashmap'],
   'linked list': ['linked list', 'linked-list'],
   'binary search': ['binary search', 'binary-search'],
   bst: ['bst', 'binary search tree'],
   'union find': ['union find', 'dsu', 'disjoint set'],
+  bfs: ['bfs', 'breadth-first search'],
+  dfs: ['dfs', 'depth-first search'],
+  'segment tree': ['segment tree'],
+  'fenwick tree': ['fenwick tree', 'binary indexed tree'],
+  'divide & conquer': ['divide and conquer', 'divide & conquer'],
+  sql: ['sql', 'database'],
+  lld: ['lld', 'design'],
+  queue: ['queue'],
+  stack: ['stack'],
+  'monotonic stack': ['monotonic stack'],
 };
 
-function matchesTopic(questionTopic, selectedTopic) {
+function matchesTopic(question, selectedTopic) {
   if (selectedTopic === 'All') return true;
-  const qt = String(questionTopic || '').trim().toLowerCase();
   const st = String(selectedTopic || '').trim().toLowerCase();
-  if (qt === st) return true;
-  const aliases = TOPIC_ALIASES[st];
-  if (aliases && aliases.includes(qt)) return true;
-  return false;
+  const candidates = [
+    String(question.topic || '').trim().toLowerCase(),
+    ...(Array.isArray(question.tags) ? question.tags.map(t => String(t).trim().toLowerCase()) : []),
+  ];
+  const aliases = TOPIC_ALIASES[st] || [st];
+  return candidates.some(c => c === st || aliases.some(a => c === a || (a.length >= 4 && c.includes(a))));
+}
+
+function getBucketForSlug(slug) {
+  let sum = 0;
+  for (let i = 0; i < slug.length; i++) sum += slug.charCodeAt(i);
+  return String(sum % 16);
+}
+
+// Module-level caches so navigating back to Arena or re-opening a bucket is instant
+let cachedIndex = null;
+let cachedIndexPromise = null;
+const detailBucketCache = new Map();
+
+function loadArenaIndex() {
+  if (cachedIndex) return Promise.resolve(cachedIndex);
+  if (cachedIndexPromise) return cachedIndexPromise;
+  cachedIndexPromise = fetch('/data/arena-index.json')
+    .then(r => (r.ok ? r.json() : null))
+    .then(data => {
+      if (data && Array.isArray(data.questions)) {
+        cachedIndex = data;
+      }
+      return cachedIndex;
+    })
+    .catch(() => null)
+    .finally(() => { cachedIndexPromise = null; });
+  return cachedIndexPromise;
+}
+
+async function loadQuestionDetail(slug) {
+  const b = getBucketForSlug(slug);
+  if (detailBucketCache.has(b)) {
+    return detailBucketCache.get(b)?.[slug] || null;
+  }
+  try {
+    const res = await fetch(`/data/arena-details/${b}.json`);
+    if (!res.ok) return null;
+    const payload = await res.json();
+    detailBucketCache.set(b, payload);
+    return payload?.[slug] || null;
+  } catch {
+    return null;
+  }
 }
 
 function getDiffStyle(diff, isDark) {
@@ -81,26 +128,74 @@ function ArenaPage({ theme, toggleTheme }) {
   const [topicFilter, setTopicFilter] = useState('All');
   const [diffFilter, setDiffFilter] = useState('All');
   const [companyFilter, setCompanyFilter] = useState('All');
+  const [companySearch, setCompanySearch] = useState('');
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState('number'); // 'number' | 'diff' | 'title' | 'company'
-  const [sortDir, setSortDir] = useState('asc'); // 'asc' | 'desc' (ascending default)
+  const [sortDir, setSortDir] = useState('asc'); // ascending default
   const [showFilters, setShowFilters] = useState(false);
   const [showCompanies, setShowCompanies] = useState(false);
+  const [page, setPage] = useState(1);
+  const [openingId, setOpeningId] = useState(null);
+
+  const [importedData, setImportedData] = useState(() => cachedIndex);
+  const [loadingBank, setLoadingBank] = useState(() => !cachedIndex);
+
+  useEffect(() => {
+    if (cachedIndex) return;
+    let alive = true;
+    loadArenaIndex().then(data => {
+      if (!alive) return;
+      if (data) setImportedData(data);
+      setLoadingBank(false);
+    });
+    return () => { alive = false; };
+  }, []);
+
+  const allQuestions = useMemo(() => {
+    const curated = ARENA_QUESTIONS.map(q => ({ ...q, isCurated: true, isLc: Boolean(q.slug) }));
+    const extra = importedData?.questions;
+    if (!Array.isArray(extra) || extra.length === 0) return curated;
+    const mapped = extra.map(item => ({
+      id: item.id,
+      number: item.n,
+      title: item.t,
+      slug: item.s,
+      diff: item.d,
+      topic: item.tp,
+      tags: item.tg || [item.tp],
+      companies: item.c || [],
+      isLc: item.lc === 1,
+      isCurated: false,
+    }));
+    return [...curated, ...mapped];
+  }, [importedData]);
 
   const allCompanies = useMemo(() => {
-    const set = new Set(ALL_COMPANIES);
-    ARENA_QUESTIONS.forEach(q => {
-      (q.companies || []).forEach(c => {
-        if (c && String(c).trim()) set.add(String(c).trim());
-      });
-    });
-    return ['All', ...Array.from(set).sort((a, b) => a.localeCompare(b))];
-  }, []);
+    const ordered = [];
+    const seen = new Set();
+    const push = (name) => {
+      const clean = String(name || '').trim();
+      if (!clean) return;
+      const key = clean.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      ordered.push(clean);
+    };
+    (importedData?.companies || []).forEach(push);
+    ARENA_QUESTIONS.forEach(q => (q.companies || []).forEach(push));
+    return ordered;
+  }, [importedData]);
+
+  const visibleCompanies = useMemo(() => {
+    const q = companySearch.trim().toLowerCase();
+    if (!q) return ['All', ...allCompanies.slice(0, 42)];
+    return ['All', ...allCompanies.filter(c => c.toLowerCase().includes(q)).slice(0, 60)];
+  }, [allCompanies, companySearch]);
 
   const [selected, setSelected] = useState(() => {
     const savedId = sessionStorage.getItem('algomind_arena_selected_id');
     if (savedId === 'blank') return null;
-    if (savedId && savedId.startsWith('custom-')) {
+    if (savedId && (savedId.startsWith('custom-') || savedId.startsWith('imaira-'))) {
       try {
         const customRaw = sessionStorage.getItem('algomind_arena_custom_question');
         if (customRaw) {
@@ -144,10 +239,62 @@ function ArenaPage({ theme, toggleTheme }) {
       return;
     }
     if (q?.id) {
-      if (!String(q.id).startsWith('custom-')) {
+      const idStr = String(q.id);
+      if (idStr.startsWith('custom-') || idStr.startsWith('imaira-')) {
+        try { sessionStorage.setItem('algomind_arena_custom_question', JSON.stringify(q)); } catch {}
+      } else {
         sessionStorage.removeItem('algomind_arena_custom_question');
       }
-      sessionStorage.setItem('algomind_arena_selected_id', String(q.id));
+      sessionStorage.setItem('algomind_arena_selected_id', idStr);
+    }
+  };
+
+  const handleSolveQuestion = async (q) => {
+    if (q.isCurated) {
+      handleSetSelected(q);
+      handleSetShowIDE(true);
+      return;
+    }
+    setOpeningId(q.id);
+    try {
+      const detail = await loadQuestionDetail(q.slug);
+      const fullQ = {
+        id: `imaira-${q.slug}`,
+        number: q.number,
+        title: q.title,
+        slug: q.slug,
+        diff: q.diff,
+        topic: q.topic,
+        tags: q.tags,
+        companies: q.companies,
+        externalUrl: q.isLc ? `https://leetcode.com/problems/${q.slug}/` : null,
+        platform: 'leetcode',
+        statement: detail?.st || q.title,
+        hints: detail?.kw?.length
+          ? [`Key concepts: ${detail.kw.join(', ')}`]
+          : ['Break the problem down into the smallest subcase and check constraints.'],
+        examples: [],
+        constraints: [],
+        starterCode: {
+          python: detail?.py || `# ${q.title}\n# Write your solution below:\n`,
+          cpp: `// ${q.title}\n// Write your solution below:\n`,
+          java: `// ${q.title}\n// Write your solution below:\n`,
+          javascript: `// ${q.title}\n// Write your solution below:\n`,
+        },
+        testCases: [
+          { id: 1, label: 'Case 1', paramName: 'input', inputValue: '', expectedOutput: '' },
+        ],
+        solution: {
+          approach: q.topic,
+          timeComplexity: 'See notes',
+          spaceComplexity: 'See notes',
+          explanation: detail?.sol || 'Open on LeetCode or ask Milo for a step-by-step walkthrough.',
+        },
+      };
+      handleSetSelected(fullQ);
+      handleSetShowIDE(true);
+    } finally {
+      setOpeningId(null);
     }
   };
 
@@ -158,6 +305,7 @@ function ArenaPage({ theme, toggleTheme }) {
       setSortBy(field);
       setSortDir('asc');
     }
+    setPage(1);
   };
 
   // Load solved slugs from local cache first; refresh once per 10-min TTL
@@ -193,6 +341,10 @@ function ArenaPage({ theme, toggleTheme }) {
       .catch(() => {});
   }, [isAuthenticated, cacheKey]);
 
+  useEffect(() => {
+    setPage(1);
+  }, [topicFilter, diffFilter, companyFilter, search, sortBy, sortDir]);
+
   // Unified monochrome theme tokens
   const cardBg = isDark
     ? 'linear-gradient(145deg, #161619 0%, #121215 48%, #0E0E10 100%)'
@@ -211,8 +363,8 @@ function ArenaPage({ theme, toggleTheme }) {
 
   const filtered = useMemo(() => {
     const qLower = search.trim().toLowerCase();
-    const list = ARENA_QUESTIONS.filter(q => {
-      const matchTopic = matchesTopic(q.topic, topicFilter);
+    const list = allQuestions.filter(q => {
+      const matchTopic = matchesTopic(q, topicFilter);
       const matchDiff = diffFilter === 'All' || q.diff === diffFilter;
       const matchCompany = companyFilter === 'All' || (q.companies || []).some(c => String(c).toLowerCase() === companyFilter.toLowerCase());
       const matchSearch = !qLower || q.title.toLowerCase().includes(qLower) || String(q.number).includes(qLower);
@@ -236,13 +388,18 @@ function ArenaPage({ theme, toggleTheme }) {
       }
       return (a.number - b.number) * dir;
     });
-  }, [topicFilter, diffFilter, companyFilter, search, sortBy, sortDir]);
+  }, [allQuestions, topicFilter, diffFilter, companyFilter, search, sortBy, sortDir]);
 
-  const filterPanelCount = (topicFilter !== 'All' ? 1 : 0) + (diffFilter !== 'All' ? 1 : 0);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pageItems = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
+  const hasAnyFilter = topicFilter !== 'All' || diffFilter !== 'All' || companyFilter !== 'All' || search.trim().length > 0;
   const clearAllFilters = () => {
     setTopicFilter('All');
     setDiffFilter('All');
     setCompanyFilter('All');
+    setCompanySearch('');
     setSearch('');
   };
 
@@ -259,12 +416,12 @@ function ArenaPage({ theme, toggleTheme }) {
     );
   }
 
-  const listAnimKey = `${sortBy}-${sortDir}-${topicFilter}-${diffFilter}-${companyFilter}`;
+  const listAnimKey = `${sortBy}-${sortDir}-${topicFilter}-${diffFilter}-${companyFilter}-${safePage}`;
 
   return (
     <DashboardLayout theme={theme} toggleTheme={toggleTheme}>
       <div className="w-full space-y-6 pb-16">
-        {/* Header — larger "Arena" title */}
+        {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b" style={{ borderColor: border }}>
           <div>
             <h1
@@ -274,7 +431,9 @@ function ArenaPage({ theme, toggleTheme }) {
               Arena
             </h1>
             <p className="text-xs mt-2" style={{ color: textSec }}>
-              Practice problems or open a blank editor workspace.
+              {loadingBank
+                ? 'Loading question bank...'
+                : `${allQuestions.length.toLocaleString()} problems ready · practice or open a blank workspace.`}
             </p>
           </div>
           <button
@@ -288,13 +447,12 @@ function ArenaPage({ theme, toggleTheme }) {
           </button>
         </div>
 
-        {/* Compact LeetCode-style Filter & Sort Bar */}
+        {/* Filter & Sort Bar */}
         <div className="space-y-4">
           <div
             className="rounded-2xl p-2 flex flex-wrap items-center gap-2"
             style={{ background: cardBg, border: `1px solid ${border}` }}
           >
-            {/* Search */}
             <div className="relative flex-1 min-w-[200px]">
               <span
                 className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 !text-[16px]"
@@ -311,7 +469,6 @@ function ArenaPage({ theme, toggleTheme }) {
               />
             </div>
 
-            {/* LeetCode-style Sort Button */}
             <div className="flex items-center gap-2 shrink-0">
               <div
                 className="h-8 rounded-lg inline-flex items-center overflow-hidden border"
@@ -345,7 +502,6 @@ function ArenaPage({ theme, toggleTheme }) {
                 </button>
               </div>
 
-              {/* Separate By Company Button */}
               <button
                 type="button"
                 onClick={() => {
@@ -363,7 +519,6 @@ function ArenaPage({ theme, toggleTheme }) {
                 <span>{companyFilter !== 'All' ? companyFilter : 'By Company'}</span>
               </button>
 
-              {/* Topics & Difficulty Filter Toggle Button */}
               <button
                 type="button"
                 onClick={() => {
@@ -372,7 +527,7 @@ function ArenaPage({ theme, toggleTheme }) {
                 }}
                 className="plan-btn-flow h-8 px-4 rounded-lg text-xs font-medium inline-flex items-center gap-2 cursor-pointer"
                 style={
-                  showFilters || filterPanelCount > 0
+                  showFilters || topicFilter !== 'All' || diffFilter !== 'All'
                     ? { background: btnBg, color: btnFg, border: btnBorder }
                     : { background: surfLow, color: textSec, border: `1px solid ${border}` }
                 }
@@ -383,29 +538,38 @@ function ArenaPage({ theme, toggleTheme }) {
             </div>
           </div>
 
-          {/* Dedicated By Company Panel */}
+          {/* Dedicated By Company Panel (searchable across all 423+ companies) */}
           {showCompanies && (
             <div
               className="rounded-2xl p-4 space-y-4 arena-sort-row"
               style={{ background: cardBg, border: `1px solid ${border}` }}
             >
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[11px] font-medium uppercase tracking-[0.06em]" style={{ color: textSec }}>
                   By Company
                 </span>
-                {companyFilter !== 'All' && (
-                  <button
-                    type="button"
-                    onClick={() => setCompanyFilter('All')}
-                    className="text-[11px] font-medium cursor-pointer hover:opacity-80"
-                    style={{ color: textSec }}
-                  >
-                    Clear
-                  </button>
-                )}
+                <div className="flex items-center gap-2">
+                  <input
+                    value={companySearch}
+                    onChange={e => setCompanySearch(e.target.value)}
+                    placeholder="Filter companies..."
+                    className="h-8 px-3 rounded-lg text-xs outline-none w-48"
+                    style={{ background: inputBg, border: `1px solid ${border}`, color: textPri }}
+                  />
+                  {companyFilter !== 'All' && (
+                    <button
+                      type="button"
+                      onClick={() => setCompanyFilter('All')}
+                      className="text-[11px] font-medium cursor-pointer hover:opacity-80"
+                      style={{ color: textSec }}
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
               </div>
-              <div className="flex flex-wrap gap-2">
-                {allCompanies.map(c => {
+              <div className="flex flex-wrap gap-2 max-h-56 overflow-y-auto custom-scrollbar pr-1">
+                {visibleCompanies.map(c => {
                   const active = companyFilter === c;
                   return (
                     <button
@@ -427,7 +591,7 @@ function ArenaPage({ theme, toggleTheme }) {
             </div>
           )}
 
-          {/* Collapsible Difficulty, Data Structures & Algorithms Filter Panel */}
+          {/* Collapsible Difficulty, Data Structures & Algorithms Panel */}
           {showFilters && (
             <div
               className="rounded-2xl p-4 space-y-4 arena-sort-row"
@@ -460,7 +624,7 @@ function ArenaPage({ theme, toggleTheme }) {
                     );
                   })}
                 </div>
-                {(filterPanelCount > 0 || companyFilter !== 'All') && (
+                {hasAnyFilter && (
                   <button
                     type="button"
                     onClick={clearAllFilters}
@@ -539,9 +703,8 @@ function ArenaPage({ theme, toggleTheme }) {
           )}
         </div>
 
-        {/* Question List — NO horizontal divider lines */}
+        {/* Question List — borderless rows, paginated at 50 */}
         <div className="rounded-2xl overflow-hidden py-2" style={{ background: cardBg, border: `1px solid ${border}` }}>
-          {/* Interactive sortable column headers */}
           <div
             className="hidden sm:grid grid-cols-12 items-center h-10 px-6 text-[11px] font-medium uppercase tracking-[0.06em]"
             style={{ color: textSec }}
@@ -598,14 +761,15 @@ function ArenaPage({ theme, toggleTheme }) {
             </div>
           ) : (
             <div key={listAnimKey} className="px-2 space-y-1">
-              {filtered.map((q, idx) => {
+              {pageItems.map((q, idx) => {
                 const ds = getDiffStyle(q.diff, isDark);
                 const solved = solvedSlugs.has(q.slug);
+                const isOpening = openingId === q.id;
                 return (
                   <div
                     key={q.id}
                     className="arena-sort-row grid grid-cols-1 sm:grid-cols-12 items-center gap-4 px-4 py-3 rounded-xl transition-colors"
-                    style={{ animationDelay: `${Math.min(idx, 12) * 20}ms` }}
+                    style={{ animationDelay: `${Math.min(idx, 12) * 16}ms` }}
                     onMouseEnter={e => {
                       e.currentTarget.style.background = isDark
                         ? 'rgba(255,255,255,0.035)'
@@ -635,7 +799,7 @@ function ArenaPage({ theme, toggleTheme }) {
                       </div>
                     </div>
 
-                    <div className="sm:col-span-2 text-xs" style={{ color: textSec }}>
+                    <div className="sm:col-span-2 text-xs truncate" style={{ color: textSec }}>
                       {q.topic}
                     </div>
 
@@ -651,15 +815,16 @@ function ArenaPage({ theme, toggleTheme }) {
                     <div className="sm:col-span-2 flex items-center sm:justify-end gap-2">
                       <button
                         type="button"
-                        onClick={() => { handleSetSelected(q); handleSetShowIDE(true); }}
-                        className="plan-btn-flow h-8 px-4 rounded-lg text-xs font-semibold cursor-pointer"
+                        disabled={isOpening}
+                        onClick={() => handleSolveQuestion(q)}
+                        className="plan-btn-flow h-8 px-4 rounded-lg text-xs font-semibold cursor-pointer disabled:opacity-50"
                         style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}
                       >
-                        Solve
+                        {isOpening ? 'Opening...' : 'Solve'}
                       </button>
-                      {q.slug && (
+                      {q.slug && q.isLc && (
                         <a
-                          href={`https://leetcode.com/problems/${q.slug}`}
+                          href={`https://leetcode.com/problems/${q.slug}/`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="plan-btn-flow h-8 px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 shrink-0"
@@ -678,6 +843,38 @@ function ArenaPage({ theme, toggleTheme }) {
                   </div>
                 );
               })}
+            </div>
+          )}
+
+          {/* Pagination Footer */}
+          {totalPages > 1 && (
+            <div className="mt-4 px-6 py-3 flex items-center justify-between gap-4 border-t" style={{ borderColor: border }}>
+              <span className="text-[11px] font-mono" style={{ color: textSec }}>
+                {((safePage - 1) * PAGE_SIZE) + 1}–{Math.min(safePage * PAGE_SIZE, filtered.length)} of {filtered.length.toLocaleString()}
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => { setPage(p => Math.max(1, p - 1)); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                  className="plan-btn-flow h-8 px-3 rounded-lg text-xs font-medium cursor-pointer disabled:opacity-40"
+                  style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}
+                >
+                  Prev
+                </button>
+                <span className="text-xs font-mono px-2" style={{ color: textSec }}>
+                  {safePage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => { setPage(p => Math.min(totalPages, p + 1)); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                  className="plan-btn-flow h-8 px-3 rounded-lg text-xs font-medium cursor-pointer disabled:opacity-40"
+                  style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}
+                >
+                  Next
+                </button>
+              </div>
             </div>
           )}
         </div>

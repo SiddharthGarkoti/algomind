@@ -405,7 +405,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                   setSelected(null);
                   return;
                 }
-                const found = ARENA_QUESTIONS.find(q => q.id === Number(e.target.value));
+                const found = ARENA_QUESTIONS.find(q => String(q.id) === e.target.value);
                 if (found) setSelected(found);
               }}
               className="text-xs font-semibold bg-transparent outline-none cursor-pointer truncate max-w-[320px]"
@@ -414,6 +414,11 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
               <option value="blank" style={{ background: panelBg, color: textPri }}>
                 Blank Workspace
               </option>
+              {question && !ARENA_QUESTIONS.some(q => String(q.id) === String(question.id)) && (
+                <option value={question.id} style={{ background: panelBg, color: textPri }}>
+                  {question.number}. {question.title} ({question.diff})
+                </option>
+              )}
               {ARENA_QUESTIONS.map(q => (
                 <option key={q.id} value={q.id} style={{ background: panelBg, color: textPri }}>
                   {q.number}. {q.title} ({q.diff})
