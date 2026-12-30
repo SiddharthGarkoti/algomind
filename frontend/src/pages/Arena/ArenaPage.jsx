@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import DashboardLayout from '../../components/layout/DashboardLayout.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import api from '../../utils/api.js';
@@ -136,6 +136,91 @@ function ArenaPage({ theme, toggleTheme }) {
   const [showCompanies, setShowCompanies] = useState(false);
   const [page, setPage] = useState(1);
   const [openingId, setOpeningId] = useState(null);
+  const bounceRef = useRef(null);
+
+  // 60fps GPU rubber-band bounce at the bottom of the Arena page
+  useEffect(() => {
+    let pull = 0;
+    let resetTimer = null;
+    let touchStartY = null;
+
+    const applyTransform = (offset, spring = false) => {
+      const el = bounceRef.current;
+      if (!el) return;
+      el.style.transition = spring
+        ? 'transform 460ms cubic-bezier(0.22, 1.45, 0.36, 1)'
+        : 'transform 80ms linear';
+      el.style.transform = offset > 0 ? `translate3d(0, -${offset}px, 0)` : 'translate3d(0, 0, 0)';
+    };
+
+    const scheduleSpringBack = () => {
+      if (resetTimer) clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => {
+        pull = 0;
+        applyTransform(0, true);
+      }, 90);
+    };
+
+    const isAtBottom = () => {
+      const doc = document.documentElement;
+      const scrollY = window.scrollY || doc.scrollTop || 0;
+      const maxScroll = Math.max(0, doc.scrollHeight - window.innerHeight);
+      return maxScroll > 0 && scrollY >= maxScroll - 2;
+    };
+
+    const onWheel = (e) => {
+      if (e.deltaY > 0 && isAtBottom()) {
+        // Rubber-band damping capped at 44px
+        const step = Math.min(18, e.deltaY * 0.16);
+        pull = Math.min(44, pull + step * (1 - pull / 52));
+        applyTransform(pull, false);
+        scheduleSpringBack();
+      } else if (pull > 0 && e.deltaY < 0) {
+        pull = 0;
+        applyTransform(0, true);
+      }
+    };
+
+    const onTouchStart = (e) => {
+      touchStartY = e.touches?.[0]?.clientY ?? null;
+    };
+
+    const onTouchMove = (e) => {
+      if (touchStartY === null) return;
+      const currentY = e.touches?.[0]?.clientY ?? touchStartY;
+      const delta = touchStartY - currentY; // > 0 means pulling down to bottom
+      if (delta > 0 && isAtBottom()) {
+        pull = Math.min(48, Math.pow(delta, 0.78));
+        applyTransform(pull, false);
+      } else if (pull > 0 && delta <= 0) {
+        pull = 0;
+        applyTransform(0, true);
+      }
+    };
+
+    const onTouchEnd = () => {
+      touchStartY = null;
+      if (pull > 0) {
+        pull = 0;
+        applyTransform(0, true);
+      }
+    };
+
+    window.addEventListener('wheel', onWheel, { passive: true });
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', onTouchEnd, { passive: true });
+
+    return () => {
+      if (resetTimer) clearTimeout(resetTimer);
+      window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', onTouchEnd);
+    };
+  }, [showIDE]);
 
   const [importedData, setImportedData] = useState(() => cachedIndex);
   const [loadingBank, setLoadingBank] = useState(() => !cachedIndex);
@@ -420,7 +505,11 @@ function ArenaPage({ theme, toggleTheme }) {
 
   return (
     <DashboardLayout theme={theme} toggleTheme={toggleTheme}>
-      <div className="w-full space-y-6 pb-16">
+      <div
+        ref={bounceRef}
+        className="w-full space-y-6 pb-16"
+        style={{ willChange: 'transform', overscrollBehaviorY: 'contain' }}
+      >
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b" style={{ borderColor: border }}>
           <div>
