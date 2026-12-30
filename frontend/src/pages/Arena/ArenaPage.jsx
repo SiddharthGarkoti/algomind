@@ -321,10 +321,10 @@ function ArenaPage({ theme, toggleTheme }) {
                   value={sortBy}
                   onChange={e => setSortBy(e.target.value)}
                   aria-label="Sort questions by"
-                  className="h-full pl-2 pr-1 text-xs font-medium bg-transparent outline-none cursor-pointer"
+                  className="h-full pl-3 pr-2 text-xs font-medium bg-transparent outline-none cursor-pointer"
                   style={{ color: textPri }}
                 >
-                  <option value="number" style={{ background: isDark ? '#18181B' : '#FFFFFF', color: textPri }}># Number</option>
+                  <option value="number" style={{ background: isDark ? '#18181B' : '#FFFFFF', color: textPri }}>Default</option>
                   <option value="diff" style={{ background: isDark ? '#18181B' : '#FFFFFF', color: textPri }}>Difficulty</option>
                   <option value="title" style={{ background: isDark ? '#18181B' : '#FFFFFF', color: textPri }}>Title</option>
                   <option value="company" style={{ background: isDark ? '#18181B' : '#FFFFFF', color: textPri }}>Company</option>
@@ -378,7 +378,7 @@ function ArenaPage({ theme, toggleTheme }) {
                 }
               >
                 <span className="material-symbols-outlined !text-[16px]">filter_list</span>
-                <span>Filter{filterPanelCount > 0 ? ` (${filterPanelCount})` : ''}</span>
+                <span>Filter</span>
               </button>
             </div>
           </div>
@@ -546,22 +546,7 @@ function ArenaPage({ theme, toggleTheme }) {
             className="hidden sm:grid grid-cols-12 items-center h-10 px-6 text-[11px] font-medium uppercase tracking-[0.06em]"
             style={{ color: textSec }}
           >
-            <button
-              type="button"
-              onClick={() => handleSortClick('number')}
-              className="col-span-1 flex items-center gap-1 text-left cursor-pointer hover:opacity-80"
-              style={{ color: sortBy === 'number' ? textPri : textSec }}
-            >
-              <span>#</span>
-              {sortBy === 'number' && (
-                <span
-                  className="material-symbols-outlined !text-[14px] sort-arrow-icon"
-                  style={{ transform: sortDir === 'desc' ? 'rotate(180deg)' : 'rotate(0deg)' }}
-                >
-                  arrow_upward
-                </span>
-              )}
-            </button>
+            <span className="col-span-1">#</span>
             <button
               type="button"
               onClick={() => handleSortClick('title')}
