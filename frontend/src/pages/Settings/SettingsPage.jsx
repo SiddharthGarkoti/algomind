@@ -21,14 +21,23 @@ function loadNotifSettings() {
   return { notifPush: true, notifEmail: false, notifChat: true, chatSound: false, notifStreak: true };
 }
 
-/* ── Modern Apple/Fluent Toggle Switch (Zero Emojis) ── */
-function ToggleSwitch({ checked, onChange, label, description, disabled = false, isDark, textPri, textSec }) {
+/* ── Unified Monochrome Toggle Switch ── */
+function ToggleSwitch({ checked, onChange, label, description, disabled = false, isDark, textPri, textSec, border }) {
   const isOn = Boolean(checked);
+  const trackBg = isOn
+    ? (isDark ? '#F4F4F5' : '#18181B')
+    : (isDark ? '#27272A' : '#E4E4E7');
+  const knobBg = isOn
+    ? (isDark ? '#09090B' : '#FFFFFF')
+    : (isDark ? '#A1A1AA' : '#FFFFFF');
+
   return (
-    <div className="flex items-center justify-between py-3.5 px-4 transition-colors hover:bg-black/5 dark:hover:bg-white/5">
-      <div className="pr-4 select-none">
-        <p className="text-sm font-medium" style={{ color: textPri }}>{label}</p>
-        {description && <p className="text-xs mt-0.5 leading-relaxed" style={{ color: textSec }}>{description}</p>}
+    <div className="flex items-center justify-between gap-4 py-3.5 px-1">
+      <div className="min-w-0 select-none">
+        <p className="text-[13px] font-medium" style={{ color: textPri }}>{label}</p>
+        {description && (
+          <p className="text-xs mt-0.5 leading-relaxed" style={{ color: textSec }}>{description}</p>
+        )}
       </div>
       <button
         type="button"
@@ -36,15 +45,16 @@ function ToggleSwitch({ checked, onChange, label, description, disabled = false,
         aria-checked={isOn}
         disabled={disabled}
         onClick={() => !disabled && onChange(!isOn)}
-        className="w-12 h-6 rounded-full relative shrink-0 transition-colors duration-200 focus:outline-none cursor-pointer disabled:opacity-40"
-        style={{
-          background: isOn ? '#6366F1' : (isDark ? '#3E3F44' : '#CBD5E1')
-        }}
+        className="w-11 h-6 rounded-full relative shrink-0 cursor-pointer disabled:opacity-40 transition-colors duration-200"
+        style={{ background: trackBg, border: `1px solid ${isOn ? 'transparent' : border}` }}
       >
         <span
-          className="w-5 h-5 rounded-full bg-white absolute top-0.5 shadow-sm transition-gpu duration-200"
+          className="w-4 h-4 rounded-full absolute top-1/2 left-[3px] will-change-transform"
           style={{
-            left: isOn ? '26px' : '2px'
+            background: knobBg,
+            boxShadow: '0 1px 2px rgba(0,0,0,0.18)',
+            transform: isOn ? 'translate3d(20px, -50%, 0)' : 'translate3d(0, -50%, 0)',
+            transition: 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)',
           }}
         />
       </button>
@@ -52,31 +62,35 @@ function ToggleSwitch({ checked, onChange, label, description, disabled = false,
   );
 }
 
-/* ── Modern Card Container ── */
-function SettingCard({ title, subtitle, icon, children, surface, surfLow, border, textPri, textSec }) {
+/* ── Unified Card Container ── */
+function SettingCard({ title, subtitle, icon, children, isDark, surface, surfLow, border, textPri, textSec }) {
   return (
     <div
-      className="rounded-2xl overflow-hidden transition-gpu duration-200"
+      className="rounded-2xl overflow-hidden"
       style={{
         background: surface,
         border: `1px solid ${border}`,
-        boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
+        boxShadow: isDark ? 'none' : '0 1px 2px rgba(9,9,11,0.04)',
       }}
     >
-      <div className="px-6 py-4 flex items-center justify-between border-b" style={{ borderColor: border, background: surfLow }}>
-        <div className="flex items-center gap-3">
-          {icon && (
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style={{ background: 'rgba(99,102,241,0.1)', color: '#6366F1' }}>
-              <span className="material-symbols-outlined text-lg">{icon}</span>
-            </div>
-          )}
-          <div>
-            <h2 className="text-sm font-semibold tracking-tight" style={{ color: textPri }}>{title}</h2>
-            {subtitle && <p className="text-xs mt-0.5" style={{ color: textSec }}>{subtitle}</p>}
+      <div
+        className="px-5 sm:px-6 py-4 flex items-center gap-3 border-b"
+        style={{ borderColor: border }}
+      >
+        {icon && (
+          <div
+            className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
+            style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}
+          >
+            <span className="material-symbols-outlined !text-[17px]">{icon}</span>
           </div>
+        )}
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold tracking-tight" style={{ color: textPri }}>{title}</h2>
+          {subtitle && <p className="text-xs mt-0.5" style={{ color: textSec }}>{subtitle}</p>}
         </div>
       </div>
-      <div className="p-5 space-y-4">{children}</div>
+      <div className="p-5 sm:p-6 space-y-4">{children}</div>
     </div>
   );
 }
@@ -84,12 +98,14 @@ function SettingCard({ title, subtitle, icon, children, surface, surfLow, border
 export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
   const isDark = theme === 'dark';
   const navigate = useNavigate();
-  const { user, updateUser, isAuthenticated, logout } = useAuth();
+  const { user, updateUser, logout } = useAuth();
 
   // Active navigation tab
-  const [activeTab, setActiveTab] = useState('account'); // 'account' | 'badges' | 'platforms' | 'editor' | 'appearance' | 'notifications' | 'danger'
+  const [activeTab, setActiveTab] = useState('account');
   const tabListRef = useRef(null);
   const [tabIndicatorY, setTabIndicatorY] = useState(0);
+
+  // Featured badges
   const [pinnedBadges, setPinnedBadges] = useState(() => {
     try {
       const raw = localStorage.getItem(`algomind_pinned_badges_${user?.id}`);
@@ -110,11 +126,11 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
       api.get('/analytics/weak-areas/').catch(() => null),
     ]).then(([dashData, topicData]) => {
       if (cancelled) return;
-      const platforms = Array.isArray(dashData?.platforms) ? dashData.platforms : [];
+      const list = Array.isArray(dashData?.platforms) ? dashData.platforms : [];
       const topics = Array.isArray(topicData?.weak_areas) ? topicData.weak_areas : [];
-      const totalSolved = platforms.reduce((s, p) => s + (p.stats?.problems_solved ?? 0), 0);
-      const totalContests = platforms.reduce((s, p) => s + (p.stats?.contests ?? 0), 0);
-      const maxRating = Math.max(0, ...platforms.map(p => p.stats?.rating ?? 0));
+      const totalSolved = list.reduce((s, p) => s + (p.stats?.problems_solved ?? 0), 0);
+      const totalContests = list.reduce((s, p) => s + (p.stats?.contests ?? 0), 0);
+      const maxRating = Math.max(0, ...list.map(p => p.stats?.rating ?? 0));
       const appStreak = typeof user?.streak === 'number' ? user.streak : 0;
       let savedPlan = {};
       try { savedPlan = JSON.parse(localStorage.getItem(`algomind_plan_progress_${user?.id}`) || '{}'); } catch {}
@@ -126,7 +142,7 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
           const name = (t.topic_name || '').toLowerCase();
           if (slugKeywords.some(k => slug.includes(k) || name.includes(k))) count += t.problems_solved || 0;
         }
-        for (const p of platforms) {
+        for (const p of list) {
           for (const ts of p.topic_stats || []) {
             const slug = (ts.topic_slug || '').toLowerCase();
             const name = (ts.topic_name || '').toLowerCase();
@@ -137,7 +153,7 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
         }
         return count;
       };
-      const all = buildAchievements({ totalSolved, bestStreak: appStreak, totalContests, maxRating, completedPlanTopics, getTopicSolved, platforms, user });
+      const all = buildAchievements({ totalSolved, bestStreak: appStreak, totalContests, maxRating, completedPlanTopics, getTopicSolved, platforms: list, user });
       setAvailableBadges(all.filter(b => b.earned));
     }).catch(() => {
       if (!cancelled) setAvailableBadges([]);
@@ -153,14 +169,14 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
       if (prev.includes(id)) {
         next = prev.filter(x => x !== id);
       } else if (prev.length >= 5) {
-        setBadgeSaveMsg('Maximum 5 badges can be featured.');
+        setBadgeSaveMsg('Up to 5 badges can be featured.');
         return prev;
       } else {
         next = [...prev, id];
       }
       try { localStorage.setItem(`algomind_pinned_badges_${user?.id}`, JSON.stringify(next)); } catch {}
       window.dispatchEvent(new CustomEvent('algomind:badges-updated', { detail: next }));
-      setBadgeSaveMsg(`Saved (${next.length}/5 selected)`);
+      setBadgeSaveMsg(`Saved (${next.length}/5)`);
       return next;
     });
   };
@@ -179,7 +195,7 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
   // Connected platforms
   const [platforms, setPlatforms] = useState({
     leetcode: { handle: '', connected: false, stats: null },
-    codeforces: { handle: '', connected: false, stats: null }
+    codeforces: { handle: '', connected: false, stats: null },
   });
   const [lcInput, setLcInput] = useState('');
   const [cfInput, setCfInput] = useState('');
@@ -201,12 +217,27 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
   // Cache clear feedback
   const [cacheCleared, setCacheCleared] = useState(false);
 
-  // Palette tokens
-  const surface = isDark ? '#18191C' : '#FFFFFF';
-  const surfLow = isDark ? '#212226' : '#EDEDEF';
-  const border  = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)';
-  const textPri = isDark ? '#F1F5F9' : '#0F172A';
-  const textSec = isDark ? '#94A3B8' : '#64748B';
+  // Unified palette tokens (matches Dashboard / Analytics / Plan)
+  const surface = isDark
+    ? 'linear-gradient(145deg, #161619 0%, #121215 48%, #0E0E10 100%)'
+    : 'linear-gradient(145deg, #FFFFFF 0%, #F8F8FA 52%, #F3F3F6 100%)';
+  const surfLow = isDark ? '#18181B' : '#F4F4F6';
+  const inputBg = isDark ? '#111113' : '#FFFFFF';
+  const border = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(9,9,11,0.10)';
+  const textPri = isDark ? '#F4F4F5' : '#09090B';
+  const textSec = isDark ? '#A1A1AA' : '#52525B';
+  const btnBg = isDark ? '#F4F4F5' : '#FFFFFF';
+  const btnFg = isDark ? '#09090B' : '#18181B';
+  const btnBorder = isDark ? '1px solid transparent' : `1px solid ${border}`;
+  const accent = isDark ? '#A78BFA' : '#7C3AED';
+  const accentBg = isDark ? 'rgba(167,139,250,0.12)' : 'rgba(124,58,237,0.08)';
+  const accentBorder = isDark ? 'rgba(167,139,250,0.34)' : 'rgba(124,58,237,0.28)';
+  const okColor = isDark ? '#6BBF97' : '#2F855A';
+  const okBg = isDark ? 'rgba(95,168,133,0.12)' : 'rgba(47,133,90,0.09)';
+  const okBorder = isDark ? 'rgba(95,168,133,0.30)' : 'rgba(47,133,90,0.24)';
+  const errColor = isDark ? '#D97777' : '#B83232';
+  const errBg = isDark ? 'rgba(217,119,119,0.10)' : 'rgba(184,50,50,0.07)';
+  const errBorder = isDark ? 'rgba(217,119,119,0.28)' : 'rgba(184,50,50,0.22)';
 
   // Sync profile when user changes
   useEffect(() => {
@@ -238,7 +269,7 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
       const list = data?.platforms || [];
       const updated = {
         leetcode: { handle: '', connected: false, stats: null },
-        codeforces: { handle: '', connected: false, stats: null }
+        codeforces: { handle: '', connected: false, stats: null },
       };
       list.forEach(p => {
         const key = p.platform_name?.toLowerCase();
@@ -246,7 +277,7 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
           updated[key] = {
             handle: p.handle,
             connected: true,
-            stats: p.stats || null
+            stats: p.stats || null,
           };
           if (key === 'leetcode') setLcInput(p.handle);
           if (key === 'codeforces') setCfInput(p.handle);
@@ -279,13 +310,13 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
     try {
       const res = await api.patch('/auth/profile/', {
         username: username.trim(),
-        bio: bio.trim()
+        bio: bio.trim(),
       });
       if (updateUser) updateUser(res);
-      setProfileMsg({ type: 'success', text: 'Profile changes saved successfully' });
+      setProfileMsg({ type: 'success', text: 'Profile updated.' });
       setTimeout(() => setProfileMsg({ type: '', text: '' }), 3500);
     } catch (err) {
-      const msg = err?.detail || err?.username?.[0] || 'Failed to update profile';
+      const msg = err?.detail || err?.username?.[0] || 'Could not save profile changes.';
       setProfileMsg({ type: 'error', text: msg });
     } finally {
       setProfileSaving(false);
@@ -303,15 +334,18 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
     try {
       const res = await api.post('/analytics/connect/', {
         platform_name: platform,
-        handle: handle
+        handle,
       });
       await fetchPlatformStatus();
       setPlatFeedback(prev => ({
         ...prev,
-        [platform]: { type: 'success', text: res?.warning ? 'Saved! Stats synchronizing in background.' : `Connected @${handle}` }
+        [platform]: {
+          type: 'success',
+          text: res?.warning ? 'Saved. Stats are syncing in the background.' : `Connected @${handle}`,
+        },
       }));
     } catch (err) {
-      const msg = err?.detail || 'Connection failed — check handle spelling';
+      const msg = err?.detail || 'Could not connect. Check the username and try again.';
       setPlatFeedback(prev => ({ ...prev, [platform]: { type: 'error', text: msg } }));
     } finally {
       setPlatLoading(prev => ({ ...prev, [platform]: false }));
@@ -321,7 +355,8 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
 
   // Disconnect platform
   const handleDisconnectPlatform = async (platform) => {
-    if (!window.confirm(`Disconnect ${platform === 'leetcode' ? 'LeetCode' : 'Codeforces'}? Linked stats will be unlinked.`)) return;
+    const label = platform === 'leetcode' ? 'LeetCode' : 'Codeforces';
+    if (!window.confirm(`Disconnect ${label}? Your synced stats will be unlinked.`)) return;
     setPlatLoading(prev => ({ ...prev, [platform]: true }));
     try {
       await api.delete(`/analytics/connect/?platform_name=${encodeURIComponent(platform)}`);
@@ -330,12 +365,12 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
       await fetchPlatformStatus();
       setPlatFeedback(prev => ({
         ...prev,
-        [platform]: { type: 'success', text: 'Platform disconnected successfully' }
+        [platform]: { type: 'success', text: `${label} disconnected.` },
       }));
     } catch (err) {
       setPlatFeedback(prev => ({
         ...prev,
-        [platform]: { type: 'error', text: err?.detail || 'Could not disconnect' }
+        [platform]: { type: 'error', text: err?.detail || 'Could not disconnect platform.' },
       }));
     } finally {
       setPlatLoading(prev => ({ ...prev, [platform]: false }));
@@ -361,12 +396,9 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
   const handleClearCache = () => {
     const token = localStorage.getItem('access_token');
     const refresh = localStorage.getItem('refresh_token');
-    
-    // Retain auth tokens while scrubbing temp scratchpads & cache
     localStorage.clear();
     if (token) localStorage.setItem('access_token', token);
     if (refresh) localStorage.setItem('refresh_token', refresh);
-    
     setCacheCleared(true);
     setTimeout(() => setCacheCleared(false), 3000);
   };
@@ -381,10 +413,10 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
         streak: user?.streak,
         rating: user?.rating,
         level: user?.level,
-        plan_tier: user?.plan_tier
+        plan_tier: user?.plan_tier,
       },
-      platforms: platforms,
-      exported_at: new Date().toISOString()
+      platforms,
+      exported_at: new Date().toISOString(),
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -397,710 +429,735 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
 
   // Delete Account
   const handleDeleteAccount = async () => {
-    if (window.confirm("Are you sure you want to completely delete your account? This action is permanent and cannot be undone.")) {
-      if (window.confirm("Double confirmation: This will permanently delete your ratings, friends list, and history. Proceed?")) {
+    if (window.confirm('Delete your account permanently? This cannot be undone.')) {
+      if (window.confirm('Confirm again: your rating, friends, and history will be removed permanently.')) {
         try {
           await api.delete('/auth/delete-account/');
           logout();
           navigate('/login');
         } catch {
-          alert('Failed to delete account. Please contact support.');
+          alert('Failed to delete account. Please try again or contact support.');
         }
       }
     }
   };
 
-  // Plan tier formatting (accurate dynamic data)
+  // Plan tier formatting
   const planTier = (user?.plan_tier || 'basic').toLowerCase();
-  const planLabel = planTier === 'pro' ? 'Pro Member' : planTier === 'starter' ? 'Plus Member' : 'Free Tier';
-  const planBadgeBg = planTier === 'pro' ? 'rgba(168,85,247,0.12)' : planTier === 'starter' ? 'rgba(59,130,246,0.12)' : 'rgba(34,197,94,0.12)';
-  const planBadgeColor = planTier === 'pro' ? '#7C3AED' : planTier === 'starter' ? '#3B82F6' : '#5FA885';
+  const planLabel = planTier === 'pro' ? 'Pro' : planTier === 'starter' ? 'Plus' : 'Free';
+  const planBadgeStyle = planTier === 'pro'
+    ? { background: accentBg, color: accent, border: `1px solid ${accentBorder}` }
+    : { background: surfLow, color: textSec, border: `1px solid ${border}` };
 
   // Navigation Items
   const navTabs = [
-    { id: 'account',       label: 'Account & Profile',      icon: 'person' },
-    { id: 'badges',        label: 'Profile Badges',         icon: 'workspace_premium' },
-    { id: 'platforms',     label: 'Connected Platforms',    icon: 'hub' },
-    { id: 'editor',        label: 'IDE & Code Editor',      icon: 'terminal' },
-    { id: 'appearance',    label: 'Appearance & Theme',     icon: 'palette' },
-    { id: 'notifications', label: 'Notifications',          icon: 'notifications' },
-    { id: 'danger',        label: 'Data & Security',        icon: 'shield' },
+    { id: 'account',       label: 'Account',       icon: 'person' },
+    { id: 'badges',        label: 'Badges',        icon: 'workspace_premium' },
+    { id: 'platforms',     label: 'Platforms',     icon: 'hub' },
+    { id: 'editor',        label: 'Editor',        icon: 'terminal' },
+    { id: 'appearance',    label: 'Appearance',    icon: 'palette' },
+    { id: 'notifications', label: 'Notifications', icon: 'notifications' },
+    { id: 'danger',        label: 'Data & Privacy',icon: 'shield' },
   ];
 
+  const cardProps = { isDark, surface, surfLow, border, textPri, textSec };
+  const activeTabBtn = { background: btnBg, color: btnFg, border: btnBorder };
+  const idleTabBtn = { background: surfLow, color: textSec, border: `1px solid ${border}` };
+
   const inner = (
-      <div className={embedded ? 'space-y-5' : 'w-full space-y-6 pb-16'}>
-        {/* Page Header */}
-        <div className="pb-2 border-b" style={{ borderColor: border }}>
-          <h1 className="text-xl font-headline font-bold tracking-tight" style={{ color: textPri }}>
-            Settings
-          </h1>
-          <p className="text-xs mt-0.5" style={{ color: textSec }}>
-            Configure your preferences, account details, and developer environment
-          </p>
+    <div className={embedded ? 'space-y-5' : 'w-full space-y-6 pb-16'}>
+      {/* Page Header */}
+      <div className="pb-3 border-b" style={{ borderColor: border }}>
+        <h1 className="font-headline font-bold tracking-tight" style={{ color: textPri }}>
+          Settings
+        </h1>
+        <p className="text-xs mt-1" style={{ color: textSec }}>
+          Manage your account, linked platforms, editor, and theme.
+        </p>
+      </div>
+
+      {/* Split-View: Nav Rail + Content */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+        {/* Left Navigation */}
+        <div className="md:col-span-3">
+          <div ref={tabListRef} className="relative flex md:flex-col gap-1 overflow-x-auto pb-2 md:pb-0 scrollbar-none">
+            <div
+              className="hidden md:block absolute left-0 right-0 top-0 h-[38px] rounded-xl pointer-events-none z-0"
+              style={{
+                background: isDark ? '#1B1B1F' : '#FFFFFF',
+                border: `1px solid ${border}`,
+                boxShadow: isDark ? 'none' : '0 1px 2px rgba(9,9,11,0.05)',
+                transform: `translate3d(0, ${tabIndicatorY}px, 0)`,
+                transition: 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1)',
+                willChange: 'transform',
+              }}
+              aria-hidden="true"
+            />
+            {navTabs.map(tab => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  data-active={active ? 'true' : 'false'}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`relative z-10 w-full h-[38px] text-left px-3.5 rounded-xl text-xs flex items-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 md:!bg-transparent`}
+                  style={{
+                    color: active ? textPri : textSec,
+                    fontWeight: active ? 600 : 500,
+                    background: active ? (isDark ? '#1B1B1F' : '#FFFFFF') : 'transparent',
+                  }}
+                >
+                  <span
+                    className="material-symbols-outlined !text-[16px]"
+                    style={{ color: active ? textPri : textSec }}
+                  >
+                    {tab.icon}
+                  </span>
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Split-View: Nav Sidebar with Smooth Sliding Indicator + Content */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
-          {/* Left Vertical Nav (Desktop) / Horizontal Pills (Mobile) */}
-          <div className="md:col-span-3">
-            <div ref={tabListRef} className="relative flex md:flex-col gap-1 overflow-x-auto pb-2 md:pb-0 scrollbar-none">
-              <div
-                className="hidden md:block absolute left-0 right-0 top-0 h-[40px] rounded-xl pointer-events-none z-0"
-                style={{
-                  background: isDark ? '#1E1E22' : '#E4E4E7',
-                  boxShadow: isDark ? 'inset 0 0 0 1px rgba(255,255,255,0.08)' : 'inset 0 0 0 1px rgba(9,9,11,0.10)',
-                  transform: `translate3d(0, ${tabIndicatorY}px, 0)`,
-                  transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
-                  willChange: 'transform',
-                }}
-                aria-hidden="true"
-              />
-              {navTabs.map(tab => {
-                const active = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    data-active={active ? 'true' : 'false'}
-                    onClick={() => setActiveTab(tab.id)}
-                    className="relative z-10 w-full h-[40px] text-left px-3.5 rounded-xl text-xs font-medium flex items-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                    style={{
-                      color: active ? textPri : textSec,
-                      fontWeight: active ? 600 : 500,
-                    }}
+        {/* Right Main Content */}
+        <div className="md:col-span-9 space-y-5 min-w-0">
+          {/* ── 1. ACCOUNT ── */}
+          {activeTab === 'account' && (
+            <>
+              <SettingCard
+                title="Profile"
+                subtitle="Your username, bio, and account details."
+                icon="badge"
+                {...cardProps}
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4 pb-4 border-b" style={{ borderColor: border }}>
+                  <div
+                    className="w-14 h-14 rounded-2xl flex items-center justify-center text-base font-bold font-mono tracking-wider shrink-0"
+                    style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}
                   >
-                    <span
-                      className="material-symbols-outlined text-base"
-                      style={{ color: active ? '#6366F1' : textSec }}
-                    >
-                      {tab.icon}
-                    </span>
-                    <span>{tab.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+                    {getInitials(user?.username)}
+                  </div>
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-sm font-semibold" style={{ color: textPri }}>
+                        {user?.username || 'User'}
+                      </span>
+                      <span className="text-[11px] font-medium px-2 py-0.5 rounded-md" style={planBadgeStyle}>
+                        {planLabel}
+                      </span>
+                    </div>
+                    <p className="text-xs truncate" style={{ color: textSec }}>
+                      {user?.email || 'No email linked'}
+                    </p>
+                    <p className="text-xs" style={{ color: textSec }}>
+                      Rating <span className="font-mono font-medium" style={{ color: textPri }}>{user?.rating || 1000}</span>
+                    </p>
+                  </div>
+                </div>
 
-          {/* Right Main Content Area */}
-          <div className="md:col-span-9 space-y-6">
-            {/* ── 1. ACCOUNT & PROFILE ─────────────────────────── */}
-            {activeTab === 'account' && (
-              <div className="space-y-6">
-                <SettingCard
-                  title="Profile Overview"
-                  subtitle="Your account identification and public details"
-                  icon="badge"
-                  surface={surface} surfLow={surfLow} border={border} textPri={textPri} textSec={textSec}
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-5 pb-4 border-b" style={{ borderColor: border }}>
-                    <div
-                      className="w-16 h-16 rounded-2xl flex items-center justify-center text-xl font-bold font-mono tracking-wider shrink-0"
-                      style={{ background: 'rgba(99,102,241,0.12)', color: '#6366F1', border: `1px solid rgba(99,102,241,0.2)` }}
-                    >
-                      {getInitials(user?.username)}
-                    </div>
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-base font-semibold" style={{ color: textPri }}>{user?.username || 'AlgoMind User'}</span>
-                        <span className="text-xs font-bold px-2 py-0.5 rounded-md" style={{ background: planBadgeBg, color: planBadgeColor }}>
-                          {planLabel}
-                        </span>
-                      </div>
-                      <p className="text-xs" style={{ color: textSec }}>{user?.email || 'No email attached'}</p>
-                      <div className="flex items-center gap-4 text-xs pt-1" style={{ color: textSec }}>
-                        <span>Elo Rating: <strong style={{ color: textPri }}>{user?.rating || 1000}</strong></span>
-                      </div>
-                    </div>
+                <form onSubmit={handleSaveProfile} className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-medium mb-1.5" style={{ color: textSec }}>
+                      Username
+                    </label>
+                    <input
+                      type="text"
+                      value={username}
+                      onChange={e => setUsername(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-lg text-[13px] outline-none"
+                      style={{ background: inputBg, border: `1px solid ${border}`, color: textPri }}
+                      placeholder="Enter username"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium mb-1.5" style={{ color: textSec }}>
+                      Bio
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={bio}
+                      onChange={e => setBio(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-lg text-[13px] outline-none resize-none"
+                      style={{ background: inputBg, border: `1px solid ${border}`, color: textPri }}
+                      placeholder="What are you focusing on right now?"
+                    />
                   </div>
 
-                  <form onSubmit={handleSaveProfile} className="space-y-4 pt-2">
-                    <div>
-                      <label className="block text-xs font-semibold mb-1.5" style={{ color: textPri }}>Display Username</label>
-                      <input
-                        type="text"
-                        value={username}
-                        onChange={e => setUsername(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl text-sm outline-none transition-gpu focus:ring-1 focus:ring-indigo-500"
-                        style={{ background: surfLow, border: `1px solid ${border}`, color: textPri }}
-                        placeholder="Enter username"
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold mb-1.5" style={{ color: textPri }}>Bio / Learning Goal</label>
-                      <textarea
-                        rows={3}
-                        value={bio}
-                        onChange={e => setBio(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl text-sm outline-none resize-none transition-gpu focus:ring-1 focus:ring-indigo-500"
-                        style={{ background: surfLow, border: `1px solid ${border}`, color: textPri }}
-                        placeholder="e.g. Preparing for FAANG SDE-2 interviews with focus on Graphs and DP."
-                      />
-                    </div>
-
-                    {profileMsg.text && (
-                      <div
-                        className="text-xs px-3.5 py-2 rounded-xl flex items-center gap-2"
-                        style={{
-                          background: profileMsg.type === 'success' ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)',
-                          color: profileMsg.type === 'success' ? '#5FA885' : '#EF4444'
-                        }}
-                      >
-                        <span className="material-symbols-outlined text-sm">
-                          {profileMsg.type === 'success' ? 'check_circle' : 'error'}
-                        </span>
-                        <span>{profileMsg.text}</span>
-                      </div>
-                    )}
-
-                    <div className="flex justify-end pt-2">
-                      <button
-                        type="submit"
-                        disabled={profileSaving}
-                        className="px-4 py-2 rounded-xl text-xs font-semibold hover:opacity-90 transition-gpu flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                        style={{ background: '#6366F1', color: '#FFFFFF' }}
-                      >
-                        {profileSaving && <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />}
-                        <span>{profileSaving ? 'Saving Changes...' : 'Save Profile'}</span>
-                      </button>
-                    </div>
-                  </form>
-                </SettingCard>
-
-                {/* Subscription Tier Info Card */}
-                <SettingCard
-                  title="Plan & Membership"
-                  subtitle="Your active tier benefits and subscription details"
-                  icon="workspace_premium"
-                  surface={surface} surfLow={surfLow} border={border} textPri={textPri} textSec={textSec}
-                >
-                  <div className="flex items-center justify-between p-4 rounded-xl" style={{ background: surfLow, border: `1px solid ${border}` }}>
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold" style={{ color: textPri }}>Current Tier: {planLabel}</span>
-                        <span className="text-xs uppercase font-bold px-2 py-0.5 rounded-full" style={{ background: planBadgeBg, color: planBadgeColor }}>
-                          Active
-                        </span>
-                      </div>
-                      <p className="text-xs" style={{ color: textSec }}>
-                        {planTier === 'pro'
-                          ? 'Unlimited Socratic MILO AI, real-time stress testing, and competitive features.'
-                          : planTier === 'starter'
-                          ? 'Extended AI diagnostics and study materials.'
-                          : 'Standard curriculum access with core problem sets and verification.'}
-                      </p>
-                    </div>
-                    <button
-                      onClick={() => navigate('/plans')}
-                      className="px-4 py-2 rounded-xl text-xs font-semibold transition-gpu hover:opacity-90 shrink-0 cursor-pointer"
-                      style={{ background: '#6366F1', color: '#FFFFFF' }}
+                  {profileMsg.text && (
+                    <div
+                      className="text-xs px-3.5 py-2 rounded-lg flex items-center gap-2"
+                      style={{
+                        background: profileMsg.type === 'success' ? okBg : errBg,
+                        color: profileMsg.type === 'success' ? okColor : errColor,
+                        border: `1px solid ${profileMsg.type === 'success' ? okBorder : errBorder}`,
+                      }}
                     >
-                      {planTier === 'pro' ? 'View Benefits' : 'Upgrade Plan'}
+                      <span className="material-symbols-outlined !text-[15px]">
+                        {profileMsg.type === 'success' ? 'check_circle' : 'error'}
+                      </span>
+                      <span>{profileMsg.text}</span>
+                    </div>
+                  )}
+
+                  <div className="flex justify-end pt-1">
+                    <button
+                      type="submit"
+                      disabled={profileSaving}
+                      className="plan-btn-flow px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-45"
+                      style={activeTabBtn}
+                    >
+                      {profileSaving && (
+                        <span
+                          className="w-3 h-3 border-2 border-t-transparent rounded-full animate-spin"
+                          style={{ borderColor: btnFg, borderTopColor: 'transparent' }}
+                        />
+                      )}
+                      <span>{profileSaving ? 'Saving...' : 'Save Changes'}</span>
                     </button>
                   </div>
-                </SettingCard>
-              </div>
-            )}
+                </form>
+              </SettingCard>
 
-            {/* ── 1b. PROFILE BADGES (SELECT TOP 5) ────────────── */}
-            {activeTab === 'badges' && (
-              <div className="space-y-6">
-                <SettingCard
-                  title="Featured Profile Badges"
-                  subtitle="Pick up to 5 earned badges to show on your profile"
-                  icon="workspace_premium"
-                  isDark={isDark} border={border} surface={surface} textPri={textPri} textSec={textSec}
+              <SettingCard
+                title="Membership"
+                subtitle="Your current plan and access level."
+                icon="workspace_premium"
+                {...cardProps}
+              >
+                <div
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl"
+                  style={{ background: surfLow, border: `1px solid ${border}` }}
                 >
-                  <div className="flex items-center justify-between text-xs">
-                    <span style={{ color: textSec }}>{pinnedBadges.length} / 5 selected</span>
-                    {badgeSaveMsg && <span style={{ color: '#7C3AED' }}>{badgeSaveMsg}</span>}
-                  </div>
-                  {loadingBadges ? (
-                    <div className="flex items-center justify-center py-8 gap-2 text-xs" style={{ color: textSec }}>
-                      <div className="w-4 h-4 border-2 border-purple-500 border-t-transparent rounded-full animate-spin" />
-                      Loading your earned badges…
-                    </div>
-                  ) : availableBadges.length === 0 ? (
-                    <p className="text-xs py-4 text-center" style={{ color: textSec }}>
-                      No earned badges available yet. Connect LeetCode or Codeforces to sync your progress.
-                    </p>
-                  ) : (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-80 overflow-y-auto custom-scrollbar pr-1">
-                      {availableBadges.map(badge => {
-                        const selected = pinnedBadges.includes(badge.id);
-                        return (
-                          <button
-                            key={badge.id}
-                            type="button"
-                            onClick={() => togglePinnedBadge(badge.id)}
-                            className="p-3 rounded-xl border text-left flex items-center gap-2.5 transition-colors cursor-pointer"
-                            style={{
-                              background: selected ? (isDark ? 'rgba(124,58,237,0.14)' : 'rgba(124,58,237,0.10)') : surfLow,
-                              borderColor: selected ? '#7C3AED' : border,
-                            }}
-                          >
-                            <span className="material-symbols-outlined text-lg shrink-0" style={{ color: selected ? '#7C3AED' : textSec, fontVariationSettings: "'FILL' 1" }}>
-                              {badge.icon}
-                            </span>
-                            <div className="min-w-0">
-                              <p className="text-xs font-semibold truncate" style={{ color: textPri }}>{badge.title}</p>
-                              <p className="text-xs truncate" style={{ color: textSec }}>{badge.subtitle}</p>
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </SettingCard>
-              </div>
-            )}
-
-            {/* ── 2. CONNECTED PLATFORMS ───────────────────────── */}
-            {activeTab === 'platforms' && (
-              <div className="space-y-6">
-                <SettingCard
-                  title="Platform Connections"
-                  subtitle="Link your external competitive programming profiles to synchronize problem history"
-                  icon="hub"
-                  surface={surface} surfLow={surfLow} border={border} textPri={textPri} textSec={textSec}
-                >
-                  {/* LeetCode Card */}
-                  <div className="p-4 rounded-xl space-y-3" style={{ background: surfLow, border: `1px solid ${border}` }}>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2.5">
-                        <span className="material-symbols-outlined text-lg" style={{ color: '#F59E0B' }}>terminal</span>
-                        <div>
-                          <p className="text-sm font-semibold" style={{ color: textPri }}>LeetCode</p>
-                          <p className="text-xs" style={{ color: textSec }}>Synchronizes verified solved problems & topic stats</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {platforms.leetcode.connected ? (
-                          <span className="text-xs font-semibold px-2 py-0.5 rounded-md flex items-center gap-1" style={{ background: 'rgba(34,197,94,0.12)', color: '#5FA885' }}>
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                            Connected
-                          </span>
-                        ) : (
-                          <span className="text-xs font-medium px-2 py-0.5 rounded-md" style={{ background: isDark ? '#2D2E32' : '#E2E8F0', color: textSec }}>
-                            Not Connected
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2 pt-1">
-                      <input
-                        type="text"
-                        value={lcInput}
-                        onChange={e => setLcInput(e.target.value)}
-                        placeholder="LeetCode username (e.g. tourister)"
-                        className="flex-1 px-3.5 py-2 rounded-xl text-xs outline-none"
-                        style={{ background: surface, border: `1px solid ${border}`, color: textPri }}
-                        onKeyDown={e => { if (e.key === 'Enter') handleConnectPlatform('leetcode'); }}
-                      />
-                      <button
-                        onClick={() => handleConnectPlatform('leetcode')}
-                        disabled={platLoading.leetcode || !lcInput.trim()}
-                        className="px-3.5 py-2 rounded-xl text-xs font-semibold hover:opacity-90 transition-gpu flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
-                        style={{ background: '#6366F1', color: '#FFFFFF' }}
-                      >
-                        {platLoading.leetcode && <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />}
-                        <span>{platforms.leetcode.connected ? 'Update / Sync' : 'Connect'}</span>
-                      </button>
-                      {platforms.leetcode.connected && (
-                        <button
-                          onClick={() => handleDisconnectPlatform('leetcode')}
-                          disabled={platLoading.leetcode}
-                          className="px-3 py-2 rounded-xl text-xs font-medium hover:bg-red-500/10 text-red-500 transition-colors cursor-pointer"
-                          title="Disconnect account"
-                        >
-                          Disconnect
-                        </button>
-                      )}
-                    </div>
-
-                    {platFeedback.leetcode && (
-                      <p className={`text-xs ${platFeedback.leetcode.type === 'success' ? 'text-emerald-500' : 'text-red-500'}`}>
-                        {platFeedback.leetcode.text}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Codeforces Card */}
-                  <div className="p-4 rounded-xl space-y-3" style={{ background: surfLow, border: `1px solid ${border}` }}>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2.5">
-                        <span className="material-symbols-outlined text-lg" style={{ color: '#3B82F6' }}>code</span>
-                        <div>
-                          <p className="text-sm font-semibold" style={{ color: textPri }}>Codeforces</p>
-                          <p className="text-xs" style={{ color: textSec }}>Tracks contest rating and problem verifications</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {platforms.codeforces.connected ? (
-                          <span className="text-xs font-semibold px-2 py-0.5 rounded-md flex items-center gap-1" style={{ background: 'rgba(34,197,94,0.12)', color: '#5FA885' }}>
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                            Connected
-                          </span>
-                        ) : (
-                          <span className="text-xs font-medium px-2 py-0.5 rounded-md" style={{ background: isDark ? '#2D2E32' : '#E2E8F0', color: textSec }}>
-                            Not Connected
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2 pt-1">
-                      <input
-                        type="text"
-                        value={cfInput}
-                        onChange={e => setCfInput(e.target.value)}
-                        placeholder="Codeforces handle (e.g. tourist)"
-                        className="flex-1 px-3.5 py-2 rounded-xl text-xs outline-none"
-                        style={{ background: surface, border: `1px solid ${border}`, color: textPri }}
-                        onKeyDown={e => { if (e.key === 'Enter') handleConnectPlatform('codeforces'); }}
-                      />
-                      <button
-                        onClick={() => handleConnectPlatform('codeforces')}
-                        disabled={platLoading.codeforces || !cfInput.trim()}
-                        className="px-3.5 py-2 rounded-xl text-xs font-semibold hover:opacity-90 transition-gpu flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
-                        style={{ background: '#6366F1', color: '#FFFFFF' }}
-                      >
-                        {platLoading.codeforces && <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />}
-                        <span>{platforms.codeforces.connected ? 'Update / Sync' : 'Connect'}</span>
-                      </button>
-                      {platforms.codeforces.connected && (
-                        <button
-                          onClick={() => handleDisconnectPlatform('codeforces')}
-                          disabled={platLoading.codeforces}
-                          className="px-3 py-2 rounded-xl text-xs font-medium hover:bg-red-500/10 text-red-500 transition-colors cursor-pointer"
-                          title="Disconnect account"
-                        >
-                          Disconnect
-                        </button>
-                      )}
-                    </div>
-
-                    {platFeedback.codeforces && (
-                      <p className={`text-xs ${platFeedback.codeforces.type === 'success' ? 'text-emerald-500' : 'text-red-500'}`}>
-                        {platFeedback.codeforces.text}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Public Profile Visibility Privacy Card */}
-                  <div className="p-4 rounded-xl flex items-center justify-between" style={{ background: surfLow, border: `1px solid ${border}` }}>
-                    <div className="pr-4">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="material-symbols-outlined text-base" style={{ color: '#6366F1' }}>visibility_off</span>
-                        <p className="text-sm font-semibold" style={{ color: textPri }}>Hide Platforms on Public Profile</p>
-                      </div>
-                      <p className="text-xs" style={{ color: textSec }}>
-                        Keep your connected LeetCode and Codeforces profile stats private from other users when they inspect your profile.
-                      </p>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer shrink-0">
-                      <input
-                        type="checkbox"
-                        className="sr-only peer"
-                        checked={hidePlatforms}
-                        disabled={hidePlatformsSaving}
-                        onChange={handleToggleHidePlatforms}
-                      />
-                      <div className="w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-gpu peer-checked:bg-indigo-600"></div>
-                    </label>
-                  </div>
-                </SettingCard>
-              </div>
-            )}
-
-            {/* ── 3. IDE & CODE EDITOR ─────────────────────────── */}
-            {activeTab === 'editor' && (
-              <div className="space-y-6">
-                <SettingCard
-                  title="Code Workspace Configuration"
-                  subtitle="Customize your Monaco code editor behavior, font size, and default runtime"
-                  icon="terminal"
-                  surface={surface} surfLow={surfLow} border={border} textPri={textPri} textSec={textSec}
-                >
-                  {/* Default Programming Language */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3 border-b" style={{ borderColor: border }}>
-                    <div>
-                      <p className="text-sm font-semibold" style={{ color: textPri }}>Default Coding Language</p>
-                      <p className="text-xs" style={{ color: textSec }}>Standard starter runtime when opening any problem</p>
-                    </div>
-                    <select
-                      value={editorLang}
-                      onChange={e => handleSaveEditor(e.target.value, editorFont, editorTab, editorBinding)}
-                      className="px-3 py-2 rounded-xl text-xs font-medium outline-none cursor-pointer"
-                      style={{ background: surfLow, border: `1px solid ${border}`, color: textPri }}
-                    >
-                      <option value="cpp">C++ (GCC 14 / C++20)</option>
-                      <option value="python">Python 3.12</option>
-                      <option value="java">Java 21 (OpenJDK)</option>
-                      <option value="javascript">JavaScript (Node.js)</option>
-                      <option value="sql">SQL (PostgreSQL / MySQL)</option>
-                    </select>
-                  </div>
-
-                  {/* Editor Font Size */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3 border-b" style={{ borderColor: border }}>
-                    <div>
-                      <p className="text-sm font-semibold" style={{ color: textPri }}>Editor Font Size</p>
-                      <p className="text-xs" style={{ color: textSec }}>Adjust typography in the Monaco editor view</p>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      {['12', '13', '14', '15', '16'].map(size => (
-                        <button
-                          key={size}
-                          onClick={() => handleSaveEditor(editorLang, size, editorTab, editorBinding)}
-                          className="px-3 py-1.5 rounded-lg text-xs font-mono transition-gpu cursor-pointer"
-                          style={{
-                            background: editorFont === size ? '#6366F1' : surfLow,
-                            color: editorFont === size ? '#FFFFFF' : textPri,
-                            border: `1px solid ${editorFont === size ? '#6366F1' : border}`
-                          }}
-                        >
-                          {size}px
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Tab Indentation Size */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3 border-b" style={{ borderColor: border }}>
-                    <div>
-                      <p className="text-sm font-semibold" style={{ color: textPri }}>Tab Indentation</p>
-                      <p className="text-xs" style={{ color: textSec }}>Number of spaces per indentation level</p>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      {['2', '4'].map(spaces => (
-                        <button
-                          key={spaces}
-                          onClick={() => handleSaveEditor(editorLang, editorFont, spaces, editorBinding)}
-                          className="px-3.5 py-1.5 rounded-lg text-xs font-mono transition-gpu cursor-pointer"
-                          style={{
-                            background: editorTab === spaces ? '#6366F1' : surfLow,
-                            color: editorTab === spaces ? '#FFFFFF' : textPri,
-                            border: `1px solid ${editorTab === spaces ? '#6366F1' : border}`
-                          }}
-                        >
-                          {spaces} Spaces
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Keybinding Mode */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3" style={{ borderColor: border }}>
-                    <div>
-                      <p className="text-sm font-semibold" style={{ color: textPri }}>Keybinding Mode</p>
-                      <p className="text-xs" style={{ color: textSec }}>Standard VSCode editor controls or Vim modal navigation</p>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      {[
-                        { id: 'standard', label: 'Standard' },
-                        { id: 'vim', label: 'Vim' }
-                      ].map(mode => (
-                        <button
-                          key={mode.id}
-                          onClick={() => handleSaveEditor(editorLang, editorFont, editorTab, mode.id)}
-                          className="px-3.5 py-1.5 rounded-lg text-xs font-medium transition-gpu cursor-pointer"
-                          style={{
-                            background: editorBinding === mode.id ? '#6366F1' : surfLow,
-                            color: editorBinding === mode.id ? '#FFFFFF' : textPri,
-                            border: `1px solid ${editorBinding === mode.id ? '#6366F1' : border}`
-                          }}
-                        >
-                          {mode.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {editorSaved && (
-                    <div className="p-2.5 rounded-xl text-xs text-emerald-500 bg-emerald-500/10 flex items-center gap-1.5">
-                      <span className="material-symbols-outlined text-sm">check_circle</span>
-                      <span>Editor preferences saved</span>
-                    </div>
-                  )}
-                </SettingCard>
-              </div>
-            )}
-
-            {/* ── 4. APPEARANCE & THEME ────────────────────────── */}
-            {activeTab === 'appearance' && (
-              <div className="space-y-6">
-                <SettingCard
-                  title="Theme & Visuals"
-                  subtitle="Choose your preferred visual presentation style"
-                  icon="palette"
-                  surface={surface} surfLow={surfLow} border={border} textPri={textPri} textSec={textSec}
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-3 border-b" style={{ borderColor: border }}>
-                    <div>
-                      <p className="text-sm font-semibold" style={{ color: textPri }}>Interface Theme</p>
-                      <p className="text-xs" style={{ color: textSec }}>Toggle between deep dark workspace and high-contrast light mode</p>
-                    </div>
+                  <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => { if (!isDark) toggleTheme(); }}
-                        className="px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-gpu cursor-pointer"
-                        style={{
-                          background: isDark ? '#6366F1' : surfLow,
-                          color: isDark ? '#FFFFFF' : textPri,
-                          border: `1px solid ${isDark ? '#6366F1' : border}`
-                        }}
-                      >
-                        <span className="material-symbols-outlined text-sm">dark_mode</span>
-                        <span>Dark</span>
-                      </button>
-                      <button
-                        onClick={() => { if (isDark) toggleTheme(); }}
-                        className="px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-gpu cursor-pointer"
-                        style={{
-                          background: !isDark ? '#6366F1' : surfLow,
-                          color: !isDark ? '#FFFFFF' : textPri,
-                          border: `1px solid ${!isDark ? '#6366F1' : border}`
-                        }}
-                      >
-                        <span className="material-symbols-outlined text-sm">light_mode</span>
-                        <span>Light</span>
-                      </button>
+                      <span className="text-[13px] font-semibold" style={{ color: textPri }}>
+                        {planLabel} Plan
+                      </span>
+                      <span className="text-[11px] font-medium px-2 py-0.5 rounded-md" style={planBadgeStyle}>
+                        Active
+                      </span>
                     </div>
+                    <p className="text-xs leading-relaxed" style={{ color: textSec }}>
+                      {planTier === 'pro'
+                        ? 'Full access to Milo mentor, challenges, and analytics.'
+                        : planTier === 'starter'
+                          ? 'Expanded practice insights and study plans.'
+                          : 'Core practice plan, analytics, and platform sync.'}
+                    </p>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/plans')}
+                    className="plan-btn-flow px-4 py-2 rounded-lg text-xs font-semibold shrink-0 cursor-pointer"
+                    style={activeTabBtn}
+                  >
+                    {planTier === 'pro' ? 'View Plan' : 'Upgrade'}
+                  </button>
+                </div>
+              </SettingCard>
+            </>
+          )}
 
-                  <div className="py-2 text-xs leading-relaxed" style={{ color: textSec }}>
-                    <span>Note: Theme preferences persist globally across all views and sync with local browser storage.</span>
-                  </div>
-                </SettingCard>
+          {/* ── 2. BADGES ── */}
+          {activeTab === 'badges' && (
+            <SettingCard
+              title="Featured Badges"
+              subtitle="Choose up to 5 earned badges to pin on your profile."
+              icon="workspace_premium"
+              {...cardProps}
+            >
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-mono" style={{ color: textSec }}>
+                  {pinnedBadges.length} / 5 selected
+                </span>
+                {badgeSaveMsg && (
+                  <span style={{ color: okColor }}>{badgeSaveMsg}</span>
+                )}
               </div>
-            )}
 
-            {/* ── 5. NOTIFICATIONS & ALERTS ────────────────────── */}
-            {activeTab === 'notifications' && (
-              <div className="space-y-6">
-                <SettingCard
-                  title="Notification Center"
-                  subtitle="Configure system alerts, daily streak reminders, and friend messaging popups"
-                  icon="notifications"
-                  surface={surface} surfLow={surfLow} border={border} textPri={textPri} textSec={textSec}
-                >
-                  <div className="divide-y" style={{ borderColor: border }}>
-                    <ToggleSwitch
-                      label="Push Notifications"
-                      description="Receive browser alerts when friends invite you to a challenge or when streak resets"
-                      checked={notifs.notifPush}
-                      onChange={v => handleToggleNotif('notifPush', v)}
-                      isDark={isDark} textPri={textPri} textSec={textSec}
-                    />
-                    <ToggleSwitch
-                      label="Streak Safeguard Alerts"
-                      description="Notify at 8 PM if you have not completed your daily problem on AlgoMind"
-                      checked={notifs.notifStreak}
-                      onChange={v => handleToggleNotif('notifStreak', v)}
-                      isDark={isDark} textPri={textPri} textSec={textSec}
-                    />
-                    <ToggleSwitch
-                      label="Friend Message Popups"
-                      description="Display a subtle banner toast when incoming direct messages arrive"
-                      checked={notifs.notifChat}
-                      onChange={v => handleToggleNotif('notifChat', v)}
-                      isDark={isDark} textPri={textPri} textSec={textSec}
-                    />
-                    <ToggleSwitch
-                      label="Sound Chimes"
-                      description="Play audio feedback upon successful code submission and message receipt"
-                      checked={notifs.chatSound}
-                      onChange={v => handleToggleNotif('chatSound', v)}
-                      isDark={isDark} textPri={textPri} textSec={textSec}
-                    />
-                    <ToggleSwitch
-                      label="Weekly Digest Email"
-                      description="Receive a weekly recap of curriculum mastery gains and consistency stats"
-                      checked={notifs.notifEmail}
-                      onChange={v => handleToggleNotif('notifEmail', v)}
-                      isDark={isDark} textPri={textPri} textSec={textSec}
-                    />
+              {loadingBadges ? (
+                <div className="flex items-center justify-center py-10 gap-2 text-xs" style={{ color: textSec }}>
+                  <div
+                    className="w-4 h-4 border-2 border-t-transparent rounded-full animate-spin"
+                    style={{ borderColor: textPri, borderTopColor: 'transparent' }}
+                  />
+                  <span>Loading badges...</span>
+                </div>
+              ) : availableBadges.length === 0 ? (
+                <p className="text-xs py-6 text-center" style={{ color: textSec }}>
+                  No earned badges yet. Connect a platform and solve problems to unlock them.
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-96 overflow-y-auto custom-scrollbar pr-1">
+                  {availableBadges.map(badge => {
+                    const selected = pinnedBadges.includes(badge.id);
+                    return (
+                      <button
+                        key={badge.id}
+                        type="button"
+                        onClick={() => togglePinnedBadge(badge.id)}
+                        className="p-3 rounded-xl border text-left flex items-center gap-2.5 transition-colors cursor-pointer"
+                        style={{
+                          background: selected ? accentBg : surfLow,
+                          borderColor: selected ? accentBorder : border,
+                        }}
+                      >
+                        <span
+                          className="material-symbols-outlined !text-[18px] shrink-0"
+                          style={{ color: selected ? accent : textSec, fontVariationSettings: "'FILL' 1" }}
+                        >
+                          {badge.icon}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold truncate" style={{ color: textPri }}>{badge.title}</p>
+                          <p className="text-[11px] truncate" style={{ color: textSec }}>{badge.subtitle}</p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </SettingCard>
+          )}
+
+          {/* ── 3. PLATFORMS ── */}
+          {activeTab === 'platforms' && (
+            <SettingCard
+              title="Connected Platforms"
+              subtitle="Link LeetCode or Codeforces to sync solves, streaks, and topic stats."
+              icon="hub"
+              {...cardProps}
+            >
+              {/* LeetCode */}
+              <div className="p-4 rounded-xl space-y-3" style={{ background: surfLow, border: `1px solid ${border}` }}>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-semibold" style={{ color: textPri }}>LeetCode</p>
+                    <p className="text-xs mt-0.5" style={{ color: textSec }}>
+                      Syncs solved problems, streak, and weak topics.
+                    </p>
                   </div>
-                </SettingCard>
-              </div>
-            )}
+                  <span
+                    className="text-[11px] font-medium px-2 py-0.5 rounded-md shrink-0"
+                    style={
+                      platforms.leetcode.connected
+                        ? { background: okBg, color: okColor, border: `1px solid ${okBorder}` }
+                        : { background: inputBg, color: textSec, border: `1px solid ${border}` }
+                    }
+                  >
+                    {platforms.leetcode.connected ? 'Connected' : 'Not linked'}
+                  </span>
+                </div>
 
-            {/* ── 6. DATA & SECURITY (DANGER ZONE) ─────────────── */}
-            {activeTab === 'danger' && (
-              <div className="space-y-6">
-                <SettingCard
-                  title="Data Management"
-                  subtitle="Export your progress or clear local client cache"
-                  icon="database"
-                  surface={surface} surfLow={surfLow} border={border} textPri={textPri} textSec={textSec}
+                <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                  <input
+                    type="text"
+                    value={lcInput}
+                    onChange={e => setLcInput(e.target.value)}
+                    placeholder="LeetCode username"
+                    className="flex-1 min-w-[160px] px-3.5 py-2 rounded-lg text-[13px] outline-none"
+                    style={{ background: inputBg, border: `1px solid ${border}`, color: textPri }}
+                    onKeyDown={e => { if (e.key === 'Enter') handleConnectPlatform('leetcode'); }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleConnectPlatform('leetcode')}
+                    disabled={platLoading.leetcode || !lcInput.trim()}
+                    className="plan-btn-flow px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-40 shrink-0"
+                    style={activeTabBtn}
+                  >
+                    {platLoading.leetcode && (
+                      <span
+                        className="w-3 h-3 border-2 border-t-transparent rounded-full animate-spin"
+                        style={{ borderColor: btnFg, borderTopColor: 'transparent' }}
+                      />
+                    )}
+                    <span>{platforms.leetcode.connected ? 'Sync' : 'Connect'}</span>
+                  </button>
+                  {platforms.leetcode.connected && (
+                    <button
+                      type="button"
+                      onClick={() => handleDisconnectPlatform('leetcode')}
+                      disabled={platLoading.leetcode}
+                      className="px-3 py-2 rounded-lg text-xs font-medium cursor-pointer shrink-0 transition-opacity hover:opacity-80"
+                      style={{ color: errColor, background: errBg, border: `1px solid ${errBorder}` }}
+                    >
+                      Disconnect
+                    </button>
+                  )}
+                </div>
+
+                {platFeedback.leetcode && (
+                  <p className="text-xs" style={{ color: platFeedback.leetcode.type === 'success' ? okColor : errColor }}>
+                    {platFeedback.leetcode.text}
+                  </p>
+                )}
+              </div>
+
+              {/* Codeforces */}
+              <div className="p-4 rounded-xl space-y-3" style={{ background: surfLow, border: `1px solid ${border}` }}>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-semibold" style={{ color: textPri }}>Codeforces</p>
+                    <p className="text-xs mt-0.5" style={{ color: textSec }}>
+                      Syncs contest rating and accepted submissions.
+                    </p>
+                  </div>
+                  <span
+                    className="text-[11px] font-medium px-2 py-0.5 rounded-md shrink-0"
+                    style={
+                      platforms.codeforces.connected
+                        ? { background: okBg, color: okColor, border: `1px solid ${okBorder}` }
+                        : { background: inputBg, color: textSec, border: `1px solid ${border}` }
+                    }
+                  >
+                    {platforms.codeforces.connected ? 'Connected' : 'Not linked'}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                  <input
+                    type="text"
+                    value={cfInput}
+                    onChange={e => setCfInput(e.target.value)}
+                    placeholder="Codeforces handle"
+                    className="flex-1 min-w-[160px] px-3.5 py-2 rounded-lg text-[13px] outline-none"
+                    style={{ background: inputBg, border: `1px solid ${border}`, color: textPri }}
+                    onKeyDown={e => { if (e.key === 'Enter') handleConnectPlatform('codeforces'); }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleConnectPlatform('codeforces')}
+                    disabled={platLoading.codeforces || !cfInput.trim()}
+                    className="plan-btn-flow px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-40 shrink-0"
+                    style={activeTabBtn}
+                  >
+                    {platLoading.codeforces && (
+                      <span
+                        className="w-3 h-3 border-2 border-t-transparent rounded-full animate-spin"
+                        style={{ borderColor: btnFg, borderTopColor: 'transparent' }}
+                      />
+                    )}
+                    <span>{platforms.codeforces.connected ? 'Sync' : 'Connect'}</span>
+                  </button>
+                  {platforms.codeforces.connected && (
+                    <button
+                      type="button"
+                      onClick={() => handleDisconnectPlatform('codeforces')}
+                      disabled={platLoading.codeforces}
+                      className="px-3 py-2 rounded-lg text-xs font-medium cursor-pointer shrink-0 transition-opacity hover:opacity-80"
+                      style={{ color: errColor, background: errBg, border: `1px solid ${errBorder}` }}
+                    >
+                      Disconnect
+                    </button>
+                  )}
+                </div>
+
+                {platFeedback.codeforces && (
+                  <p className="text-xs" style={{ color: platFeedback.codeforces.type === 'success' ? okColor : errColor }}>
+                    {platFeedback.codeforces.text}
+                  </p>
+                )}
+              </div>
+
+              {/* Visibility */}
+              <div className="px-4 py-1 rounded-xl" style={{ background: surfLow, border: `1px solid ${border}` }}>
+                <ToggleSwitch
+                  label="Hide on public profile"
+                  description="Keep linked LeetCode and Codeforces stats private when others inspect your profile."
+                  checked={hidePlatforms}
+                  disabled={hidePlatformsSaving}
+                  onChange={handleToggleHidePlatforms}
+                  isDark={isDark} textPri={textPri} textSec={textSec} border={border}
+                />
+              </div>
+            </SettingCard>
+          )}
+
+          {/* ── 4. EDITOR ── */}
+          {activeTab === 'editor' && (
+            <SettingCard
+              title="Code Editor"
+              subtitle="Defaults for the built-in Arena editor."
+              icon="terminal"
+              {...cardProps}
+            >
+              <div className="divide-y" style={{ borderColor: border }}>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3.5 first:pt-0">
+                  <div>
+                    <p className="text-[13px] font-medium" style={{ color: textPri }}>Default language</p>
+                    <p className="text-xs mt-0.5" style={{ color: textSec }}>Starter language when opening a problem.</p>
+                  </div>
+                  <select
+                    value={editorLang}
+                    onChange={e => handleSaveEditor(e.target.value, editorFont, editorTab, editorBinding)}
+                    className="px-3 py-2 rounded-lg text-xs font-medium outline-none cursor-pointer"
+                    style={{ background: inputBg, border: `1px solid ${border}`, color: textPri }}
+                  >
+                    <option value="cpp">C++ (GCC 14 / C++20)</option>
+                    <option value="python">Python 3.12</option>
+                    <option value="java">Java 21 (OpenJDK)</option>
+                    <option value="javascript">JavaScript (Node.js)</option>
+                    <option value="sql">SQL</option>
+                  </select>
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3.5">
+                  <div>
+                    <p className="text-[13px] font-medium" style={{ color: textPri }}>Font size</p>
+                    <p className="text-xs mt-0.5" style={{ color: textSec }}>Editor text size in pixels.</p>
+                  </div>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {['12', '13', '14', '15', '16'].map(size => (
+                      <button
+                        key={size}
+                        type="button"
+                        onClick={() => handleSaveEditor(editorLang, size, editorTab, editorBinding)}
+                        className="plan-btn-flow px-3 py-1.5 rounded-lg text-xs font-mono cursor-pointer"
+                        style={editorFont === size ? activeTabBtn : idleTabBtn}
+                      >
+                        {size}px
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3.5">
+                  <div>
+                    <p className="text-[13px] font-medium" style={{ color: textPri }}>Indentation</p>
+                    <p className="text-xs mt-0.5" style={{ color: textSec }}>Spaces per tab stop.</p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {['2', '4'].map(spaces => (
+                      <button
+                        key={spaces}
+                        type="button"
+                        onClick={() => handleSaveEditor(editorLang, editorFont, spaces, editorBinding)}
+                        className="plan-btn-flow px-3.5 py-1.5 rounded-lg text-xs font-mono cursor-pointer"
+                        style={editorTab === spaces ? activeTabBtn : idleTabBtn}
+                      >
+                        {spaces} spaces
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3.5 last:pb-0">
+                  <div>
+                    <p className="text-[13px] font-medium" style={{ color: textPri }}>Keybindings</p>
+                    <p className="text-xs mt-0.5" style={{ color: textSec }}>Standard editor controls or Vim mode.</p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {[
+                      { id: 'standard', label: 'Standard' },
+                      { id: 'vim', label: 'Vim' },
+                    ].map(mode => (
+                      <button
+                        key={mode.id}
+                        type="button"
+                        onClick={() => handleSaveEditor(editorLang, editorFont, editorTab, mode.id)}
+                        className="plan-btn-flow px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer"
+                        style={editorBinding === mode.id ? activeTabBtn : idleTabBtn}
+                      >
+                        {mode.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {editorSaved && (
+                <div
+                  className="px-3.5 py-2 rounded-lg text-xs flex items-center gap-1.5"
+                  style={{ background: okBg, color: okColor, border: `1px solid ${okBorder}` }}
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3 border-b" style={{ borderColor: border }}>
+                  <span className="material-symbols-outlined !text-[15px]">check_circle</span>
+                  <span>Editor settings saved.</span>
+                </div>
+              )}
+            </SettingCard>
+          )}
+
+          {/* ── 5. APPEARANCE ── */}
+          {activeTab === 'appearance' && (
+            <SettingCard
+              title="Appearance"
+              subtitle="Switch between dark and light themes."
+              icon="palette"
+              {...cardProps}
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-1">
+                <div>
+                  <p className="text-[13px] font-medium" style={{ color: textPri }}>Theme</p>
+                  <p className="text-xs mt-0.5" style={{ color: textSec }}>
+                    Saved in this browser and applied across all pages.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={e => { if (!isDark) toggleTheme(e); }}
+                    className="plan-btn-flow px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                    style={isDark ? activeTabBtn : idleTabBtn}
+                  >
+                    <span className="material-symbols-outlined !text-[15px]">dark_mode</span>
+                    <span>Dark</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={e => { if (isDark) toggleTheme(e); }}
+                    className="plan-btn-flow px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                    style={!isDark ? activeTabBtn : idleTabBtn}
+                  >
+                    <span className="material-symbols-outlined !text-[15px]">light_mode</span>
+                    <span>Light</span>
+                  </button>
+                </div>
+              </div>
+            </SettingCard>
+          )}
+
+          {/* ── 6. NOTIFICATIONS ── */}
+          {activeTab === 'notifications' && (
+            <SettingCard
+              title="Notifications"
+              subtitle="Choose which alerts and reminders you want to receive."
+              icon="notifications"
+              {...cardProps}
+            >
+              <div className="divide-y" style={{ borderColor: border }}>
+                <ToggleSwitch
+                  label="Browser alerts"
+                  description="Show alerts for challenge invites and streak updates."
+                  checked={notifs.notifPush}
+                  onChange={v => handleToggleNotif('notifPush', v)}
+                  isDark={isDark} textPri={textPri} textSec={textSec} border={border}
+                />
+                <ToggleSwitch
+                  label="Daily streak reminder"
+                  description="Remind you at 8 PM if today's problem is still open."
+                  checked={notifs.notifStreak}
+                  onChange={v => handleToggleNotif('notifStreak', v)}
+                  isDark={isDark} textPri={textPri} textSec={textSec} border={border}
+                />
+                <ToggleSwitch
+                  label="Message popups"
+                  description="Show a banner when a new friend message arrives."
+                  checked={notifs.notifChat}
+                  onChange={v => handleToggleNotif('notifChat', v)}
+                  isDark={isDark} textPri={textPri} textSec={textSec} border={border}
+                />
+                <ToggleSwitch
+                  label="Sound effects"
+                  description="Play a short chime on submission and message events."
+                  checked={notifs.chatSound}
+                  onChange={v => handleToggleNotif('chatSound', v)}
+                  isDark={isDark} textPri={textPri} textSec={textSec} border={border}
+                />
+                <ToggleSwitch
+                  label="Weekly summary email"
+                  description="Send a weekly recap of solved topics and streak progress."
+                  checked={notifs.notifEmail}
+                  onChange={v => handleToggleNotif('notifEmail', v)}
+                  isDark={isDark} textPri={textPri} textSec={textSec} border={border}
+                />
+              </div>
+            </SettingCard>
+          )}
+
+          {/* ── 7. DATA & PRIVACY ── */}
+          {activeTab === 'danger' && (
+            <>
+              <SettingCard
+                title="Data"
+                subtitle="Export your account data or reset local cache."
+                icon="database"
+                {...cardProps}
+              >
+                <div className="divide-y" style={{ borderColor: border }}>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3.5 first:pt-0">
                     <div>
-                      <p className="text-sm font-semibold" style={{ color: textPri }}>Export Progress Data</p>
-                      <p className="text-xs" style={{ color: textSec }}>Download a machine-readable JSON copy of your metrics and problem history</p>
+                      <p className="text-[13px] font-medium" style={{ color: textPri }}>Export data</p>
+                      <p className="text-xs mt-0.5" style={{ color: textSec }}>
+                        Download your profile, rating, and linked stats as JSON.
+                      </p>
                     </div>
                     <button
+                      type="button"
                       onClick={handleExportData}
-                      className="px-3.5 py-2 rounded-xl text-xs font-semibold hover:opacity-90 transition-gpu flex items-center gap-1.5 cursor-pointer shrink-0"
-                      style={{ background: surfLow, border: `1px solid ${border}`, color: textPri }}
+                      className="plan-btn-flow px-3.5 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer shrink-0"
+                      style={idleTabBtn}
                     >
-                      <span className="material-symbols-outlined text-sm">download</span>
+                      <span className="material-symbols-outlined !text-[15px]">download</span>
                       <span>Export JSON</span>
                     </button>
                   </div>
 
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3" style={{ borderColor: border }}>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3.5 last:pb-0">
                     <div>
-                      <p className="text-sm font-semibold" style={{ color: textPri }}>Clear Local Cache</p>
-                      <p className="text-xs" style={{ color: textSec }}>Purge temporary editor buffers, cached queries, and local states</p>
-                    </div>
-                    <button
-                      onClick={handleClearCache}
-                      className="px-3.5 py-2 rounded-xl text-xs font-semibold hover:opacity-90 transition-gpu flex items-center gap-1.5 cursor-pointer shrink-0"
-                      style={{ background: surfLow, border: `1px solid ${border}`, color: textPri }}
-                    >
-                      <span className="material-symbols-outlined text-sm">cleaning_services</span>
-                      <span>Purge Cache</span>
-                    </button>
-                  </div>
-
-                  {cacheCleared && (
-                    <div className="p-2.5 rounded-xl text-xs text-emerald-500 bg-emerald-500/10 flex items-center gap-1.5">
-                      <span className="material-symbols-outlined text-sm">check_circle</span>
-                      <span>Local cache purged successfully</span>
-                    </div>
-                  )}
-                </SettingCard>
-
-                {/* Account Deletion */}
-                <SettingCard
-                  title="Account Deletion"
-                  subtitle="Permanent account decommissioning and data erasure"
-                  icon="shield"
-                  surface={surface} surfLow={surfLow} border={border} textPri={textPri} textSec={textSec}
-                >
-                  <div className="p-4 rounded-xl border border-red-500/20 bg-red-500/5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                      <p className="text-sm font-semibold text-red-500">Permanent Action — Delete AlgoMind Account</p>
-                      <p className="text-xs mt-0.5 leading-relaxed" style={{ color: textSec }}>
-                        Once deleted, your account cannot be recovered. All submission records, ratings, and stats will be permanently wiped.
+                      <p className="text-[13px] font-medium" style={{ color: textPri }}>Clear local cache</p>
+                      <p className="text-xs mt-0.5" style={{ color: textSec }}>
+                        Remove saved editor drafts and cached API responses. You stay signed in.
                       </p>
                     </div>
                     <button
-                      onClick={handleDeleteAccount}
-                      className="px-4 py-2 rounded-xl text-xs font-semibold bg-red-500 hover:bg-red-600 text-white transition-gpu shrink-0 cursor-pointer"
+                      type="button"
+                      onClick={handleClearCache}
+                      className="plan-btn-flow px-3.5 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer shrink-0"
+                      style={idleTabBtn}
                     >
-                      Delete Account
+                      <span className="material-symbols-outlined !text-[15px]">cleaning_services</span>
+                      <span>Clear Cache</span>
                     </button>
                   </div>
-                </SettingCard>
-              </div>
-            )}
-          </div>
+                </div>
+
+                {cacheCleared && (
+                  <div
+                    className="px-3.5 py-2 rounded-lg text-xs flex items-center gap-1.5"
+                    style={{ background: okBg, color: okColor, border: `1px solid ${okBorder}` }}
+                  >
+                    <span className="material-symbols-outlined !text-[15px]">check_circle</span>
+                    <span>Local cache cleared.</span>
+                  </div>
+                )}
+              </SettingCard>
+
+              <SettingCard
+                title="Delete Account"
+                subtitle="Permanently remove your account and all saved data."
+                icon="shield"
+                {...cardProps}
+              >
+                <div
+                  className="p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  style={{ background: errBg, border: `1px solid ${errBorder}` }}
+                >
+                  <div>
+                    <p className="text-[13px] font-semibold" style={{ color: errColor }}>
+                      Permanent action
+                    </p>
+                    <p className="text-xs mt-0.5 leading-relaxed" style={{ color: textSec }}>
+                      Your ratings, friends, and solved history cannot be recovered after deletion.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleDeleteAccount}
+                    className="plan-btn-flow px-4 py-2 rounded-lg text-xs font-semibold shrink-0 cursor-pointer"
+                    style={{ background: errColor, color: '#FFFFFF' }}
+                  >
+                    Delete Account
+                  </button>
+                </div>
+              </SettingCard>
+            </>
+          )}
         </div>
       </div>
+    </div>
   );
 
   if (embedded) return inner;
