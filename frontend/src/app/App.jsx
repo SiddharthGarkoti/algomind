@@ -209,6 +209,8 @@ function AppRoutes() {
           <Route path="/analytics"   element={<G><AnalyticsPage  {...dash} /></G>} />
           <Route path="/plan-view"   element={<G><PlanViewPage   {...dash} /></G>} />
           <Route path="/arena"       element={<G><ArenaPage      {...dash} /></G>} />
+          <Route path="/arena/ide"   element={<G><ArenaPage      {...dash} /></G>} />
+          <Route path="/arena/:slug" element={<G><ArenaPage      {...dash} /></G>} />
           <Route path="/resources"   element={<G><ResourcesPage  {...dash} /></G>} />
           <Route path="/challenges"  element={<G><ChallengesPage {...dash} /></G>} />
           <Route path="/friends"     element={<G><FriendsPage    {...dash} /></G>} />

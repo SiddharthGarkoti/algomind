@@ -1,0 +1,267 @@
+{
+  "version": "1.0.0",
+  "updatedAt": "2026-12-31",
+  "router": "frontend/src/app/App.jsx",
+  "defaultAuthenticatedRoute": "/dashboard",
+  "defaultPublicRoute": "/",
+  "accessLevels": {
+    "public": "Accessible to everyone without authentication.",
+    "guest_or_auth": "Accessible to guests and signed-in users (GuestOrAuthRoute).",
+    "auth_only": "Requires valid JWT authentication (AuthOnlyRoute)."
+  },
+  "routes": [
+    {
+      "path": "/",
+      "component": "frontend/src/pages/Login/LoginPage.jsx",
+      "wrapper": "SmartRoot",
+      "access": "public",
+      "layout": "standalone",
+      "parent": null,
+      "backBehavior": "Root entry point; redirects authenticated users to /dashboard.",
+      "notes": "Handles sign-in, sign-up, guest preview, and age/parental consent."
+    },
+    {
+      "path": "/oauth-callback",
+      "component": "frontend/src/pages/OAuthCallback/OAuthCallbackPage.jsx",
+      "access": "public",
+      "layout": "standalone",
+      "parent": "/",
+      "backBehavior": "Returns to / on failure or redirects to /connect-platforms / /dashboard."
+    },
+    {
+      "path": "/connect-platforms",
+      "component": "frontend/src/pages/ConnectPlatforms/ConnectPlatformsPage.jsx",
+      "access": "public",
+      "layout": "standalone",
+      "parent": "/",
+      "backBehavior": "Onboarding step; continues to /goal or skips to /dashboard."
+    },
+    {
+      "path": "/goal",
+      "component": "frontend/src/pages/Goal/GoalPage.jsx",
+      "access": "guest_or_auth",
+      "layout": "standalone",
+      "parent": "/connect-platforms",
+      "backBehavior": "Advances to /plan."
+    },
+    {
+      "path": "/plan",
+      "component": "frontend/src/pages/Plan/PlanPage.jsx",
+      "access": "guest_or_auth",
+      "layout": "standalone",
+      "parent": "/goal",
+      "backBehavior": "Advances to /dashboard or /plan-view."
+    },
+    {
+      "path": "/dashboard",
+      "component": "frontend/src/pages/DashBoard/Dashboard.jsx",
+      "access": "guest_or_auth",
+      "layout": "DashboardLayout",
+      "sidebar": true,
+      "parent": null,
+      "backBehavior": "Home workspace. Clicking IDE pushes /arena then /arena/:slug so browser Back returns to /arena.",
+      "apis": [
+        "GET /api/analytics/dashboard/",
+        "GET /api/analytics/weak-areas/",
+        "POST /api/analytics/verify-solved/"
+      ]
+    },
+    {
+      "path": "/analytics",
+      "component": "frontend/src/pages/Analytics/AnalyticsPage.jsx",
+      "access": "guest_or_auth",
+      "layout": "DashboardLayout",
+      "sidebar": true,
+      "parent": "/dashboard",
+      "backBehavior": "Browser history back or sidebar navigation.",
+      "apis": [
+        "GET /api/analytics/dashboard/",
+        "GET /api/analytics/weak-areas/",
+        "GET /api/analytics/recent-submissions/",
+        "POST /api/analytics/refresh/<platform>/"
+      ]
+    },
+    {
+      "path": "/plan-view",
+      "component": "frontend/src/pages/PlanView/PlanViewPage.jsx",
+      "access": "guest_or_auth",
+      "layout": "DashboardLayout",
+      "sidebar": true,
+      "parent": "/dashboard",
+      "backBehavior": "Browser history back or sidebar navigation. Includes unified concept carousel and voice Q&A.",
+      "apis": [
+        "POST /api/analytics/verify-solved/",
+        "POST /api/auth/award-plan-completion/",
+        "POST /api/ai/explain/",
+        "POST /api/ai/hint/",
+        "POST /api/ai/debug/",
+        "POST /api/ai/tts/",
+        "POST /api/ai/stt/"
+      ]
+    },
+    {
+      "path": "/arena",
+      "component": "frontend/src/pages/Arena/ArenaPage.jsx",
+      "access": "guest_or_auth",
+      "layout": "DashboardLayout",
+      "sidebar": true,
+      "parent": "/dashboard",
+      "backBehavior": "Arena problem list (2,362 problems, infinite scroll, platform/DS/Algo/company filters).",
+      "apis": [
+        "GET /data/arena-index.json",
+        "GET /api/analytics/solved-slugs/"
+      ]
+    },
+    {
+      "path": "/arena/ide",
+      "component": "frontend/src/pages/Arena/ArenaPage.jsx",
+      "subComponent": "frontend/src/components/IDE/ArenaIDE.jsx",
+      "access": "guest_or_auth",
+      "layout": "fullscreen-ide",
+      "parent": "/arena",
+      "backBehavior": "Browser Back and in-IDE 'Problems' button both return to /arena.",
+      "apis": [
+        "POST /api/dsa/execute-code/",
+        "POST /api/ai/chat/"
+      ]
+    },
+    {
+      "path": "/arena/:slug",
+      "component": "frontend/src/pages/Arena/ArenaPage.jsx",
+      "subComponent": "frontend/src/components/IDE/ArenaIDE.jsx",
+      "access": "guest_or_auth",
+      "layout": "fullscreen-ide",
+      "parent": "/arena",
+      "backBehavior": "Browser Back and in-IDE 'Problems' button both return to /arena (never to the previously visited non-Arena page). Refresh reloads problem via curated catalog or /data/arena-details/<0-15>.json.",
+      "apis": [
+        "GET /data/arena-details/<bucket>.json",
+        "POST /api/dsa/execute-code/",
+        "POST /api/ai/chat/",
+        "POST /api/auth/award-rating/"
+      ]
+    },
+    {
+      "path": "/resources",
+      "component": "frontend/src/pages/Resources/ResourcesPage.jsx",
+      "access": "guest_or_auth",
+      "layout": "DashboardLayout",
+      "parent": "/dashboard",
+      "backBehavior": "Browser history back or sidebar navigation."
+    },
+    {
+      "path": "/challenges",
+      "component": "frontend/src/pages/Challenges/ChallengesPage.jsx",
+      "access": "guest_or_auth",
+      "layout": "DashboardLayout",
+      "sidebar": true,
+      "parent": "/dashboard",
+      "backBehavior": "Browser history back or sidebar navigation. Includes VersusTab and VersusIDE.",
+      "notes": "Starts/stops AlgoMind FP extension session during live ranked challenges."
+    },
+    {
+      "path": "/friends",
+      "component": "frontend/src/pages/Friends/FriendsPage.jsx",
+      "access": "guest_or_auth",
+      "layout": "DashboardLayout",
+      "sidebar": true,
+      "parent": "/dashboard",
+      "backBehavior": "Browser history back or sidebar navigation."
+    },
+    {
+      "path": "/leaderboard",
+      "component": "frontend/src/pages/Friends/FriendsPage.jsx",
+      "access": "guest_or_auth",
+      "layout": "DashboardLayout",
+      "parent": "/friends",
+      "backBehavior": "Alias of /friends."
+    },
+    {
+      "path": "/community",
+      "component": "frontend/src/pages/Community/CommunityPage.jsx",
+      "access": "guest_or_auth",
+      "layout": "DashboardLayout",
+      "sidebar": true,
+      "parent": "/dashboard",
+      "backBehavior": "Browser history back or sidebar navigation."
+    },
+    {
+      "path": "/chatbot",
+      "component": "frontend/src/pages/Chatbot/ChatbotPage.jsx",
+      "access": "guest_or_auth",
+      "layout": "DashboardLayout",
+      "sidebar": true,
+      "parent": "/dashboard",
+      "backBehavior": "Browser history back or sidebar navigation. Accepts ?ask= and ?problem= query params."
+    },
+    {
+      "path": "/profile",
+      "component": "frontend/src/pages/Profile/ProfilePage.jsx",
+      "access": "auth_only",
+      "layout": "DashboardLayout",
+      "sidebar": true,
+      "parent": "/dashboard",
+      "backBehavior": "Browser history back or sidebar navigation."
+    },
+    {
+      "path": "/profile/:username",
+      "component": "frontend/src/pages/Profile/PublicProfilePage.jsx",
+      "access": "guest_or_auth",
+      "layout": "DashboardLayout",
+      "parent": "/friends",
+      "backBehavior": "Inspect view for another user's profile."
+    },
+    {
+      "path": "/settings",
+      "component": "frontend/src/pages/Settings/SettingsPage.jsx",
+      "access": "auth_only",
+      "layout": "DashboardLayout",
+      "modalEmbed": "Also opens as fixed-size popup modal from Sidebar.",
+      "parent": "/dashboard",
+      "backBehavior": "Close modal or navigate via browser history."
+    },
+    {
+      "path": "/plans",
+      "component": "frontend/src/pages/Plans/PlansPage.jsx",
+      "access": "public",
+      "layout": "standalone",
+      "parent": "/dashboard",
+      "backBehavior": "Browser history back."
+    },
+    {
+      "path": "/payment",
+      "component": "frontend/src/pages/Payment/PaymentPage.jsx",
+      "access": "public",
+      "layout": "standalone",
+      "parent": "/plans",
+      "backBehavior": "Browser history back to /plans."
+    },
+    {
+      "path": "/support",
+      "component": "frontend/src/pages/Support/SupportPage.jsx",
+      "access": "public",
+      "layout": "standalone",
+      "modalEmbed": "Also opens as popup modal from Sidebar.",
+      "parent": "/",
+      "backBehavior": "Browser history back or close modal."
+    },
+    {
+      "path": "/privacy",
+      "component": "frontend/src/pages/Privacy/PrivacyPage.jsx",
+      "access": "public",
+      "layout": "standalone",
+      "parent": "/",
+      "backBehavior": "Browser history back."
+    }
+  ],
+  "backgroundSync": {
+    "extensionName": "AlgoMind FP",
+    "extensionVersion": "1.1.0",
+    "silentSyncEndpoint": "POST /api/analytics/record-solved-batch/",
+    "localCacheKeys": [
+      "algomind_arena_solved_<userId>",
+      "algomind_completed_questions",
+      "algomind_arena_selected_id",
+      "algomind_arena_custom_question"
+    ]
+  }
+}

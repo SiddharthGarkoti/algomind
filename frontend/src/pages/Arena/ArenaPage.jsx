@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import DashboardLayout from '../../components/layout/DashboardLayout.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import api from '../../utils/api.js';
@@ -125,6 +126,11 @@ function getDiffStyle(diff, isDark) {
 
 function ArenaPage({ theme, toggleTheme }) {
   const isDark = theme === 'dark';
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { slug: routeSlug } = useParams();
+  const isBlankIdeRoute = location.pathname === '/arena/ide';
+  const showIDE = isBlankIdeRoute || Boolean(routeSlug);
   const { isAuthenticated, user } = useAuth();
   const [topicFilter, setTopicFilter] = useState('All');
   const [diffFilter, setDiffFilter] = useState('All');
@@ -221,9 +227,7 @@ function ArenaPage({ theme, toggleTheme }) {
     return null;
   });
 
-  const [showIDE, setShowIDE] = useState(() => {
-    return sessionStorage.getItem('algomind_arena_show_ide') === 'true';
-  });
+  // Selected question (synchronized with /arena/:slug and /arena/ide routes)
 
   // 60fps GPU rubber-band bounce at the bottom of the Arena page
   useEffect(() => {
@@ -321,8 +325,13 @@ function ArenaPage({ theme, toggleTheme }) {
   });
 
   const handleSetShowIDE = (val) => {
-    setShowIDE(val);
-    sessionStorage.setItem('algomind_arena_show_ide', val ? 'true' : 'false');
+    sessionStorage.removeItem('algomind_arena_show_ide');
+    if (val) {
+      if (selected?.slug) navigate(`/arena/${selected.slug}`);
+      else navigate('/arena/ide');
+    } else {
+      navigate('/arena');
+    }
   };
 
   const handleSetSelected = (q) => {
@@ -343,10 +352,97 @@ function ArenaPage({ theme, toggleTheme }) {
     }
   };
 
+  // Sync selected question with URL route (/arena, /arena/ide, /arena/:slug)
+  // Also handles Dashboard -> IDE handoff by pushing /arena/:slug on top of /arena
+  // so browser Back from a question always returns to /arena (not the previous page).
+  useEffect(() => {
+    if (!showIDE) {
+      if (sessionStorage.getItem('algomind_arena_show_ide') === 'true') {
+        sessionStorage.removeItem('algomind_arena_show_ide');
+        if (selected?.slug) {
+          navigate(`/arena/${selected.slug}`);
+        } else {
+          navigate('/arena/ide');
+        }
+      }
+      return;
+    }
+
+    if (isBlankIdeRoute) {
+      if (selected !== null) setSelected(null);
+      return;
+    }
+
+    if (routeSlug) {
+      if (selected?.slug && selected.slug.toLowerCase() === routeSlug.toLowerCase()) {
+        return;
+      }
+      const curated = ARENA_QUESTIONS.find(q => (q.slug || '').toLowerCase() === routeSlug.toLowerCase());
+      if (curated) {
+        handleSetSelected(curated);
+        return;
+      }
+      try {
+        const customRaw = sessionStorage.getItem('algomind_arena_custom_question');
+        if (customRaw) {
+          const parsed = JSON.parse(customRaw);
+          if (parsed && String(parsed.slug || '').toLowerCase() === routeSlug.toLowerCase()) {
+            setSelected(parsed);
+            return;
+          }
+        }
+      } catch { }
+
+      // Lazy-load from arena-index + detail shard on hard refresh of /arena/:slug
+      let alive = true;
+      Promise.all([loadArenaIndex(), loadQuestionDetail(routeSlug)]).then(([idxData, detail]) => {
+        if (!alive) return;
+        const meta = idxData?.questions?.find(item => item.s.toLowerCase() === routeSlug.toLowerCase());
+        if (!meta && !detail) return;
+        const title = meta?.t || routeSlug.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+        const fullQ = {
+          id: `imaira-${routeSlug}`,
+          number: meta?.n ?? 'Ext',
+          title,
+          slug: routeSlug,
+          diff: meta?.d || 'Medium',
+          topic: meta?.tp || 'Arrays',
+          tags: meta?.tg || [meta?.tp || 'Arrays'],
+          companies: meta?.c || [],
+          externalUrl: meta?.lc === 0 ? null : `https://leetcode.com/problems/${routeSlug}/`,
+          platform: 'leetcode',
+          statement: detail?.st || title,
+          hints: detail?.kw?.length
+            ? [`Key concepts: ${detail.kw.join(', ')}`]
+            : ['Break the problem down into the smallest subcase and check constraints.'],
+          examples: [],
+          constraints: [],
+          starterCode: {
+            python: detail?.py || `# ${title}\n# Write your solution below:\n`,
+            cpp: `// ${title}\n// Write your solution below:\n`,
+            java: `// ${title}\n// Write your solution below:\n`,
+            javascript: `// ${title}\n// Write your solution below:\n`,
+          },
+          testCases: [
+            { id: 1, label: 'Case 1', paramName: 'input', inputValue: '', expectedOutput: '' },
+          ],
+          solution: {
+            approach: meta?.tp || 'Approach',
+            timeComplexity: 'See notes',
+            spaceComplexity: 'See notes',
+            explanation: detail?.sol || 'Open on LeetCode or ask Milo for a step-by-step walkthrough.',
+          },
+        };
+        handleSetSelected(fullQ);
+      });
+      return () => { alive = false; };
+    }
+  }, [showIDE, isBlankIdeRoute, routeSlug]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const handleSolveQuestion = async (q) => {
     if (q.isCurated) {
       handleSetSelected(q);
-      handleSetShowIDE(true);
+      navigate(`/arena/${q.slug}`);
       return;
     }
     setOpeningId(q.id);
@@ -386,7 +482,7 @@ function ArenaPage({ theme, toggleTheme }) {
         },
       };
       handleSetSelected(fullQ);
-      handleSetShowIDE(true);
+      navigate(`/arena/${q.slug}`);
     } finally {
       setOpeningId(null);
     }
@@ -574,7 +670,7 @@ function ArenaPage({ theme, toggleTheme }) {
           </div>
           <button
             type="button"
-            onClick={() => { handleSetSelected(null); handleSetShowIDE(true); }}
+            onClick={() => { handleSetSelected(null); navigate('/arena/ide'); }}
             className="plan-btn-flow h-10 px-4 rounded-lg text-xs font-semibold flex items-center gap-2 cursor-pointer shrink-0"
             style={{ background: btnBg, color: btnFg, border: btnBorder }}
           >
