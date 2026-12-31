@@ -55,6 +55,17 @@ This file tracks every code change, feature implementation, refactor, and archit
 
 ## Change Log
 
+### [2026-12-31 15:22] `feat`: Phase 7 MILO tutoring quality, guardrails, context & eval suite
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/ai_engine/prompts.py` — Bumped `PROMPT_VERSION = 'v2'`; standardized `hint`, `explain`, `debug` (explicit error classification: Syntax, Runtime, Logical/Edge-Case, Algorithmic Complexity), `coach`, and `mock_interview` prompts; enriched `get_system_prompt()` with problem `constraints`, `examples`, and `learner_summary`.
+  - `Backend/ai_engine/guardrails.py` — Added `validate_tutoring_response()` to reject empty responses and programmatically redact full-code solution leaks in `hint` and `mock_interview` modes.
+  - `Backend/ai_engine/context.py`, `serializers.py`, `services.py`, `views.py` — Added learner rating/level summary and optional `code`, `language`, `error_output` context fields; wired `validate_tutoring_response()` into `call_ai_structured()`.
+  - `Backend/ai_engine/evals/dataset.json` & `evaluator.py` — Added separate 8-case offline AI evaluation dataset and rubric evaluator.
+  - `Backend/ai_engine/tests.py` — Added 3 Phase 7 regression tests (total 7 tests in `ai_engine`).
+- **Verification:** `manage.py test ai_engine -v 2` (7/7 passed) and `evaluator.py` offline eval (8/8 passed, `pass_rate: 1.0`).
+- **Next Steps:** Await user approval before starting Phase 8.
+
 ### [2026-12-31 15:18] `feat`: Phase 6 AI engine provider abstraction, context assembly & telemetry
 - **Branch:** `ninja`
 - **Files Changed:**

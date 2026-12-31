@@ -19,9 +19,12 @@ class _BaseAIView(APIView):
         serializer = AIRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        message    = serializer.validated_data['message']
-        problem_id = serializer.validated_data.get('problem_id')
-        problem    = None
+        message      = serializer.validated_data['message']
+        problem_id   = serializer.validated_data.get('problem_id')
+        code         = serializer.validated_data.get('code', '')
+        language     = serializer.validated_data.get('language', '')
+        error_output = serializer.validated_data.get('error_output', '')
+        problem      = None
 
         if problem_id:
             try:
@@ -37,6 +40,9 @@ class _BaseAIView(APIView):
                 problem=problem,
                 user=request.user,
                 is_pro=is_pro,
+                code=code,
+                language=language,
+                error_output=error_output,
             )
         except RuntimeError as exc:
             AIRequest.objects.create(

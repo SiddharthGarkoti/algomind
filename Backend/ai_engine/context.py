@@ -14,6 +14,14 @@ def estimate_tokens(text: str) -> int:
     return max(1, len(text or '') // 4)
 
 
+def _format_learner_summary(user) -> str:
+    if user is None or not getattr(user, 'pk', None):
+        return ''
+    rating = getattr(user, 'rating', 1000)
+    level = getattr(user, 'level', 1)
+    return f"Rating {rating}, Level {level}"
+
+
 def build_messages(
     request_type: str,
     user_input: str,
@@ -21,17 +29,31 @@ def build_messages(
     problem=None,
     user=None,
     is_pro: bool = False,
+    code: str = '',
+    language: str = '',
+    error_output: str = '',
     max_history_turns: int = 4,
     max_context_chars: int = 6000,
 ) -> list[dict]:
     """
     Assembles a bounded multi-turn message list:
-    - System prompt (with problem context if provided)
-    - Recent user-isolated conversation turns for the same problem (if user is authenticated)
-    - Current user message (with Pro directive if applicable)
+    - System prompt (with problem statement, constraints, examples, and learner level)
+    - Recent user-isolated conversation turns for the same problem
+    - Current user message (with optional user code / runtime error context)
     """
-    system_prompt = get_system_prompt(request_type, problem)
-    current_content = f'{user_input}{PRO_DIRECTIVE}' if is_pro else user_input
+    learner_summary = _format_learner_summary(user)
+    system_prompt = get_system_prompt(request_type, problem=problem, learner_summary=learner_summary)
+
+    extra_parts = []
+    if code:
+        lang_label = language or 'code'
+        extra_parts.append(f"\n\n[Student {lang_label}]:\n```{language}\n{code[:2000]}\n```")
+    if error_output:
+        extra_parts.append(f"\n\n[Observed Error/Output]:\n{error_output[:600]}")
+
+    current_content = f"{user_input}{''.join(extra_parts)}"
+    if is_pro:
+        current_content = f"{current_content}{PRO_DIRECTIVE}"
 
     budget = max(500, max_context_chars - len(system_prompt) - len(current_content))
     history_messages: list[dict] = []
@@ -44,7 +66,6 @@ def build_messages(
             qs = qs.filter(problem__isnull=True)
 
         recent = list(qs.order_by('-created_at')[:max_history_turns])
-        # Oldest-first while respecting character/token budget
         selected_pairs: list[tuple[str, str]] = []
         used = 0
         for item in recent:

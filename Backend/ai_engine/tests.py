@@ -7,7 +7,9 @@ from rest_framework.test import APIClient
 
 from dsa.models import Problem
 from .context import build_messages
+from .guardrails import validate_tutoring_response
 from .models import AIRequest
+from .prompts import PROMPT_VERSION, get_system_prompt
 from .providers import AIResult, BaseAIProvider, execute_with_fallback
 from .services import generate_plan
 
@@ -126,3 +128,37 @@ class AIEngineTests(TestCase):
         self.assertEqual(req.completion_tokens, 25)
         self.assertEqual(req.latency_ms, 150)
         self.assertEqual(req.status, 'success')
+
+    def test_prompt_v2_includes_constraints_examples_and_learner_context(self):
+        self.assertEqual(PROMPT_VERSION, 'v2')
+        self.problem.constraints = '1 <= s.length <= 10^5'
+        self.problem.examples = 's = "anagram", t = "nagaram" -> true'
+        prompt = get_system_prompt('debug', problem=self.problem, learner_summary='Rating 1200, Level 2')
+        self.assertIn('1 <= s.length <= 10^5', prompt)
+        self.assertIn('anagram', prompt)
+        self.assertIn('Rating 1200, Level 2', prompt)
+        self.assertIn('Syntax Error', prompt)
+
+    def test_tutoring_guardrail_redacts_full_code_in_hint_mode(self):
+        leaked = 'Try this:\n```python\ndef solve(nums):\n    return sum(nums)\n```'
+        cleaned, modified = validate_tutoring_response('hint', leaked)
+        self.assertTrue(modified)
+        self.assertNotIn('def solve', cleaned)
+
+        # Explain mode may include illustrative code without redaction
+        _kept, explain_mod = validate_tutoring_response('explain', leaked)
+        self.assertFalse(explain_mod)
+
+    def test_build_messages_includes_optional_student_code_and_error(self):
+        msgs = build_messages(
+            'debug',
+            'Why does this fail?',
+            problem=self.problem,
+            user=self.user,
+            code='print(nums[len(nums)])',
+            language='python',
+            error_output='IndexError: list index out of range',
+        )
+        last_msg = msgs[-1]['content']
+        self.assertIn('print(nums[len(nums)])', last_msg)
+        self.assertIn('IndexError', last_msg)

@@ -5,6 +5,7 @@ import re
 from django.core.cache import cache
 
 from .context import build_messages
+from .guardrails import validate_tutoring_response
 from .prompts import PLACEHOLDER_RESPONSES, PROMPT_VERSION
 from .providers import AIResult, execute_with_fallback
 
@@ -49,10 +50,13 @@ def call_ai_structured(
     problem=None,
     user=None,
     is_pro: bool = False,
+    code: str = '',
+    language: str = '',
+    error_output: str = '',
 ) -> AIResult:
     """
     Orchestrates context assembly, optional caching for stateless explain queries,
-    and provider fallback execution. Returns an AIResult with telemetry.
+    provider fallback execution, and programmatic tutoring guardrails.
     """
     messages = build_messages(
         request_type,
@@ -60,6 +64,9 @@ def call_ai_structured(
         problem=problem,
         user=user,
         is_pro=is_pro,
+        code=code,
+        language=language,
+        error_output=error_output,
     )
 
     # Safe short-TTL cache only for stateless single-turn 'explain' queries
@@ -86,6 +93,9 @@ def call_ai_structured(
             'MILO is not configured yet. Add GEMINI_API_KEY or GROQ_API_KEY to Backend/.env to enable it.',
         )
         return AIResult(text=placeholder, provider='placeholder', model='none', status='placeholder')
+
+    validated_text, _ = validate_tutoring_response(request_type, result.text)
+    result.text = validated_text
 
     if cache_key and result.text:
         cache.set(cache_key, result.text, timeout=EXPLAIN_CACHE_TTL_SECONDS)
