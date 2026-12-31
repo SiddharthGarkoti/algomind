@@ -563,6 +563,89 @@ observer.observe(document.documentElement, {
 // Also handle browser history API changes
 window.addEventListener('popstate', runCheck);
 
+// ─── Privacy-Safe Challenge Activity Telemetry (NO key values / NO clipboard text) ─
+// Active ONLY during opted-in AlgoMind challenges. Tracks only timestamps & integer counts.
+const challengeTel = {}; // { [slug]: { openedAt, wasAlreadySolved, typingCount, pasteCount, lastActivityAt, dirty } }
+
+function getActiveProblemSlug() {
+  const plat = currentPlatform();
+  if (plat === 'leetcode.com') return getLeetCodeSlug();
+  if (plat === 'codeforces.com') return getCodeforcesProblemInfo()?.slug || null;
+  return null;
+}
+
+function ensureTelEntry(slug) {
+  if (!slug) return null;
+  if (!challengeTel[slug]) {
+    challengeTel[slug] = {
+      openedAt: Date.now(),
+      wasAlreadySolved: currentPlatform() === 'leetcode.com' ? isLeetCodePageMarkedSolved(slug) : false,
+      typingCount: 0,
+      pasteCount: 0,
+      lastActivityAt: Date.now(),
+      dirty: true,
+    };
+    flushChallengeTelemetry(slug);
+  }
+  return challengeTel[slug];
+}
+
+function flushChallengeTelemetry(slug) {
+  const entry = challengeTel[slug];
+  if (!entry || !entry.dirty || !chrome.runtime?.id) return;
+  entry.dirty = false;
+  try {
+    chrome.runtime.sendMessage({
+      type: 'ALGOMIND_CHALLENGE_TELEMETRY',
+      slug,
+      telemetry: {
+        openedAt: entry.openedAt,
+        wasAlreadySolved: Boolean(entry.wasAlreadySolved),
+        typingCount: entry.typingCount,
+        pasteCount: entry.pasteCount,
+        lastActivityAt: entry.lastActivityAt,
+      },
+    }, () => { if (chrome.runtime.lastError) return; });
+  } catch { }
+}
+
+// Count typing & paste EVENTS only — NEVER read e.key, e.target.value, or clipboardData
+document.addEventListener('keydown', () => {
+  const slug = getActiveProblemSlug();
+  if (!slug) return;
+  getChallengeActiveState((isActive) => {
+    if (!isActive) return;
+    const entry = ensureTelEntry(slug);
+    entry.typingCount += 1;
+    entry.lastActivityAt = Date.now();
+    entry.dirty = true;
+  });
+}, true);
+
+document.addEventListener('paste', () => {
+  const slug = getActiveProblemSlug();
+  if (!slug) return;
+  getChallengeActiveState((isActive) => {
+    if (!isActive) return;
+    const entry = ensureTelEntry(slug);
+    entry.pasteCount += 1;
+    entry.lastActivityAt = Date.now();
+    entry.dirty = true;
+    flushChallengeTelemetry(slug);
+  });
+}, true);
+
+// Periodically flush dirty counters every 2.5s while a challenge is active
+setInterval(() => {
+  const slug = getActiveProblemSlug();
+  if (!slug) return;
+  getChallengeActiveState((isActive) => {
+    if (!isActive) return;
+    ensureTelEntry(slug);
+    flushChallengeTelemetry(slug);
+  });
+}, 2500);
+
 // Override pushState/replaceState to catch programmatic navigation
 const _push = history.pushState.bind(history);
 const _replace = history.replaceState.bind(history);

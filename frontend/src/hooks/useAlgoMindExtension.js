@@ -78,6 +78,36 @@ export function dispatchChallengeEnd(partyCode = null) {
   window.postMessage({ type: 'ALGOMIND_CHALLENGE_END', partyCode }, '*');
 }
 
+// Request privacy-safe challenge telemetry counters (no key values) for a problem slug.
+// Resolves to null within 300ms if extension is absent so verification never blocks.
+export function requestChallengeTelemetry(slug) {
+  return new Promise((resolve) => {
+    if (!slug) { resolve(null); return; }
+    const requestId = `tel_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    let done = false;
+    const finish = (val) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      window.removeEventListener('message', onMsg);
+      resolve(val);
+    };
+    const onMsg = (event) => {
+      if (event.source !== window) return;
+      if (event.data?.type === 'ALGOMIND_TELEMETRY_DATA' && event.data?.requestId === requestId) {
+        finish(event.data.telemetry || null);
+      }
+    };
+    const timer = setTimeout(() => finish(null), 300);
+    window.addEventListener('message', onMsg);
+    try {
+      window.postMessage({ type: 'ALGOMIND_REQUEST_TELEMETRY', slug, requestId }, '*');
+    } catch {
+      finish(null);
+    }
+  });
+}
+
 // ── Extension event listener ───────────────────────────────────────────────────
 export function listenToExtension(callback) {
   function handler(event) {

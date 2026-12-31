@@ -1,6 +1,7 @@
 """
 Challenges views — Friends Code Party.
 """
+import time
 import requests
 from django.db import transaction
 from django.utils import timezone
@@ -347,17 +348,48 @@ class CheckCompletionView(APIView):
                 verified = _check_cf_solved(profile.handle, question.slug, since_ts)
 
         if verified:
+            # Evaluate privacy-safe host-review flags (NO key values stored; does NOT auto-ban/increment strikes)
+            telemetry = request.data.get('telemetry')
+            review_notes = []
+            if party.is_ranked or party.match_type == 'standard':
+                if not isinstance(telemetry, dict) or not telemetry.get('openedAt'):
+                    review_notes.append('Flag: Solved externally (not opened in monitored tab)')
+                else:
+                    was_solved = bool(telemetry.get('wasAlreadySolved', False))
+                    opened_ms = float(telemetry.get('openedAt') or 0)
+                    solve_secs = max(0, int((time.time() * 1000 - opened_ms) / 1000)) if opened_ms > 0 else 0
+                    typing_cnt = int(telemetry.get('typingCount') or 0)
+                    paste_cnt = int(telemetry.get('pasteCount') or 0)
+                    if was_solved:
+                        review_notes.append(f'Note: Previously solved tick detected ({solve_secs}s)')
+                    else:
+                        if solve_secs < 20:
+                            review_notes.append(f'Flag: Fast solve ({solve_secs}s without prior solved tick)')
+                        if typing_cnt == 0 and paste_cnt == 0:
+                            review_notes.append('Flag: No typing or paste activity recorded')
+                        elif paste_cnt > 0 and typing_cnt < 10:
+                            review_notes.append(f'Flag: Paste-heavy submit ({paste_cnt} pastes, {typing_cnt} edits)')
+
             with transaction.atomic():
                 _, created = QuestionCompletion.objects.get_or_create(
                     member=member, question=question, defaults={'verified': True}
                 )
                 if created:
                     request.user.award_question_rating(question.difficulty, from_platform=True)
+                    for note in review_notes:
+                        PartyStrikeLog.objects.create(
+                            party=party,
+                            member=member,
+                            strike_number=member.strikes,
+                            reason=note[:250],
+                        )
                 done = member.completions.filter(verified=True).count()
                 if done >= party.questions.count() and not member.finished_at:
                     member.finished_at = timezone.now()
                     member.save(update_fields=['finished_at'])
                     _assign_ranks(party)
+
+            return Response({'verified': True, 'already_done': False, 'flags': review_notes})
 
         return Response({'verified': verified, 'already_done': False})
 

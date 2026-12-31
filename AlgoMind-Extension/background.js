@@ -70,6 +70,7 @@ let state = {
   pendingTabIds: new Set(),  // tabs in grace period
   lastViolationAt: 0,          // timestamp of last recorded violation (for debounce)
 };
+let challengeTelemetry = {}; // { [slug]: { openedAt, wasAlreadySolved, typingCount, pasteCount, lastActivityAt } }
 
 // Practice solve tracking (optional; ONLY for Dashboard & Plan, NEVER for Challenges/Assignments)
 let autoSyncEnabled = true; // user-controlled optional toggle in popup
@@ -296,6 +297,8 @@ async function stopChallenge(partyCode, { force = false } = {}) {
   state.windowBlurred = false;
   state.pendingTabIds = new Set();
   state.lastViolationAt = 0;
+  challengeTelemetry = {};
+  await chrome.storage.local.remove('algomind_challenge_telemetry').catch(() => {});
   chrome.alarms.clear(HEARTBEAT_ALARM);
   if (heartbeatTimer) { clearTimeout(heartbeatTimer); heartbeatTimer = null; }
   await saveState();
@@ -753,6 +756,38 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         sendResponse({ slugs });
       });
       return true;
+
+    case 'ALGOMIND_CHALLENGE_TELEMETRY': {
+      if (!state.active) {
+        sendResponse({ status: 'inactive' });
+        break;
+      }
+      const slug = String(msg.slug || '').trim().toLowerCase();
+      const t = msg.telemetry || {};
+      if (slug) {
+        const prev = challengeTelemetry[slug];
+        challengeTelemetry[slug] = {
+          openedAt: prev?.openedAt || Number(t.openedAt) || Date.now(),
+          wasAlreadySolved: prev ? Boolean(prev.wasAlreadySolved) : Boolean(t.wasAlreadySolved),
+          typingCount: Math.max(prev?.typingCount || 0, Number(t.typingCount) || 0),
+          pasteCount: Math.max(prev?.pasteCount || 0, Number(t.pasteCount) || 0),
+          lastActivityAt: Math.max(prev?.lastActivityAt || 0, Number(t.lastActivityAt) || Date.now()),
+        };
+        chrome.storage.local.set({ algomind_challenge_telemetry: challengeTelemetry }).catch(() => {});
+      }
+      sendResponse({ status: 'ok' });
+      break;
+    }
+
+    case 'ALGOMIND_GET_CHALLENGE_TELEMETRY': {
+      const slug = String(msg.slug || '').trim().toLowerCase();
+      chrome.storage.local.get('algomind_challenge_telemetry').then((data) => {
+        const stored = data?.algomind_challenge_telemetry || {};
+        const entry = challengeTelemetry[slug] || stored[slug] || null;
+        sendResponse({ slug, telemetry: entry });
+      }).catch(() => sendResponse({ slug, telemetry: challengeTelemetry[slug] || null }));
+      return true;
+    }
 
     case 'ALGOMIND_CONSUME_PENDING_ACCEPTED':
       loadTrackingState().then(async () => {

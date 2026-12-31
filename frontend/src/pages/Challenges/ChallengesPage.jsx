@@ -10,6 +10,7 @@ import {
   listenToExtension,
   useExtensionPulse,
   reportStrikeToBackend,
+  requestChallengeTelemetry,
 } from '../../hooks/useAlgoMindExtension.js';
 import { useAlgoMindExtension } from '../../hooks/useAlgoMindExtension.js';
 
@@ -1387,19 +1388,26 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
                   {(auditLogMember.strikes || 0) === 0 ? 'No strikes' : `${auditLogMember.strikes} strike(s)`}
                 </p>
               ) : (
-                auditLogMember.strike_logs.map((log, i) => (
-                  <div key={log.id || i} className="px-3 py-2.5 rounded-lg flex items-start gap-2.5" style={{ background: t.surfLow, border: `1px solid ${t.border}` }}>
-                    <span className="text-[11px] font-mono font-semibold shrink-0" style={{ color: '#D97777' }}>
-                      #{log.strike_number || i + 1}
-                    </span>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-medium" style={{ color: t.textPri }}>{log.reason}</p>
-                      <p className="text-[11px] mt-0.5 font-mono" style={{ color: t.textSec }}>
-                        {new Date(log.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-                      </p>
+                auditLogMember.strike_logs.map((log, i) => {
+                  const reasonStr = String(log.reason || '');
+                  const isFlag = reasonStr.startsWith('Flag:');
+                  const isNote = reasonStr.startsWith('Note:');
+                  const badgeColor = isFlag ? '#D4A85E' : isNote ? t.textSec : '#D97777';
+                  const badgeLabel = isFlag ? 'FLAG' : isNote ? 'NOTE' : `#${log.strike_number || i + 1}`;
+                  return (
+                    <div key={log.id || i} className="px-3 py-2.5 rounded-lg flex items-start gap-2.5" style={{ background: t.surfLow, border: `1px solid ${t.border}` }}>
+                      <span className="text-[11px] font-mono font-semibold shrink-0" style={{ color: badgeColor }}>
+                        {badgeLabel}
+                      </span>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-medium" style={{ color: t.textPri }}>{reasonStr}</p>
+                        <p className="text-[11px] mt-0.5 font-mono" style={{ color: t.textSec }}>
+                          {new Date(log.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
 
@@ -1748,11 +1756,12 @@ function PartyTab({ isDark, isRankedView = false, onActiveMatchChange, initialJo
 
   const handleCheckCompletion = async (qid) => {
     try {
-      const res = await api.post(`/challenges/party/${partyCode}/questions/${qid}/check/`, {});
+      const q = party?.questions?.find(item => item.id === qid);
+      const telemetry = q?.slug ? await requestChallengeTelemetry(q.slug) : null;
+      const res = await api.post(`/challenges/party/${partyCode}/questions/${qid}/check/`, { telemetry });
       if (res.verified) { await refreshParty(); }
       else {
-        setError('Not verified yet — make sure you submitted Accepted on ' +
-          (party.questions.find(q => q.id === qid)?.platform ?? 'the platform') + '.');
+        setError('Not verified yet — submit Accepted on ' + (q?.platform ?? 'the platform') + '.');
         setTimeout(() => setError(''), 5000);
       }
     } catch (e) { setError(e?.detail ?? 'Verification failed.'); }

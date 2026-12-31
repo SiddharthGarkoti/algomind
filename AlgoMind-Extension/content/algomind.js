@@ -86,6 +86,23 @@ window.addEventListener('message', (event) => {
       flushSilentSolved();
       break;
 
+    case 'ALGOMIND_REQUEST_TELEMETRY':
+      try {
+        chrome.runtime.sendMessage(
+          { type: 'ALGOMIND_GET_CHALLENGE_TELEMETRY', slug: event.data.slug || '' },
+          (response) => {
+            if (chrome.runtime.lastError) return;
+            window.postMessage({
+              type: 'ALGOMIND_TELEMETRY_DATA',
+              requestId: event.data.requestId || null,
+              slug: event.data.slug || '',
+              telemetry: response?.telemetry || null,
+            }, '*');
+          }
+        );
+      } catch { }
+      break;
+
     default:
       break;
   }
