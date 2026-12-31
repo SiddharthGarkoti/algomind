@@ -55,6 +55,17 @@ This file tracks every code change, feature implementation, refactor, and archit
 
 ## Change Log
 
+### [2026-12-31 16:17] `sec`: MILO Code Execution & Verification Intelligence (isolated Judge0 sandbox)
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/dsa/sandbox.py` — Added `execute_in_sandbox()` & `classify_judge0_status()` enforcing isolated Judge0 execution (`cpu_time_limit <= 5.0s`, `wall_time_limit <= 10.0s`, `memory_limit <= 262144 KB`) with zero local `subprocess` fallback (fails closed as `sandbox_unavailable`).
+  - `Backend/dsa/views.py` — Switched `ExecuteCodeView` from local `runner.execute_code()` to `execute_in_sandbox()`.
+  - `Backend/ai_engine/verification.py` — Added `generate_edge_cases()` (marked `is_generated=True`, never treated as proof of correctness) and `verify_code_against_cases()` (redacts hidden case `expected_output`/`actual_output` as `'[hidden]'`, classifies failures, and logs `verified_assessment` into `debug`/`tutor` `LearnerModeProfile`).
+  - `Backend/ai_engine/views.py` & `urls.py` — Added `POST /api/ai/verify-code/` (`CodeVerificationView`).
+  - `Backend/dsa/tests.py` & `Backend/ai_engine/tests.py` — Added security boundary test (`subprocess.run`/`Popen` never called), hidden-case redaction, generated-edge-case non-proof test, and `debug` profile update test.
+- **Verification:** `manage.py check` (0 issues) and `manage.py test dsa ai_engine -v 2` (32/32 passed).
+- **Next Steps:** Await user approval before proceeding.
+
 ### [2026-12-31 16:14] `feat`: MILO Structured Misconception Knowledge Base
 - **Branch:** `ninja`
 - **Files Changed:**

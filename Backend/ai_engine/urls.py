@@ -5,6 +5,7 @@ from .views import (
     ActiveLearningStartView, ActiveLearningSubmitView,
     LearningEvaluationView, PatternIntelligenceView,
     MisconceptionListCreateView, MyMisconceptionsView,
+    CodeVerificationView,
 )
 
 urlpatterns = [
@@ -25,4 +26,5 @@ urlpatterns = [
     path('patterns/',                    PatternIntelligenceView.as_view(),    name='ai_patterns'),
     path('misconceptions/',              MisconceptionListCreateView.as_view(), name='ai_misconceptions'),
     path('misconceptions/my/',           MyMisconceptionsView.as_view(),        name='ai_my_misconceptions'),
+    path('verify-code/',                 CodeVerificationView.as_view(),        name='ai_verify_code'),
 ]

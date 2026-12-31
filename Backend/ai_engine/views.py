@@ -438,6 +438,47 @@ class MyMisconceptionsView(APIView):
         })
 
 
+class CodeVerificationView(APIView):
+    """
+    POST /api/ai/verify-code/
+    Executes learner code in the isolated Judge0 sandbox against official/custom
+    and optional constraint-generated edge cases, returning structured evidence.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [AIThrottle]
+
+    def post(self, request):
+        code = str(request.data.get('code', '') or '')
+        language = str(request.data.get('language', 'python') or 'python')
+        mode = str(request.data.get('mode', 'debug') or 'debug')
+        if not code.strip():
+            return Response({'detail': 'code is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        problem = None
+        problem_id = request.data.get('problem_id')
+        if problem_id:
+            try:
+                problem = Problem.objects.get(id=problem_id, is_active=True)
+            except Problem.DoesNotExist:
+                return Response({'detail': 'Problem not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        test_cases = request.data.get('test_cases') or []
+        if not isinstance(test_cases, list):
+            return Response({'detail': 'test_cases must be a list.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        from .verification import verify_code_against_cases
+        report = verify_code_against_cases(
+            code=code,
+            language=language,
+            test_cases=test_cases,
+            problem=problem,
+            include_generated_edge_cases=bool(request.data.get('include_generated_edge_cases', False)),
+            user=request.user,
+            mode=mode,
+        )
+        return Response(report, status=status.HTTP_200_OK)
+
+
 class StrategyView(APIView):
     """
     POST /api/ai/strategy/
@@ -697,3 +738,44 @@ class MyMisconceptionsView(APIView):
                 for lm in qs
             ]
         })
+
+
+class CodeVerificationView(APIView):
+    """
+    POST /api/ai/verify-code/
+    Executes learner code in the isolated Judge0 sandbox against official/custom
+    and optional constraint-generated edge cases, returning structured evidence.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [AIThrottle]
+
+    def post(self, request):
+        code = str(request.data.get('code', '') or '')
+        language = str(request.data.get('language', 'python') or 'python')
+        mode = str(request.data.get('mode', 'debug') or 'debug')
+        if not code.strip():
+            return Response({'detail': 'code is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        problem = None
+        problem_id = request.data.get('problem_id')
+        if problem_id:
+            try:
+                problem = Problem.objects.get(id=problem_id, is_active=True)
+            except Problem.DoesNotExist:
+                return Response({'detail': 'Problem not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        test_cases = request.data.get('test_cases') or []
+        if not isinstance(test_cases, list):
+            return Response({'detail': 'test_cases must be a list.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        from .verification import verify_code_against_cases
+        report = verify_code_against_cases(
+            code=code,
+            language=language,
+            test_cases=test_cases,
+            problem=problem,
+            include_generated_edge_cases=bool(request.data.get('include_generated_edge_cases', False)),
+            user=request.user,
+            mode=mode,
+        )
+        return Response(report, status=status.HTTP_200_OK)

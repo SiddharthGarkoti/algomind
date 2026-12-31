@@ -166,6 +166,7 @@ class SubmitView(APIView):
 
 
 from .runner import execute_code
+from .sandbox import execute_in_sandbox
 
 
 class ExecuteCodeView(APIView):
@@ -179,10 +180,9 @@ class ExecuteCodeView(APIView):
         code = serializer.validated_data['code']
         stdin = serializer.validated_data.get('stdin', '')
         language = serializer.validated_data.get('language', 'cpp')
-        schema = serializer.validated_data.get('schema', '')
 
-        # In-Place multi-language execution engine (C++, Python, Java, JS, SQL, LLD)
-        result = execute_code(language=language, code=code, stdin=stdin, schema=schema)
+        # Isolated Judge0 sandbox execution (never executes untrusted code on app server)
+        result = execute_in_sandbox(language=language, code=code, stdin=stdin)
         return Response(result)
 
 

@@ -106,3 +106,45 @@ class DSASubmitTests(TestCase):
         self.assertEqual(rec_res.status_code, status.HTTP_200_OK)
         self.assertEqual(rec_res.data['total_tracked_topics'], 1)
         self.assertEqual(rec_res.data['recommendations'][0]['suggested_problem']['slug'], 'best-time-stock')
+
+    def test_execute_code_uses_isolated_sandbox_never_local_subprocess(self):
+        from unittest.mock import MagicMock, patch
+        import base64
+
+        b64_out = base64.b64encode(b'42\n').decode('ascii')
+        post_resp = MagicMock()
+        post_resp.json.return_value = {'token': 'tok-123'}
+        get_resp = MagicMock()
+        get_resp.json.return_value = {
+            'status': {'id': 3, 'description': 'Accepted'},
+            'stdout': b64_out,
+            'time': '0.012',
+            'memory': 4096,
+        }
+
+        with patch('subprocess.run', side_effect=AssertionError('Local subprocess must never run!')), \
+             patch('subprocess.Popen', side_effect=AssertionError('Local Popen must never run!')), \
+             patch('dsa.sandbox.requests.post', return_value=post_resp) as mock_post, \
+             patch('dsa.sandbox.requests.get', return_value=get_resp):
+            res = self.client.post(
+                '/api/dsa/execute-code/',
+                {'code': 'print(42)', 'language': 'python', 'stdin': ''},
+                format='json',
+            )
+            self.assertEqual(res.status_code, status.HTTP_200_OK)
+            self.assertEqual(res.data['status'], '0')
+            self.assertEqual(res.data['program_output'], '42\n')
+            sent_payload = mock_post.call_args.kwargs['json']
+            self.assertLessEqual(sent_payload['cpu_time_limit'], 5.0)
+            self.assertLessEqual(sent_payload['memory_limit'], 262144)
+
+        # Sandbox outage must fail closed (sandbox_unavailable), never fall back to local subprocess
+        with patch('subprocess.run', side_effect=AssertionError('Local subprocess must never run!')), \
+             patch('dsa.sandbox.requests.post', side_effect=RuntimeError('judge0 down')):
+            res_down = self.client.post(
+                '/api/dsa/execute-code/',
+                {'code': 'print(1)', 'language': 'python'},
+                format='json',
+            )
+            self.assertEqual(res_down.status_code, status.HTTP_200_OK)
+            self.assertEqual(res_down.data['failure_category'], 'sandbox_unavailable')

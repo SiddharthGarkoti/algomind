@@ -755,3 +755,78 @@ class MisconceptionKnowledgeBaseTests(TestCase):
         lm.refresh_from_db()
         self.assertEqual(lm.status, 'resolved')
         self.assertIsNotNone(lm.resolved_at)
+
+
+class CodeVerificationIntelligenceTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user(
+            username='ver_user', email='ver@example.com', password='Password123!'
+        )
+        self.problem = Problem.objects.create(
+            title='Sum Pair',
+            slug='sum-pair',
+            description='Add two numbers.',
+            constraints='negative values allowed',
+            difficulty='easy',
+            is_active=True,
+        )
+
+    @patch('ai_engine.verification.execute_in_sandbox')
+    def test_hidden_case_redaction_generated_edge_cases_and_debug_profile_update(self, mock_exec):
+        from .models import LearnerModeProfile
+
+        mock_exec.return_value = {
+            'status': '0',
+            'failure_category': 'passed',
+            'program_output': '99\n',  # mismatches hidden expected '10' -> wrong_answer
+            'compiler_error': '',
+            'time': '0.01',
+            'memory': 1024,
+        }
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+        res = client.post(
+            '/api/ai/verify-code/',
+            {
+                'mode': 'debug',
+                'problem_id': self.problem.id,
+                'code': 'print(99)',
+                'language': 'python',
+                'test_cases': [{'stdin': '4 6\n', 'expected_output': '10', 'hidden': True}],
+                'include_generated_edge_cases': True,
+            },
+            format='json',
+        )
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertFalse(res.data['overall_passed'])
+        self.assertFalse(res.data['proof_of_correctness'])
+        self.assertEqual(res.data['failure_category'], 'wrong_answer')
+        # Hidden case must redact expected_output and actual_output
+        self.assertEqual(res.data['results'][0]['expected_output'], '[hidden]')
+        self.assertEqual(res.data['results'][0]['actual_output'], '[hidden]')
+        # Generated edge cases are included and marked is_generated=True
+        self.assertTrue(any(r['is_generated'] for r in res.data['results']))
+
+        profile = LearnerModeProfile.objects.get(user=self.user, mode='debug')
+        self.assertGreaterEqual(profile.verified_obs_count, 1)
+
+    @patch('ai_engine.verification.execute_in_sandbox')
+    def test_generated_cases_alone_never_prove_correctness(self, mock_exec):
+        mock_exec.return_value = {
+            'status': '0',
+            'failure_category': 'passed',
+            'program_output': '0\n',
+            'compiler_error': '',
+            'time': '0.01',
+            'memory': 1024,
+        }
+        from .verification import verify_code_against_cases
+        res = verify_code_against_cases(
+            code='print(0)',
+            language='python',
+            test_cases=[],
+            problem=self.problem,
+            include_generated_edge_cases=True,
+        )
+        self.assertFalse(res['proof_of_correctness'])
