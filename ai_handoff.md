@@ -55,6 +55,19 @@ This file tracks every code change, feature implementation, refactor, and archit
 
 ## Change Log
 
+### [2026-12-31 15:18] `feat`: Phase 6 AI engine provider abstraction, context assembly & telemetry
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/ai_engine/providers.py` — Added `AIResult`, `BaseAIProvider`, `GeminiProvider`, `GroqProvider`, `OpenAIProvider`, and `execute_with_fallback()` with `20s` timeouts and structured `ai_engine` logging.
+  - `Backend/ai_engine/context.py` — Added `build_messages()` for user-isolated, problem-scoped multi-turn history assembly bounded by `max_history_turns=4` and `max_context_chars=6000`.
+  - `Backend/ai_engine/prompts.py` — Added `PROMPT_VERSION = 'v1'`.
+  - `Backend/ai_engine/models.py` & `migrations/0002_*` — Added `provider`, `model_name`, `prompt_tokens`, `completion_tokens`, `latency_ms`, `status` to `AIRequest`, plus `ai_req_user_created_idx`.
+  - `Backend/ai_engine/services.py` & `views.py` — Added `call_ai_structured()` (with 300s cache for stateless `explain` queries), `_validate_plan_payload()` for `generate_plan()`, and persisted telemetry on `AIRequest` (including `error` status on 503).
+  - `Backend/core/settings.py` — Added `ai_engine` logger (`INFO`).
+  - `Backend/ai_engine/tests.py` — Added 4 unit/integration tests covering provider fallback/exhaustion, user-isolated context assembly, `generate_plan` schema fallback, and telemetry persistence.
+- **Verification:** `manage.py check` (0 issues) and `manage.py test ai_engine -v 2` (4/4 passed).
+- **Next Steps:** Await user approval before starting Phase 7.
+
 ### [2026-12-31 15:14] `feat`: Phase 5 API resilience, ArenaIDE autosave & AsyncState component
 - **Branch:** `ninja`
 - **Files Changed:**

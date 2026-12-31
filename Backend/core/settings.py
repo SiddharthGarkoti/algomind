@@ -296,6 +296,11 @@ LOGGING = {
             'level': 'WARNING',
             'propagate': False,
         },
+        'ai_engine': {
+            'handlers': ['console'],
+            'level': 'INFO',
+            'propagate': False,
+        },
     },
 }
 
