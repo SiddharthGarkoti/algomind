@@ -185,7 +185,10 @@ class GoogleCallbackView(View):
         google_token = token_data.get('access_token')
 
         if not google_token:
-            return _error_redirect('Failed to get Google access token.')
+            err_code = token_data.get('error', 'unknown_error')
+            err_desc = token_data.get('error_description', '')
+            print(f'[OAuth Google] Token exchange failed: status={token_resp.status_code} error={err_code} desc={err_desc} redirect_uri={callback_uri}')
+            return _error_redirect(f'Failed to get Google access token ({err_code}).')
 
         # 2️⃣ Fetch Google user info via userinfo endpoint
         user_resp   = requests.get(
@@ -265,7 +268,10 @@ class GitHubCallbackView(View):
         gh_token   = token_data.get('access_token')
 
         if not gh_token:
-            return _error_redirect('Failed to get GitHub access token.')
+            err_code = token_data.get('error', 'unknown_error')
+            err_desc = token_data.get('error_description', '')
+            print(f'[OAuth GitHub] Token exchange failed: status={token_resp.status_code} error={err_code} desc={err_desc} redirect_uri={callback_uri}')
+            return _error_redirect(f'Failed to get GitHub access token ({err_code}).')
 
         # 2️⃣ Fetch GitHub user profile
         headers    = {'Authorization': f'token {gh_token}', 'Accept': 'application/json'}
