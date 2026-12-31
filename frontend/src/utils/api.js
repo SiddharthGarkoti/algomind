@@ -167,12 +167,27 @@ async function request(path, options = {}, retry = true) {
 }
 
 // ── multipart form upload (for avatar etc.) ──────────────────────
-async function requestForm(path, formData, method = 'PATCH') {
+async function requestForm(path, formData, method = 'PATCH', retry = true) {
   const token = getToken();
   const headers = {};
   if (token) headers['Authorization'] = `Bearer ${token}`;
   // Do NOT set Content-Type — let the browser set the boundary for multipart
   const res = await fetch(`${BASE}${path}`, { method, headers, body: formData });
+
+  if (res.status === 401 && retry && getRefreshToken()) {
+    try {
+      const newToken = await refreshAccessToken();
+      return requestForm(path, formData, method, false, newToken);
+    } catch (err) {
+      if (err?.authInvalid) {
+        clearTokens();
+        window.dispatchEvent(new CustomEvent('algomind:auth-expired'));
+        throw new Error('Session expired. Please log in again.');
+      }
+      throw err;
+    }
+  }
+
   if (res.status === 204) return null;
   const body = await res.json().catch(() => null);
   if (!res.ok) throw body ?? { detail: `HTTP ${res.status}` };

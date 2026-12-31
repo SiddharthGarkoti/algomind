@@ -55,6 +55,18 @@ This file tracks every code change, feature implementation, refactor, and archit
 
 ## Change Log
 
+### [2026-12-31 15:10] `perf`: Phase 4 frontend performance, code splitting & cache efficiency
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `frontend/src/pages/PlanView/PlanViewPage.jsx` & `frontend/vite.config.js` — Replaced static import of 17,936-line `curriculumCatalogData.js` with lazy dynamic `import()` (`loadCurriculumCatalog()`) + `curriculum-catalog` manual chunk; `PlanViewPage` chunk shrank from `638.82 kB` (`94.98 kB` gzip) to `122.64 kB` (`38.38 kB` gzip) (-80.8%).
+  - `frontend/src/context/AuthContext.jsx` — Extracted `_normalizeProfile()`, throttled mount `/analytics/sync/` to a 5-min `sessionStorage` cooldown, and passed `{ skipClearCache: true }` so page refreshes no longer wipe the two-tier GET cache.
+  - `frontend/src/utils/api.js` — Added 401 token refresh + single retry to `requestForm()`.
+  - `frontend/src/app/App.jsx` & `frontend/src/components/common/ErrorBoundary.jsx` — Added top-level `ErrorBoundary` around `<Suspense>` and gated route prefetching behind `hasAccess` (stopping 9-route prefetch on the public login page).
+  - `frontend/src/components/Header.jsx` — Cleared banner rotation `setTimeout` on unmount/re-effect.
+  - `frontend/index.html` — Added `preconnect` hints for `fonts.googleapis.com` and `fonts.gstatic.com`.
+- **Verification:** `npm run build` (`vite build`) succeeded (`110 modules transformed`, `built in 15.24s`).
+- **Next Steps:** Await user approval before starting Phase 5.
+
 ### [2026-12-31 15:04] `perf`: Phase 3 backend & database performance optimization
 - **Branch:** `ninja`
 - **Files Changed:**
