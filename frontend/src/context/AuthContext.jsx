@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import api from '../utils/api.js';
+import { API_BASE_URL } from '../config.js';
 
 const AuthContext = createContext(null);
 
@@ -149,22 +150,37 @@ export function AuthProvider({ children }) {
     return handles;
   }, []);
 
-  // ── logout ───────────────────────────────────────────────────────
-  const logout = useCallback(async () => {
+  // ── logout (0ms instant client sign-out + keepalive server revoke) ──
+  const logout = useCallback(() => {
     const refresh = api.getRefreshToken();
-    try {
-      if (refresh) {
-        await api.post('/auth/logout/', { refresh }).catch(() => {});
+    const access = api.getToken();
+
+    // Clear all local auth state immediately (never block UI on network/cold starts)
+    api.clearTokens();
+    _clearGuest();
+    _setUserAndCache(null);
+    setLoading(false);
+
+    // Best-effort token blacklist in background; keepalive survives immediate redirect
+    if (refresh) {
+      try {
+        const cleanBase = (API_BASE_URL || '').replace(/\/api\/?$/, '').replace(/\/$/, '');
+        const url = cleanBase ? `${cleanBase}/api/auth/logout/` : '/api/auth/logout/';
+        fetch(url, {
+          method: 'POST',
+          keepalive: true,
+          headers: {
+            'Content-Type': 'application/json',
+            ...(access ? { Authorization: `Bearer ${access}` } : {}),
+          },
+          body: JSON.stringify({ refresh }),
+        }).catch(() => {});
+      } catch {
+        /* best-effort */
       }
-    } catch {
-      /* best-effort */
-    } finally {
-      api.clearTokens();
-      _clearGuest();
-      _setUserAndCache(null);
-      setLoading(false);
-      window.location.href = '/';
     }
+
+    window.location.replace('/');
   }, [_setUserAndCache]);
 
   // ── update user globally ─────────────────────────────────────────

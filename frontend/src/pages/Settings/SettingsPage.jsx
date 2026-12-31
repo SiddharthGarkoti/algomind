@@ -1133,7 +1133,7 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
                     </div>
                     <button
                       type="button"
-                      onClick={() => { logout(); navigate('/'); }}
+                      onClick={() => logout()}
                       className="plan-btn-flow px-3.5 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer shrink-0"
                       style={idleTabBtn}
                     >
