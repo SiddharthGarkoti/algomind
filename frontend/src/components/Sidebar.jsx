@@ -3,6 +3,9 @@ import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getInitials } from '../utils/initials.js';
 import SignInModal from './login/SignInModal.jsx';
+import extensionCardImg from '../assets/extension-card.png';
+
+const EXTENSION_STORE_URL = 'https://chromewebstore.google.com/detail/lfpemlimminiefikoofinbldcjoalbib';
 
 const SettingsPage = lazy(() => import('../pages/Settings/SettingsPage.jsx'));
 const SupportPage = lazy(() => import('../pages/Support/SupportPage.jsx'));
@@ -485,6 +488,59 @@ function Sidebar({ isDark, navigate: navProp, toggleTheme }) {
 
           {/* Push bottom section down */}
           <div className="flex-grow" />
+
+          {/* Sidebar Extension Card (expanded only — minimal preview like reference) */}
+          <div
+            className="px-2.5 overflow-hidden transition-all duration-200"
+            style={{
+              maxHeight: isExpanded ? '210px' : '0px',
+              opacity: isExpanded ? 1 : 0,
+              marginBottom: isExpanded ? '8px' : '0px',
+              pointerEvents: isExpanded ? 'auto' : 'none',
+            }}
+            aria-hidden={!isExpanded}
+          >
+            <a
+              href={EXTENSION_STORE_URL}
+              target="_blank"
+              rel="noreferrer"
+              tabIndex={isExpanded ? 0 : -1}
+              className="block rounded-xl overflow-hidden border transition-opacity duration-150 hover:opacity-95"
+              style={{
+                background: isDark ? '#161619' : '#FFFFFF',
+                borderColor: borderCol,
+                width: '196px',
+              }}
+            >
+              <div className="relative w-full h-[96px] overflow-hidden" style={{ background: '#111113' }}>
+                <img
+                  src={extensionCardImg}
+                  alt="AlgoMind Extension"
+                  className="w-full h-full object-cover object-center block"
+                />
+                {isDark && (
+                  <div
+                    className="absolute inset-x-0 bottom-0 h-10 pointer-events-none"
+                    style={{ background: 'linear-gradient(to bottom, rgba(22,22,25,0) 0%, #161619 100%)' }}
+                  />
+                )}
+              </div>
+              <div className="px-3 pt-2 pb-2.5">
+                <p
+                  className="text-[12px] font-semibold leading-tight tracking-tight"
+                  style={{ color: textPri }}
+                >
+                  AlgoMind Extension
+                </p>
+                <p
+                  className="text-[11px] leading-[1.35] mt-1"
+                  style={{ color: textMuted }}
+                >
+                  Auto-sync submissions and keep challenges fair.
+                </p>
+              </div>
+            </a>
+          </div>
 
           {/* Divider */}
           <div className="my-3 mx-3" style={{ borderTop: `1px solid ${borderCol}` }} />
