@@ -5,7 +5,7 @@ from users.throttles import AIThrottle
 
 from dsa.models import Problem
 from .models import AIRequest
-from .serializers import AIRequestSerializer
+from .serializers import AIRequestSerializer, DiagnoseRequestSerializer
 from .services import call_ai_structured, generate_plan
 
 
@@ -241,3 +241,37 @@ class LearnerProfileView(APIView):
             'interaction_count': p.interaction_count,
             'updated_at': p.updated_at,
         }
+
+
+class DiagnoseView(APIView):
+    """
+    POST /api/ai/diagnose/
+    Runs MILO's Problem Diagnosis Engine across any of the 5 modes.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [AIThrottle]
+
+    def post(self, request):
+        serializer = DiagnoseRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        d = serializer.validated_data
+
+        problem = None
+        if d.get('problem_id'):
+            try:
+                problem = Problem.objects.get(id=d['problem_id'], is_active=True)
+            except Problem.DoesNotExist:
+                return Response({'detail': 'Problem not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        from .diagnosis import diagnose_learner_struggle
+        result = diagnose_learner_struggle(
+            request.user,
+            d['mode'],
+            message=d.get('message', ''),
+            code=d.get('code', ''),
+            error_output=d.get('error_output', ''),
+            problem=problem,
+            use_llm=d.get('use_llm', False),
+            update_profile=True,
+        )
+        return Response(result, status=status.HTTP_200_OK)

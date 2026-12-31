@@ -55,6 +55,15 @@ This file tracks every code change, feature implementation, refactor, and archit
 
 ## Change Log
 
+### [2026-12-31 15:59] `feat`: MILO Problem Diagnosis Engine
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/ai_engine/diagnosis.py` — Added `diagnose_learner_struggle()`, `_heuristic_diagnose()`, `_validate_llm_diagnosis()`, and `_check_recurring_misconception()` classifying struggles into `conceptual`, `pattern_recognition`, `algorithmic`, `implementation`, `edge_case`, `complexity`, or `insufficient_evidence` across all 5 MILO modes, separating symptoms from root causes, caching repeatable diagnoses (300s), and gating `LearnerModeProfile` updates on `sufficient_evidence` + `confidence >= 0.55`.
+  - `Backend/ai_engine/serializers.py`, `views.py`, `urls.py` — Added `DiagnoseRequestSerializer` and `POST /api/ai/diagnose/` (`DiagnoseView`).
+  - `Backend/ai_engine/tests.py` — Added 3 `ProblemDiagnosisEngineTests` covering insufficient-evidence gating, root-cause/symptom & mode-isolated recurring misconception detection, LLM schema fallback, and 300s caching.
+- **Verification:** `manage.py check` (0 issues) and `manage.py test ai_engine -v 2` (14/14 passed).
+- **Next Steps:** Await user approval before implementing Teaching Strategy or Active Learning components.
+
 ### [2026-12-31 15:56] `feat`: MILO Learner Understanding Engine (5 mode-isolated profiles)
 - **Branch:** `ninja`
 - **Files Changed:**

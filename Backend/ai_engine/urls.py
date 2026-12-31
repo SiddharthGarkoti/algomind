@@ -1,5 +1,5 @@
 from django.urls import path
-from .views import HintView, ExplainView, DebugView, GeneratePlanView, TTSView, STTView, LearnerProfileView
+from .views import HintView, ExplainView, DebugView, GeneratePlanView, TTSView, STTView, LearnerProfileView, DiagnoseView
 
 urlpatterns = [
     path('hint/',          HintView.as_view(),         name='ai_hint'),
@@ -10,4 +10,5 @@ urlpatterns = [
     path('stt/',                         STTView.as_view(),            name='ai_stt'),
     path('learner-profiles/',            LearnerProfileView.as_view(), name='ai_learner_profiles'),
     path('learner-profiles/<str:mode>/', LearnerProfileView.as_view(), name='ai_learner_profile_mode'),
+    path('diagnose/',                    DiagnoseView.as_view(),       name='ai_diagnose'),
 ]

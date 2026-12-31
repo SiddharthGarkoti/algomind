@@ -281,3 +281,84 @@ class LearnerUnderstandingEngineTests(TestCase):
         all_res = client.get('/api/ai/learner-profiles/')
         self.assertEqual(all_res.status_code, status.HTTP_200_OK)
         self.assertEqual(len(all_res.data['profiles']), 5)
+
+
+class ProblemDiagnosisEngineTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user(
+            username='diag_user', email='diag@example.com', password='Password123!'
+        )
+        self.problem = Problem.objects.create(
+            title='Subarray Sum',
+            slug='subarray-sum',
+            description='Count subarrays summing to k.',
+            constraints='1 <= n <= 10^5',
+            difficulty='medium',
+            is_active=True,
+        )
+
+    @patch('ai_engine.diagnosis.execute_with_fallback')
+    def test_insufficient_evidence_skips_llm_and_profile_update(self, mock_llm):
+        from .diagnosis import diagnose_learner_struggle
+        from .models import LearnerObservation
+
+        res = diagnose_learner_struggle(self.user, 'tutor', message='help', use_llm=True)
+        self.assertEqual(res['category'], 'insufficient_evidence')
+        self.assertFalse(res['sufficient_evidence'])
+        self.assertLess(res['confidence'], 0.5)
+        mock_llm.assert_not_called()
+        self.assertEqual(LearnerObservation.objects.filter(user=self.user).count(), 0)
+
+    def test_root_cause_classification_and_recurring_misconception_isolation(self):
+        from .diagnosis import diagnose_learner_struggle
+        from .learner import record_learner_observation
+
+        # Seed recurring mistake ONLY in 'debug' mode
+        record_learner_observation(
+            self.user, 'debug', evidence_type='verified_submission',
+            gap='implementation', mistake='loop bounds', idempotency_key='seed-1'
+        )
+
+        r_debug = diagnose_learner_struggle(
+            self.user, 'debug',
+            code='for i in range(len(a)+1): print(a[i])',
+            error_output='IndexError: list index out of range',
+            problem=self.problem,
+        )
+        self.assertEqual(r_debug['category'], 'implementation')
+        self.assertTrue(r_debug['sufficient_evidence'])
+        self.assertTrue(r_debug['is_recurring_misconception'])
+
+        # Same category in 'analysis' mode should NOT be flagged recurring from 'debug'
+        r_comp = diagnose_learner_struggle(
+            self.user, 'analysis',
+            message='Getting Time Limit Exceeded on n = 10^5 with nested loop',
+            problem=self.problem,
+        )
+        self.assertEqual(r_comp['category'], 'complexity')
+        self.assertFalse(r_comp['is_recurring_misconception'])
+
+    @patch('ai_engine.diagnosis.execute_with_fallback')
+    def test_llm_malformed_output_falls_back_safely_and_api_caches(self, mock_llm):
+        mock_llm.return_value = AIResult(
+            text='not valid json', provider='groq', model='llama-3.1-8b-instant'
+        )
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+        payload = {
+            'mode': 'mock_interview',
+            'problem_id': self.problem.id,
+            'message': 'My solution fails on empty array edge case',
+            'use_llm': True,
+        }
+        res1 = client.post('/api/ai/diagnose/', payload, format='json')
+        self.assertEqual(res1.status_code, status.HTTP_200_OK)
+        self.assertEqual(res1.data['category'], 'edge_case')
+        self.assertEqual(res1.data['source'], 'heuristic')
+        self.assertEqual(mock_llm.call_count, 1)
+
+        # Second identical call hits 300s diagnosis cache -> no duplicate LLM call
+        res2 = client.post('/api/ai/diagnose/', payload, format='json')
+        self.assertEqual(res2.status_code, status.HTTP_200_OK)
+        self.assertEqual(mock_llm.call_count, 1)
