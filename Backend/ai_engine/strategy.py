@@ -90,11 +90,14 @@ def select_teaching_strategy(
     diag = diagnosis or {}
     category = diag.get('category', '')
     sufficient = diag.get('sufficient_evidence', True)
+    needs_clarification = bool(diag.get('needs_clarification', False))
+    uncertainty_level = diag.get('uncertainty_level', 'low')
+    has_conflict = bool(diag.get('has_conflict', False))
     is_recurring = bool(diag.get('is_recurring_misconception', False))
 
-    if not sufficient or category == 'insufficient_evidence':
+    if needs_clarification or not sufficient or category == 'insufficient_evidence':
         strategy = 'socratic_question'
-        reason = 'Insufficient evidence provided; prompt learner for code or specific bottleneck.'
+        reason = 'Insufficient evidence or high uncertainty; ask targeted clarification.'
     elif resolved_mode == 'mock_interview':
         if category == 'edge_case':
             strategy = 'counterexample'
@@ -166,6 +169,8 @@ def select_teaching_strategy(
 
     if remediation_guidance:
         directive += f' Remediation focus: {remediation_guidance}'
+    if uncertainty_level == 'medium' or has_conflict:
+        directive += ' Acknowledge uncertainty explicitly and distinguish verified facts from inferred assumptions.'
 
     return {
         'mode': resolved_mode,
@@ -176,6 +181,8 @@ def select_teaching_strategy(
         'max_tokens': max_tokens,
         'is_recurring_misconception': is_recurring,
         'diagnosis_category': category or 'none',
+        'uncertainty_level': uncertainty_level,
+        'needs_clarification': needs_clarification,
         'remediation_guidance': remediation_guidance,
         'directive': directive,
         'reason': reason,

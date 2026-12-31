@@ -529,7 +529,35 @@ class DeliberatePracticeHistoryView(APIView):
     def get(self, request):
         mode = str(request.query_params.get('mode', 'tutor') or 'tutor')
         from .practice import get_practice_history
-        return Response(get_practice_history(request.user, mode=mode))
+        return Response(
+            get_practice_history(request.user, mode=mode),
+            status=status.HTTP_200_OK,
+        )
+
+
+class UncertaintyCheckView(APIView):
+    """POST /api/ai/uncertainty/"""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        problem = None
+        problem_id = request.data.get('problem_id')
+        if problem_id:
+            try:
+                problem = Problem.objects.get(id=problem_id, is_active=True)
+            except Problem.DoesNotExist:
+                return Response({'detail': 'Problem not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        from .uncertainty import assess_input_uncertainty
+        report = assess_input_uncertainty(
+            request.user,
+            str(request.data.get('mode', 'tutor') or 'tutor'),
+            message=str(request.data.get('message', '') or ''),
+            code=str(request.data.get('code', '') or ''),
+            error_output=str(request.data.get('error_output', '') or ''),
+            problem=problem,
+        )
+        return Response(report, status=status.HTTP_200_OK)
 
 
 class StrategyView(APIView):
@@ -884,4 +912,32 @@ class DeliberatePracticeHistoryView(APIView):
     def get(self, request):
         mode = str(request.query_params.get('mode', 'tutor') or 'tutor')
         from .practice import get_practice_history
-        return Response(get_practice_history(request.user, mode=mode))
+        return Response(
+            get_practice_history(request.user, mode=mode),
+            status=status.HTTP_200_OK,
+        )
+
+
+class UncertaintyCheckView(APIView):
+    """POST /api/ai/uncertainty/"""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        problem = None
+        problem_id = request.data.get('problem_id')
+        if problem_id:
+            try:
+                problem = Problem.objects.get(id=problem_id, is_active=True)
+            except Problem.DoesNotExist:
+                return Response({'detail': 'Problem not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        from .uncertainty import assess_input_uncertainty
+        report = assess_input_uncertainty(
+            request.user,
+            str(request.data.get('mode', 'tutor') or 'tutor'),
+            message=str(request.data.get('message', '') or ''),
+            code=str(request.data.get('code', '') or ''),
+            error_output=str(request.data.get('error_output', '') or ''),
+            problem=problem,
+        )
+        return Response(report, status=status.HTTP_200_OK)

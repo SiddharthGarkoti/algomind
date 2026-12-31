@@ -7,6 +7,7 @@ from .views import (
     MisconceptionListCreateView, MyMisconceptionsView,
     CodeVerificationView,
     DeliberatePracticeStartView, DeliberatePracticeSubmitView, DeliberatePracticeHistoryView,
+    UncertaintyCheckView,
 )
 
 urlpatterns = [
@@ -31,4 +32,5 @@ urlpatterns = [
     path('practice/start/',              DeliberatePracticeStartView.as_view(), name='ai_practice_start'),
     path('practice/submit/',             DeliberatePracticeSubmitView.as_view(), name='ai_practice_submit'),
     path('practice/history/',            DeliberatePracticeHistoryView.as_view(), name='ai_practice_history'),
+    path('uncertainty/',                 UncertaintyCheckView.as_view(),          name='ai_uncertainty'),
 ]

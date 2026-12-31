@@ -909,3 +909,105 @@ class DeliberatePracticeEngineTests(TestCase):
         )
         self.assertTrue(sub_indep.data['is_independent'])
         self.assertEqual(sub_indep.data['spaced_repetition_interval_days'], 3)
+
+
+class ConfidenceAndUncertaintyTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user(
+            username='unc_user', email='unc@example.com', password='Password123!'
+        )
+        self.problem = Problem.objects.create(
+            title='Two Sum',
+            slug='two-sum-unc',
+            description='Find two indices.',
+            constraints='1 <= n <= 10^5',
+            difficulty='easy',
+            is_active=True,
+        )
+
+    def test_ambiguous_input_requires_clarification_and_blocks_profile_update(self):
+        from .diagnosis import diagnose_learner_struggle
+        from .models import LearnerObservation
+
+        diag = diagnose_learner_struggle(self.user, 'tutor', message='fix it', update_profile=True)
+        self.assertEqual(diag['epistemic_status'], 'unknown')
+        self.assertEqual(diag['uncertainty_level'], 'high')
+        self.assertTrue(diag['needs_clarification'])
+        self.assertTrue(len(diag['clarification_questions']) >= 1)
+        self.assertEqual(LearnerObservation.objects.filter(user=self.user).count(), 0)
+
+    def test_manageable_medium_uncertainty_does_not_block_response(self):
+        from .diagnosis import diagnose_learner_struggle
+        from .strategy import select_teaching_strategy
+
+        diag = diagnose_learner_struggle(
+            self.user, 'tutor',
+            message='Which pattern should I use for finding a pair in this array?',
+            problem=self.problem,
+            update_profile=False,
+        )
+        self.assertEqual(diag['epistemic_status'], 'inferred')
+        self.assertEqual(diag['uncertainty_level'], 'medium')
+        self.assertFalse(diag['needs_clarification'])
+
+        strat = select_teaching_strategy(self.user, 'tutor', diagnosis=diag, problem=self.problem)
+        self.assertEqual(strat['strategy'], 'progressive_hint')
+        self.assertIn('Acknowledge uncertainty explicitly', strat['directive'])
+
+    def test_conflicting_evidence_penalizes_confidence_and_protects_profile(self):
+        from .diagnosis import diagnose_learner_struggle
+        from .models import LearnerObservation
+
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+        res = client.post(
+            '/api/ai/uncertainty/',
+            {
+                'mode': 'debug',
+                'problem_id': self.problem.id,
+                'message': 'My code has no loops and is O(1) time',
+                'code': 'for i in range(len(nums)):\n    print(nums[i])',
+            },
+            format='json',
+        )
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertTrue(res.data['has_conflict'])
+        self.assertFalse(res.data['allow_profile_update'])
+
+        diag = diagnose_learner_struggle(
+            self.user, 'debug',
+            message='My code has no loops and is O(1) time',
+            code='for i in range(len(nums)):\n    print(nums[i])',
+            problem=self.problem,
+            update_profile=True,
+        )
+        self.assertTrue(diag['has_conflict'])
+        self.assertEqual(LearnerObservation.objects.filter(user=self.user).count(), 0)
+
+    @patch('ai_engine.diagnosis.execute_with_fallback')
+    def test_llm_overconfident_output_is_capped_by_evidence(self, mock_llm):
+        import json
+        from .diagnosis import diagnose_learner_struggle
+
+        mock_llm.return_value = AIResult(
+            text=json.dumps({
+                'category': 'conceptual',
+                'symptom': 'unclear',
+                'root_cause': 'missing concept',
+                'evidence': ['user asked'],
+                'confidence': 0.99,
+                'recommended_next_step': 'review',
+            }),
+            provider='groq',
+            model='llama-3.1-8b-instant',
+        )
+        diag = diagnose_learner_struggle(
+            self.user, 'tutor',
+            message='Why does hash map lookup work faster than sorting here?',
+            problem=self.problem,
+            use_llm=True,
+            update_profile=False,
+        )
+        # No code and no error_output -> evidence_confidence is 0.50 (0.15 base + 0.15 problem + 0.20 message)
+        self.assertLessEqual(diag['confidence'], 0.55)

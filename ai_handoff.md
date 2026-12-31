@@ -55,6 +55,17 @@ This file tracks every code change, feature implementation, refactor, and archit
 
 ## Change Log
 
+### [2026-12-31 16:26] `feat`: MILO Confidence & Uncertainty Intelligence
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/ai_engine/uncertainty.py` — Added `detect_conflicting_evidence()`, `compute_evidence_confidence()` (evidence-based scoring, never trusting LLM self-reported confidence), and `assess_input_uncertainty()` (`epistemic_status`: `verified`/`inferred`/`unknown`, `uncertainty_level`: `low`/`medium`/`high`, `needs_clarification`, `clarification_questions`, `allow_profile_update`).
+  - `Backend/ai_engine/diagnosis.py` — Integrated uncertainty & conflict checks into `diagnose_learner_struggle()`, capping both LLM and heuristic confidence at `evidence_confidence` and blocking `LearnerModeProfile` updates when conflicts or high uncertainty exist.
+  - `Backend/ai_engine/strategy.py` — Switched to `socratic_question` when `needs_clarification=True`, and appended uncertainty acknowledgment directive on `medium` uncertainty or conflicts without blocking useful guidance.
+  - `Backend/ai_engine/views.py` & `urls.py` — Added `POST /api/ai/uncertainty/` (`UncertaintyCheckView`).
+  - `Backend/ai_engine/tests.py` — Added 4 `ConfidenceAndUncertaintyTests` covering ambiguous input, manageable medium uncertainty, conflicting evidence, and LLM overconfidence capping.
+- **Verification:** `manage.py check` (0 issues) and `manage.py test ai_engine -v 2` (33/33 passed).
+- **Next Steps:** Await user approval before proceeding.
+
 ### [2026-12-31 16:20] `feat`: MILO Deliberate Practice Engine
 - **Branch:** `ninja`
 - **Files Changed:**

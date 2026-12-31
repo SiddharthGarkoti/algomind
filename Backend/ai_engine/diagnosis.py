@@ -210,6 +210,11 @@ def diagnose_learner_struggle(
     resolved_mode = resolve_mode(mode)
     profile = get_or_create_mode_profile(user, resolved_mode)
 
+    from .uncertainty import assess_input_uncertainty
+    uncertainty = assess_input_uncertainty(
+        user, resolved_mode, message=message, code=code, error_output=error_output, problem=problem
+    )
+
     cache_digest = hashlib.sha256(
         f"{resolved_mode}:{getattr(problem, 'id', 0)}:{message.strip()}:{code.strip()}:{error_output.strip()}".encode('utf-8')
     ).hexdigest()[:24]
@@ -226,7 +231,7 @@ def diagnose_learner_struggle(
         problem=problem,
     )
 
-    if use_llm and diagnosis['sufficient_evidence']:
+    if use_llm and diagnosis['sufficient_evidence'] and not uncertainty['needs_clarification']:
         problem_ctx = ''
         if problem:
             problem_ctx = (
@@ -252,11 +257,24 @@ def diagnose_learner_struggle(
             if ai_res is not None:
                 validated = _validate_llm_diagnosis(ai_res.text)
                 if validated is not None:
+                    # Never trust LLM self-reported confidence above evidence-based confidence
+                    validated['confidence'] = round(
+                        min(validated['confidence'], uncertainty['evidence_confidence']), 3
+                    )
                     diagnosis = validated
                 else:
                     logger.warning('LLM diagnosis failed schema validation; using heuristic fallback.')
         except Exception as exc:
             logger.warning('LLM diagnosis failed (%s); using heuristic fallback.', exc)
+
+    # Cap heuristic confidence too when conflicts or high uncertainty exist
+    diagnosis['confidence'] = round(min(diagnosis['confidence'], uncertainty['evidence_confidence']), 3)
+    diagnosis['epistemic_status'] = uncertainty['epistemic_status']
+    diagnosis['uncertainty_level'] = uncertainty['uncertainty_level']
+    diagnosis['needs_clarification'] = uncertainty['needs_clarification']
+    diagnosis['clarification_questions'] = uncertainty['clarification_questions']
+    diagnosis['has_conflict'] = uncertainty['has_conflict']
+    diagnosis['conflicts'] = uncertainty['conflicts']
 
     is_recurring = _check_recurring_misconception(profile, diagnosis['category'], diagnosis['root_cause'])
     diagnosis['mode'] = resolved_mode
@@ -289,6 +307,7 @@ def diagnose_learner_struggle(
 
     if (
         update_profile
+        and uncertainty['allow_profile_update']
         and diagnosis['sufficient_evidence']
         and diagnosis['confidence'] >= MIN_EVIDENCE_CONFIDENCE_TO_UPDATE
     ):
