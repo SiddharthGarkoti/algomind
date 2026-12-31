@@ -4,6 +4,7 @@ import time
 
 import requests
 from django.conf import settings
+from django.db import transaction
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -79,7 +80,7 @@ class ProblemListView(generics.ListAPIView):
     ordering_fields    = ['difficulty', 'created_at']
 
     def get_queryset(self):
-        return Problem.objects.filter(is_active=True).prefetch_related('tags')
+        return Problem.objects.filter(is_active=True).prefetch_related('tags').order_by('id')
 
 
 class ProblemDetailView(generics.RetrieveAPIView):
@@ -95,20 +96,22 @@ class SubmitView(APIView):
     def post(self, request):
         serializer = SubmissionCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        submission = serializer.save(user=request.user)
 
-        if submission.status == 'accepted':
-            # Check for resubmission of an already accepted problem
-            prior_accepted = Submission.objects.filter(
-                user=request.user,
-                problem=submission.problem,
-                status='accepted'
-            ).exclude(id=submission.id).exists()
+        with transaction.atomic():
+            submission = serializer.save(user=request.user)
 
-            if not prior_accepted:
-                # 3 points for easy, 4 for medium, 5 for hard
-                difficulty = (submission.problem.difficulty or 'easy').lower()
-                request.user.award_question_rating(difficulty, from_platform=False)
+            if submission.status == 'accepted':
+                # Check for resubmission of an already accepted problem
+                prior_accepted = Submission.objects.filter(
+                    user=request.user,
+                    problem=submission.problem,
+                    status='accepted'
+                ).exclude(id=submission.id).exists()
+
+                if not prior_accepted:
+                    # 3 points for easy, 4 for medium, 5 for hard
+                    difficulty = (submission.problem.difficulty or 'easy').lower()
+                    request.user.award_question_rating(difficulty, from_platform=False)
 
         return Response(
             SubmissionSerializer(submission).data,
@@ -144,7 +147,8 @@ class SubmissionListView(generics.ListAPIView):
     def get_queryset(self):
         return (Submission.objects
                 .filter(user=self.request.user)
-                .select_related('problem'))
+                .select_related('problem')
+                .order_by('-created_at'))
 
 
 class ProblemSubmissionsView(generics.ListAPIView):
@@ -154,4 +158,5 @@ class ProblemSubmissionsView(generics.ListAPIView):
     def get_queryset(self):
         return (Submission.objects
                 .filter(user=self.request.user, problem_id=self.kwargs['id'])
-                .select_related('problem'))
+                .select_related('problem')
+                .order_by('-created_at'))

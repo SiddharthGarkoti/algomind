@@ -477,12 +477,34 @@ class VerifySolvedView(APIView):
             return Response({'verified': False, 'detail': 'Unsupported platform.'})
 
         if verified:
-            VerifiedProblem.objects.create(
-                user=request.user,
-                platform=platform,
-                slug=slug,
-                is_plan=is_plan
-            )
+            from django.db import transaction
+            with transaction.atomic():
+                _, created = VerifiedProblem.objects.get_or_create(
+                    user=request.user,
+                    platform=platform,
+                    slug=slug,
+                    defaults={'is_plan': is_plan},
+                )
+                if not created:
+                    return Response({
+                        'verified': True,
+                        'already_credited': True,
+                        'points_awarded': 0,
+                        'new_rating': request.user.rating,
+                        'detail': 'Problem already solved. No points on resubmission.'
+                    })
+
+                # Determine difficulty if not provided
+                if not difficulty or difficulty not in ['easy', 'medium', 'hard']:
+                    from dsa.models import Problem
+                    p = Problem.objects.filter(slug=slug).first()
+                    if p and p.difficulty:
+                        difficulty = p.difficulty.lower()
+                    else:
+                        difficulty = 'easy'
+
+                # Solves receive 3 for easy, 4 for medium, 5 for hard (no extra bonus)
+                points = request.user.award_question_rating(difficulty)
 
             # Immediately update Redis accepted-slugs cache so solved-slugs/ reflects this instantaneously
             if platform == 'leetcode' and profile.handle:
@@ -491,18 +513,6 @@ class VerifySolvedView(APIView):
                 if isinstance(cached, list) and slug not in cached:
                     cached.append(slug)
                     cache.set(cache_key, cached, timeout=600)
-
-            # Determine difficulty if not provided
-            if not difficulty or difficulty not in ['easy', 'medium', 'hard']:
-                from dsa.models import Problem
-                p = Problem.objects.filter(slug=slug).first()
-                if p and p.difficulty:
-                    difficulty = p.difficulty.lower()
-                else:
-                    difficulty = 'easy'
-
-            # Solves receive 3 for easy, 4 for medium, 5 for hard (no extra bonus)
-            points = request.user.award_question_rating(difficulty)
 
             return Response({
                 'verified': True,

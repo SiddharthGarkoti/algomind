@@ -55,6 +55,22 @@ This file tracks every code change, feature implementation, refactor, and archit
 
 ## Change Log
 
+### [2026-12-31 14:58] `feat`: Phase 2 backend correctness, transactions, logging & tests
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/core/exceptions.py` — Added `custom_exception_handler` for consistent `detail` error payloads and safe 500 masking with `logger.exception`.
+  - `Backend/core/settings.py` — Registered `EXCEPTION_HANDLER` and added structured `LOGGING` config.
+  - `Backend/users/models.py` — Replaced silent `except Exception: pass` in `User.recalculate_rating()` with `logger.warning`.
+  - `Backend/dsa/views.py` — Wrapped `SubmitView.post` in `transaction.atomic()` and added deterministic `order_by` on `ProblemListView`, `SubmissionListView`, and `ProblemSubmissionsView`.
+  - `Backend/challenges/views.py` — Removed unreachable code in `ReportActiveQuestionView.post`; added `transaction.atomic()` + `select_for_update()` to `JoinPartyView`, `PartyDetailView` expiry, `CheckCompletionView`, `VersusSubmitView`, `VersusHintFoulView` (plus `hint_index`/`penalty_seconds` validation and active status check), and `VersusGiveUpView` (now marks party `finished`); switched `_assign_ranks` to `bulk_update`.
+  - `Backend/analytics/views.py` — Made `VerifySolvedView.post` atomic and idempotent using `transaction.atomic()` + `get_or_create`.
+  - `Backend/friends/views.py` — Wrapped `SendFriendRequestView` auto-accept and `AcceptFriendRequestView` in `transaction.atomic()` with `select_for_update()`.
+  - `Backend/chat/views.py` — Added 2000-char limit, atomic message+notification creation, and fixed notification deduplication to use `related_id=request.user.id` instead of 2-letter initials.
+  - `Backend/community/views.py` — Added 2000-char limit on `PostCommentListCreateView.post`.
+  - `Backend/challenges/tests.py`, `Backend/dsa/tests.py`, `Backend/analytics/tests.py`, `Backend/users/tests.py` — Added 12 unit/integration tests.
+- **Verification:** `manage.py check` (0 issues) and `manage.py test challenges dsa analytics users -v 2` (12/12 passed).
+- **Next Steps:** Await user approval before starting Phase 3.
+
 ### [2026-12-31 14:55] `audit`: Phase 1 comprehensive engineering audit (read-only baseline)
 - **Branch:** `ninja`
 - **Files Changed:**

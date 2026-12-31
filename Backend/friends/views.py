@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.db import transaction
 from django.db.models import Q
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
@@ -56,16 +57,17 @@ class SendFriendRequestView(APIView):
             return Response({'detail': 'Friend request already sent.'}, status=status.HTTP_400_BAD_REQUEST)
 
         # Auto-accept if the receiver had already sent one to us
-        reverse = FriendRequest.objects.filter(sender=receiver, receiver=request.user, status='pending').first()
-        if reverse:
-            reverse.status = 'accepted'
-            reverse.save()
-            u1, u2 = sorted([request.user.id, receiver.id])
-            Friendship.objects.get_or_create(user1_id=u1, user2_id=u2)
-            _invalidate_friends_cache(request.user.id, receiver.id)
-            return Response({'detail': 'Friend request auto-accepted — you are now friends!'})
+        with transaction.atomic():
+            reverse = FriendRequest.objects.filter(sender=receiver, receiver=request.user, status='pending').first()
+            if reverse:
+                reverse.status = 'accepted'
+                reverse.save(update_fields=['status'])
+                u1, u2 = sorted([request.user.id, receiver.id])
+                Friendship.objects.get_or_create(user1_id=u1, user2_id=u2)
+                _invalidate_friends_cache(request.user.id, receiver.id)
+                return Response({'detail': 'Friend request auto-accepted — you are now friends!'})
 
-        friend_request = FriendRequest.objects.create(sender=request.user, receiver=receiver)
+            friend_request = FriendRequest.objects.create(sender=request.user, receiver=receiver)
         _invalidate_friends_cache(request.user.id, receiver.id)
         return Response(FriendRequestSerializer(friend_request).data, status=status.HTTP_201_CREATED)
 
@@ -74,16 +76,19 @@ class AcceptFriendRequestView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request, pk):
-        try:
-            freq = FriendRequest.objects.get(id=pk, receiver=request.user, status='pending')
-        except FriendRequest.DoesNotExist:
-            return Response({'detail': 'Request not found or already handled.'}, status=status.HTTP_404_NOT_FOUND)
+        with transaction.atomic():
+            try:
+                freq = FriendRequest.objects.select_for_update().get(
+                    id=pk, receiver=request.user, status='pending'
+                )
+            except FriendRequest.DoesNotExist:
+                return Response({'detail': 'Request not found or already handled.'}, status=status.HTTP_404_NOT_FOUND)
 
-        freq.status = 'accepted'
-        freq.save()
+            freq.status = 'accepted'
+            freq.save(update_fields=['status'])
 
-        u1, u2 = sorted([freq.sender.id, freq.receiver.id])
-        Friendship.objects.get_or_create(user1_id=u1, user2_id=u2)
+            u1, u2 = sorted([freq.sender.id, freq.receiver.id])
+            Friendship.objects.get_or_create(user1_id=u1, user2_id=u2)
         _invalidate_friends_cache(freq.sender.id, freq.receiver.id)
 
         return Response({'detail': 'Friend request accepted.'})

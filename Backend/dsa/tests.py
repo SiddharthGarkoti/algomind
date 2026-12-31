@@ -1,0 +1,58 @@
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from rest_framework import status
+from rest_framework.test import APIClient
+
+from .models import Problem, Submission
+
+User = get_user_model()
+
+
+class DSASubmitTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username='dsa_user', email='dsa@example.com', password='Password123!'
+        )
+        self.client = APIClient()
+        self.client.force_authenticate(user=self.user)
+        self.problem = Problem.objects.create(
+            title='Two Sum',
+            slug='two-sum',
+            description='Find two numbers.',
+            difficulty='medium',
+            is_active=True,
+        )
+
+    def test_submit_accepted_awards_rating_once(self):
+        payload = {
+            'problem': self.problem.id,
+            'code': 'print(1)',
+            'language': 'python',
+            'status': 'accepted',
+        }
+        res1 = self.client.post('/api/dsa/submit/', payload, format='json')
+        self.assertEqual(res1.status_code, status.HTTP_201_CREATED)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.rating, 1004)  # +4 for medium
+
+        # Resubmission should not award duplicate rating
+        res2 = self.client.post('/api/dsa/submit/', payload, format='json')
+        self.assertEqual(res2.status_code, status.HTTP_201_CREATED)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.rating, 1004)
+        self.assertEqual(Submission.objects.filter(user=self.user, problem=self.problem).count(), 2)
+
+    def test_submit_inactive_problem_rejected(self):
+        inactive = Problem.objects.create(
+            title='Archived',
+            slug='archived',
+            description='Old',
+            difficulty='easy',
+            is_active=False,
+        )
+        res = self.client.post(
+            '/api/dsa/submit/',
+            {'problem': inactive.id, 'code': 'x', 'language': 'python', 'status': 'accepted'},
+            format='json',
+        )
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
