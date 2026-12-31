@@ -142,6 +142,7 @@ class SubmitView(APIView):
 
 
 from .runner import execute_code
+from .suite_engine import get_test_suite
 
 
 class ExecuteCodeView(APIView):
@@ -156,7 +157,15 @@ class ExecuteCodeView(APIView):
         stdin = serializer.validated_data.get('stdin', '')
         language = serializer.validated_data.get('language', 'python')
         schema = serializer.validated_data.get('schema', '')
+        code_mode = serializer.validated_data.get('code_mode', 'leetcode')
+        problem_slug = serializer.validated_data.get('problem_slug', '')
+        use_full_suite = bool(serializer.validated_data.get('use_full_suite', False))
         test_cases = serializer.validated_data.get('test_cases') or None
+
+        if use_full_suite and problem_slug:
+            suite = get_test_suite(problem_slug)
+            if suite:
+                test_cases = suite
 
         # Multi-language execution & real test-case judging engine
         result = execute_code(
@@ -165,6 +174,7 @@ class ExecuteCodeView(APIView):
             stdin=stdin,
             schema=schema,
             test_cases=test_cases,
+            code_mode=code_mode,
         )
         return Response(result)
 

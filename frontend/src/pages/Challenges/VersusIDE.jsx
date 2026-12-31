@@ -164,6 +164,7 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
         code,
         stdin,
         language,
+        code_mode: 'leetcode',
         schema: question.schema || '',
         test_cases: [{
           label: activeCase.label || `Case ${activeCaseIdx + 1}`,
@@ -225,6 +226,9 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
         code,
         stdin: cases[0]?.raw_stdin || '',
         language,
+        code_mode: 'leetcode',
+        problem_slug: question.slug || '',
+        use_full_suite: true,
         schema: question.schema || '',
         test_cases: cases,
       });

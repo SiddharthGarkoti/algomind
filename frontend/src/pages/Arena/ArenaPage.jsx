@@ -410,22 +410,27 @@ function ArenaPage({ theme, toggleTheme }) {
           tags: meta?.tg || [meta?.tp || 'Arrays'],
           companies: meta?.c || [],
           externalUrl: meta?.lc === 0 ? null : `https://leetcode.com/problems/${routeSlug}/`,
-          platform: 'leetcode',
+          platform: meta?.pf || 'leetcode',
           statement: detail?.st || title,
-          hints: detail?.kw?.length
+          hints: detail?.hi?.length
+            ? detail.hi
+            : detail?.kw?.length
             ? [`Key concepts: ${detail.kw.join(', ')}`]
             : ['Break the problem down into the smallest subcase and check constraints.'],
-          examples: [],
-          constraints: [],
-          starterCode: {
+          examples: Array.isArray(detail?.ex) ? detail.ex : [],
+          constraints: Array.isArray(detail?.co) ? detail.co : [],
+          starterCode: detail?.starters || {
             python: detail?.py || `# ${title}\n# Write your solution below:\n`,
             cpp: `// ${title}\n// Write your solution below:\n`,
             java: `// ${title}\n// Write your solution below:\n`,
             javascript: `// ${title}\n// Write your solution below:\n`,
           },
-          testCases: [
-            { id: 1, label: 'Case 1', paramName: 'input', inputValue: '', expectedOutput: '' },
-          ],
+          standardStarterCode: detail?.stdStarters || null,
+          testCases: Array.isArray(detail?.tc) && detail.tc.length > 0
+            ? detail.tc
+            : [{ id: 1, label: 'Case 1', paramName: 'input', inputValue: '', expectedOutput: '' }],
+          tcCount: detail?.tcCount || null,
+          hasSuite: Boolean(detail?.hasSuite),
           solution: {
             approach: meta?.tp || 'Approach',
             timeComplexity: 'See notes',
@@ -458,22 +463,27 @@ function ArenaPage({ theme, toggleTheme }) {
         tags: q.tags,
         companies: q.companies,
         externalUrl: q.isLc ? `https://leetcode.com/problems/${q.slug}/` : null,
-        platform: 'leetcode',
+        platform: q.platform || 'leetcode',
         statement: detail?.st || q.title,
-        hints: detail?.kw?.length
+        hints: detail?.hi?.length
+          ? detail.hi
+          : detail?.kw?.length
           ? [`Key concepts: ${detail.kw.join(', ')}`]
           : ['Break the problem down into the smallest subcase and check constraints.'],
-        examples: [],
-        constraints: [],
-        starterCode: {
+        examples: Array.isArray(detail?.ex) ? detail.ex : [],
+        constraints: Array.isArray(detail?.co) ? detail.co : [],
+        starterCode: detail?.starters || {
           python: detail?.py || `# ${q.title}\n# Write your solution below:\n`,
           cpp: `// ${q.title}\n// Write your solution below:\n`,
           java: `// ${q.title}\n// Write your solution below:\n`,
           javascript: `// ${q.title}\n// Write your solution below:\n`,
         },
-        testCases: [
-          { id: 1, label: 'Case 1', paramName: 'input', inputValue: '', expectedOutput: '' },
-        ],
+        standardStarterCode: detail?.stdStarters || null,
+        testCases: Array.isArray(detail?.tc) && detail.tc.length > 0
+          ? detail.tc
+          : [{ id: 1, label: 'Case 1', paramName: 'input', inputValue: '', expectedOutput: '' }],
+        tcCount: detail?.tcCount || null,
+        hasSuite: Boolean(detail?.hasSuite),
         solution: {
           approach: q.topic,
           timeComplexity: 'See notes',

@@ -53,6 +53,9 @@ class CodeExecutionSerializer(serializers.Serializer):
     stdin = serializers.CharField(required=False, allow_blank=True, default='')
     language = serializers.CharField(required=False, allow_blank=True, default='python')
     schema = serializers.CharField(required=False, allow_blank=True, default='')
+    code_mode = serializers.ChoiceField(choices=['leetcode', 'standard'], required=False, default='leetcode')
+    problem_slug = serializers.CharField(required=False, allow_blank=True, default='')
+    use_full_suite = serializers.BooleanField(required=False, default=False)
     test_cases = serializers.ListField(
         child=serializers.DictField(),
         required=False,

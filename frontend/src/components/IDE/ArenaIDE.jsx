@@ -147,24 +147,47 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
   const [quizSubmitted, setQuizSubmitted] = useState(false);
 
   const [language, setLanguage] = useState(() => defaultLangForQ);
+  const [codeMode, setCodeMode] = useState('leetcode'); // 'leetcode' | 'standard'
   const [tabs, setTabs] = useState(['Tab-1']);
   const [activeTab, setActiveTab] = useState('Tab-1');
 
   const draftKey = useMemo(() => {
     const uid = user?.id || 'guest';
     const qKey = question?.slug || question?.id || 'scratchpad';
-    return `algomind_ide_draft_v1:${uid}:${qKey}:${language}`;
-  }, [user?.id, question?.slug, question?.id, language]);
+    return `algomind_ide_draft_v2:${uid}:${qKey}:${language}:${codeMode}`;
+  }, [user?.id, question?.slug, question?.id, language, codeMode]);
 
-  const getStarterFor = (q, lang) => {
-    if (!q) return '// Write your code here\n';
+  const getDefaultStandardTemplate = (lang) => {
+    if (lang === 'python' || lang === 'lld_python') {
+      return `import sys\n\ndef main():\n    data = sys.stdin.read()\n    # Write your solution and print output\n    print(data.strip())\n\nif __name__ == '__main__':\n    main()\n`;
+    }
+    if (lang === 'cpp' || lang === 'lld_cpp') {
+      return `#include <iostream>\n#include <vector>\n#include <string>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Read from cin and print to cout\n    return 0;\n}\n`;
+    }
+    if (lang === 'java' || lang === 'lld_java') {
+      return `import java.util.*;\nimport java.io.*;\n\nclass Main {\n    public static void main(String[] args) throws Exception {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print to System.out\n    }\n}\n`;
+    }
+    if (lang === 'javascript') {
+      return `const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Process input and print with console.log\nconsole.log(input);\n`;
+    }
+    return '-- Write your SQL query here\n';
+  };
+
+  const getStarterFor = (q, lang, mode = codeMode) => {
+    const qType = q ? detectQuestionType(q) : 'dsa';
+    if (mode === 'standard' && qType !== 'sql') {
+      return q?.standardStarterCode?.[lang] || getDefaultStandardTemplate(lang);
+    }
+    if (!q) {
+      return mode === 'standard' ? getDefaultStandardTemplate(lang) : '// Write your code here\n';
+    }
     return (
       q.starterCode?.[lang] ||
       q.starterCode?.[defaultLangForQ] ||
       Object.values(q.starterCode || {})[0] ||
-      (detectQuestionType(q) === 'sql'
+      (qType === 'sql'
         ? '-- Write your SQL query here\n'
-        : detectQuestionType(q) === 'lld'
+        : qType === 'lld'
         ? '// Write your class implementation here\n'
         : '// Write your solution here\n')
     );
@@ -174,16 +197,16 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
     try {
       const uid = user?.id || 'guest';
       const qKey = question?.slug || question?.id || 'scratchpad';
-      const saved = localStorage.getItem(`algomind_ide_draft_v1:${uid}:${qKey}:${defaultLangForQ}`);
+      const saved = localStorage.getItem(`algomind_ide_draft_v2:${uid}:${qKey}:${defaultLangForQ}:leetcode`);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) return parsed;
       }
     } catch {}
-    return { 'Tab-1': getStarterFor(question, defaultLangForQ) };
+    return { 'Tab-1': getStarterFor(question, defaultLangForQ, 'leetcode') };
   });
 
-  // Restore saved draft when switching question or language
+  // Restore saved draft when switching question, language, or mode
   useEffect(() => {
     try {
       const saved = localStorage.getItem(draftKey);
@@ -195,7 +218,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
         }
       }
     } catch {}
-    setCodeMap({ 'Tab-1': getStarterFor(question, language) });
+    setCodeMap({ 'Tab-1': getStarterFor(question, language, codeMode) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftKey]);
 
@@ -217,6 +240,10 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
     setSelectedQuizOpt(null);
     setQuizSubmitted(false);
     setTestResult(null);
+    setTestCases(question?.testCases || [
+      { id: 1, label: 'Input 1', paramName: 'stdin', inputValue: '', expectedOutput: '' },
+    ]);
+    setActiveCaseIndex(0);
   }, [question?.id]);
 
   const [activeCaseIndex, setActiveCaseIndex] = useState(0);
@@ -305,6 +332,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
         code: activeCode,
         stdin: activeStdin,
         language,
+        code_mode: questionType === 'sql' ? 'standard' : codeMode,
         schema: question?.schema || '',
       };
 
@@ -372,14 +400,20 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
         code: activeCode,
         stdin: cases[0]?.raw_stdin || '',
         language,
+        code_mode: questionType === 'sql' ? 'standard' : codeMode,
+        problem_slug: question.slug || '',
+        use_full_suite: true,
         schema: question.schema || '',
         test_cases: cases,
       });
 
-      const verdict = res?.verdict || (res?.all_passed ? 'Accepted' : 'Wrong Answer');
+      const noLocalSuite = !question.hasSuite && cases.length > 0 && cases.every(c => c.expected === '') && (res?.total_count ?? 0) <= cases.length;
+      const verdict = noLocalSuite
+        ? 'Executed'
+        : (res?.verdict || (res?.all_passed ? 'Accepted' : 'Wrong Answer'));
       const runtimeStr = formatRuntime(res?.time);
       const memoryStr = formatMemory(res?.memory);
-      const passedAll = Boolean(res?.all_passed);
+      const passedAll = !noLocalSuite && Boolean(res?.all_passed);
 
       const newSub = {
         id: Date.now(),
@@ -396,6 +430,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
         status: verdict,
         runtime: runtimeStr,
         memory: memoryStr,
+        input: firstFail?.input ?? '',
         output: firstFail?.actual ?? res?.program_output ?? '',
         expected: firstFail?.expected ?? '',
         error: res?.compiler_error || firstFail?.error || null,
@@ -916,6 +951,35 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
+              {questionType !== 'sql' && (
+                <div
+                  className="h-8 p-0.5 rounded-lg border flex items-center shrink-0"
+                  style={{ background: codeSurface, borderColor: border }}
+                  title="Switch between function-only (LeetCode) and full stdin/stdout (Standard) mode"
+                >
+                  {[
+                    { id: 'leetcode', label: 'LeetCode' },
+                    { id: 'standard', label: 'Standard' },
+                  ].map(m => {
+                    const active = codeMode === m.id;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setCodeMode(m.id)}
+                        className="h-6 px-2 rounded-md text-[11px] font-medium cursor-pointer transition-colors"
+                        style={{
+                          background: active ? chipBg : 'transparent',
+                          color: active ? textPri : textSec,
+                        }}
+                      >
+                        {m.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
               <select
                 value={language}
                 onChange={(e) => setLanguage(e.target.value)}
@@ -1096,7 +1160,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                         style={{ background: codeSurface, borderColor: border }}
                       >
                         {!isBlankMode && (
-                          <p><strong style={{ color: textSec }}>Input:</strong> {currentCase?.inputValue}</p>
+                          <p><strong style={{ color: textSec }}>Input:</strong> {testResult.input || currentCase?.inputValue}</p>
                         )}
                         <p className="whitespace-pre-wrap">
                           <strong style={{ color: textSec }}>Output:</strong>{' '}
@@ -1144,7 +1208,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
               <button
                 type="button"
                 onClick={() => {
-                  const starter = question?.starterCode?.[language] || '// Write your code here\n';
+                  const starter = getStarterFor(question, language, codeMode);
                   setCodeMap(prev => ({ ...prev, [activeTab]: starter }));
                 }}
                 className="flex items-center gap-2 hover:opacity-80 cursor-pointer"
@@ -1301,8 +1365,9 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
               className="p-4 rounded-xl font-mono text-xs border space-y-2"
               style={{ background: codeSurface, borderColor: border }}
             >
-              <p><span style={{ color: textSec }}>Runtime:</span> 18 ms</p>
-              <p><span style={{ color: textSec }}>Memory:</span> 14.6 MB</p>
+              <p><span style={{ color: textSec }}>Passed:</span> {testResult?.passedCount ?? '—'}/{testResult?.totalCount ?? '—'}</p>
+              <p><span style={{ color: textSec }}>Runtime:</span> {testResult?.runtime || '—'}</p>
+              <p><span style={{ color: textSec }}>Memory:</span> {testResult?.memory || '—'}</p>
             </div>
             <button
               type="button"
