@@ -55,6 +55,17 @@ This file tracks every code change, feature implementation, refactor, and archit
 
 ## Change Log
 
+### [2026-12-31 16:14] `feat`: MILO Structured Misconception Knowledge Base
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/ai_engine/models.py` & `migrations/0005_misconceptionentry_learnermisconception.py` — Added `MisconceptionEntry` (unique `slug`, `topic`, `concept`, `pattern`, `difficulty`, `keywords`, `explanation`, `underlying_cause`, `corrective_approach`, `is_reviewed`) and mode-isolated `LearnerMisconception` (`unique_together = ['user', 'mode', 'misconception']`, `status`: `active`/`remediated`/`resolved`, `evidence_count`, `remediation_attempts`, `follow_up_passes`).
+  - `Backend/ai_engine/misconceptions.py` — Added curated `SEED_MISCONCEPTIONS` (6 DSA misconceptions), `ensure_default_misconceptions()`, `search_misconceptions()`, evidence-gated `match_misconception()` (requires >=2 signals), `record_learner_misconception()`, and `verify_misconception_remediation()`.
+  - `Backend/ai_engine/diagnosis.py`, `strategy.py`, `active_learning.py` — Integrated misconception matching in diagnosis, remediation guidance injection in teaching strategy, and follow-up resolution verification in active learning.
+  - `Backend/ai_engine/views.py` & `urls.py` — Added `GET/POST /api/ai/misconceptions/` (`MisconceptionListCreateView`) and `GET /api/ai/misconceptions/my/` (`MyMisconceptionsView`).
+  - `Backend/ai_engine/tests.py` — Added 2 `MisconceptionKnowledgeBaseTests` covering search/admin-only creation, evidence-gated matching, strategy remediation, and follow-up resolution.
+- **Verification:** `manage.py check` (0 issues) and `manage.py test ai_engine -v 2` (25/25 passed).
+- **Next Steps:** Await user approval before proceeding.
+
 ### [2026-12-31 16:11] `feat`: MILO Problem-Solving Pattern Intelligence
 - **Branch:** `ninja`
 - **Files Changed:**

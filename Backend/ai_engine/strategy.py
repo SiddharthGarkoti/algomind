@@ -149,6 +149,24 @@ def select_teaching_strategy(
     if is_recurring:
         directive += ' Address this recurring misconception directly and concisely.'
 
+    remediation_guidance = ''
+    matched_misc = diag.get('matched_misconception')
+    if matched_misc and matched_misc.get('corrective_approach'):
+        remediation_guidance = matched_misc['corrective_approach']
+    elif user and getattr(user, 'pk', None):
+        from .models import LearnerMisconception
+        active_misc = (
+            LearnerMisconception.objects
+            .filter(user=user, mode=resolved_mode, status__in=('active', 'remediated'))
+            .select_related('misconception')
+            .first()
+        )
+        if active_misc:
+            remediation_guidance = active_misc.misconception.corrective_approach
+
+    if remediation_guidance:
+        directive += f' Remediation focus: {remediation_guidance}'
+
     return {
         'mode': resolved_mode,
         'strategy': strategy,
@@ -158,6 +176,7 @@ def select_teaching_strategy(
         'max_tokens': max_tokens,
         'is_recurring_misconception': is_recurring,
         'diagnosis_category': category or 'none',
+        'remediation_guidance': remediation_guidance,
         'directive': directive,
         'reason': reason,
     }

@@ -346,6 +346,98 @@ class PatternIntelligenceView(APIView):
         }, status=status.HTTP_200_OK)
 
 
+class MisconceptionListCreateView(APIView):
+    """
+    GET  /api/ai/misconceptions/?topic=&pattern=&difficulty=&q=
+    POST /api/ai/misconceptions/ (admin/staff only)
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        from .misconceptions import search_misconceptions
+        qs = search_misconceptions(
+            topic=request.query_params.get('topic', ''),
+            pattern=request.query_params.get('pattern', ''),
+            difficulty=request.query_params.get('difficulty', ''),
+            query=request.query_params.get('q', ''),
+        )
+        data = [
+            {
+                'slug': m.slug,
+                'title': m.title,
+                'topic': m.topic,
+                'concept': m.concept,
+                'pattern': m.pattern,
+                'difficulty': m.difficulty,
+                'explanation': m.explanation,
+                'underlying_cause': m.underlying_cause,
+                'corrective_approach': m.corrective_approach,
+                'is_reviewed': m.is_reviewed,
+            }
+            for m in qs[:50]
+        ]
+        return Response({'misconceptions': data, 'count': len(data)})
+
+    def post(self, request):
+        if not (request.user.is_staff or request.user.is_superuser or getattr(request.user, 'is_admin', False)):
+            return Response({'detail': 'Admin permission required.'}, status=status.HTTP_403_FORBIDDEN)
+
+        from .models import MisconceptionEntry
+        slug = str(request.data.get('slug', '') or '').strip().lower()
+        title = str(request.data.get('title', '') or '').strip()
+        topic = str(request.data.get('topic', '') or '').strip()
+        concept = str(request.data.get('concept', '') or '').strip()
+        explanation = str(request.data.get('explanation', '') or '').strip()
+        underlying_cause = str(request.data.get('underlying_cause', '') or '').strip()
+        corrective_approach = str(request.data.get('corrective_approach', '') or '').strip()
+        if not all([slug, title, topic, concept, explanation, underlying_cause, corrective_approach]):
+            return Response({'detail': 'Missing required misconception fields.'}, status=status.HTTP_400_BAD_REQUEST)
+        if MisconceptionEntry.objects.filter(slug=slug).exists():
+            return Response({'detail': 'Misconception slug already exists.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        m = MisconceptionEntry.objects.create(
+            slug=slug,
+            title=title,
+            topic=topic,
+            concept=concept,
+            pattern=str(request.data.get('pattern', '') or '').strip(),
+            difficulty=str(request.data.get('difficulty', 'easy') or 'easy').lower(),
+            keywords=request.data.get('keywords') or [],
+            explanation=explanation,
+            underlying_cause=underlying_cause,
+            corrective_approach=corrective_approach,
+        )
+        return Response({'slug': m.slug, 'title': m.title}, status=status.HTTP_201_CREATED)
+
+
+class MyMisconceptionsView(APIView):
+    """GET /api/ai/misconceptions/my/?mode=debug"""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        from .learner import resolve_mode
+        from .models import LearnerMisconception
+        qs = LearnerMisconception.objects.filter(user=request.user).select_related('misconception')
+        mode = request.query_params.get('mode')
+        if mode:
+            qs = qs.filter(mode=resolve_mode(mode))
+        return Response({
+            'misconceptions': [
+                {
+                    'mode': lm.mode,
+                    'slug': lm.misconception.slug,
+                    'title': lm.misconception.title,
+                    'status': lm.status,
+                    'evidence_count': lm.evidence_count,
+                    'confidence': lm.confidence,
+                    'remediation_attempts': lm.remediation_attempts,
+                    'follow_up_passes': lm.follow_up_passes,
+                }
+                for lm in qs
+            ]
+        })
+
+
 class StrategyView(APIView):
     """
     POST /api/ai/strategy/
@@ -513,3 +605,95 @@ class PatternIntelligenceView(APIView):
             'missing_prerequisites': missing_prereqs,
             'related_problems': related,
         }, status=status.HTTP_200_OK)
+
+
+class MisconceptionListCreateView(APIView):
+    """
+    GET  /api/ai/misconceptions/?topic=&pattern=&difficulty=&q=
+    POST /api/ai/misconceptions/ (admin/staff only)
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        from .misconceptions import search_misconceptions
+        qs = search_misconceptions(
+            topic=request.query_params.get('topic', ''),
+            pattern=request.query_params.get('pattern', ''),
+            difficulty=request.query_params.get('difficulty', ''),
+            query=request.query_params.get('q', ''),
+        )
+        data = [
+            {
+                'slug': m.slug,
+                'title': m.title,
+                'topic': m.topic,
+                'concept': m.concept,
+                'pattern': m.pattern,
+                'difficulty': m.difficulty,
+                'explanation': m.explanation,
+                'underlying_cause': m.underlying_cause,
+                'corrective_approach': m.corrective_approach,
+                'is_reviewed': m.is_reviewed,
+            }
+            for m in qs[:50]
+        ]
+        return Response({'misconceptions': data, 'count': len(data)})
+
+    def post(self, request):
+        if not (request.user.is_staff or request.user.is_superuser or getattr(request.user, 'is_admin', False)):
+            return Response({'detail': 'Admin permission required.'}, status=status.HTTP_403_FORBIDDEN)
+
+        from .models import MisconceptionEntry
+        slug = str(request.data.get('slug', '') or '').strip().lower()
+        title = str(request.data.get('title', '') or '').strip()
+        topic = str(request.data.get('topic', '') or '').strip()
+        concept = str(request.data.get('concept', '') or '').strip()
+        explanation = str(request.data.get('explanation', '') or '').strip()
+        underlying_cause = str(request.data.get('underlying_cause', '') or '').strip()
+        corrective_approach = str(request.data.get('corrective_approach', '') or '').strip()
+        if not all([slug, title, topic, concept, explanation, underlying_cause, corrective_approach]):
+            return Response({'detail': 'Missing required misconception fields.'}, status=status.HTTP_400_BAD_REQUEST)
+        if MisconceptionEntry.objects.filter(slug=slug).exists():
+            return Response({'detail': 'Misconception slug already exists.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        m = MisconceptionEntry.objects.create(
+            slug=slug,
+            title=title,
+            topic=topic,
+            concept=concept,
+            pattern=str(request.data.get('pattern', '') or '').strip(),
+            difficulty=str(request.data.get('difficulty', 'easy') or 'easy').lower(),
+            keywords=request.data.get('keywords') or [],
+            explanation=explanation,
+            underlying_cause=underlying_cause,
+            corrective_approach=corrective_approach,
+        )
+        return Response({'slug': m.slug, 'title': m.title}, status=status.HTTP_201_CREATED)
+
+
+class MyMisconceptionsView(APIView):
+    """GET /api/ai/misconceptions/my/?mode=debug"""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        from .learner import resolve_mode
+        from .models import LearnerMisconception
+        qs = LearnerMisconception.objects.filter(user=request.user).select_related('misconception')
+        mode = request.query_params.get('mode')
+        if mode:
+            qs = qs.filter(mode=resolve_mode(mode))
+        return Response({
+            'misconceptions': [
+                {
+                    'mode': lm.mode,
+                    'slug': lm.misconception.slug,
+                    'title': lm.misconception.title,
+                    'status': lm.status,
+                    'evidence_count': lm.evidence_count,
+                    'confidence': lm.confidence,
+                    'remediation_attempts': lm.remediation_attempts,
+                    'follow_up_passes': lm.follow_up_passes,
+                }
+                for lm in qs
+            ]
+        })

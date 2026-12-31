@@ -698,3 +698,60 @@ class PatternIntelligenceTests(TestCase):
         self.assertEqual(diag['category'], 'pattern_recognition')
         self.assertIn('identified_patterns', diag)
         self.assertIn('missing_prerequisites', diag)
+
+
+class MisconceptionKnowledgeBaseTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user(
+            username='misc_user', email='misc@example.com', password='Password123!'
+        )
+
+    def test_search_and_admin_only_creation(self):
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+
+        res = client.get('/api/ai/misconceptions/?topic=arrays&difficulty=easy')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertGreaterEqual(res.data['count'], 1)
+
+        forbidden = client.post('/api/ai/misconceptions/', {'slug': 'x', 'title': 'x'}, format='json')
+        self.assertEqual(forbidden.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_evidence_gated_matching_strategy_remediation_and_resolution(self):
+        from .diagnosis import diagnose_learner_struggle
+        from .misconceptions import match_misconception, verify_misconception_remediation
+        from .models import LearnerMisconception
+        from .strategy import select_teaching_strategy
+
+        # Weak/generic input must NOT match a misconception
+        self.assertIsNone(match_misconception(message='wrong'))
+
+        # Strong evidence matches off-by-one-array-bounds and records in debug mode only
+        diag = diagnose_learner_struggle(
+            self.user, 'debug',
+            code='for i in range(len(arr)+1): print(arr[i])',
+            error_output='IndexError: list index out of range',
+            update_profile=True,
+        )
+        self.assertIn('matched_misconception', diag)
+        self.assertEqual(diag['matched_misconception']['slug'], 'off-by-one-array-bounds')
+
+        lm = LearnerMisconception.objects.get(user=self.user, mode='debug')
+        self.assertEqual(lm.status, 'active')
+        self.assertEqual(LearnerMisconception.objects.filter(user=self.user, mode='tutor').count(), 0)
+
+        # Teaching Strategy Engine surfaces remediation_guidance
+        strat = select_teaching_strategy(self.user, 'debug', diagnosis=diag)
+        self.assertTrue(strat['remediation_guidance'])
+        self.assertIn('Remediation focus:', strat['directive'])
+
+        # Follow-up independent passes resolve the misconception (1 -> remediated, 2 -> resolved)
+        verify_misconception_remediation(self.user, 'debug', topic_slug='arrays', passed_independently=True)
+        lm.refresh_from_db()
+        self.assertEqual(lm.status, 'remediated')
+
+        verify_misconception_remediation(self.user, 'debug', topic_slug='arrays', passed_independently=True)
+        lm.refresh_from_db()
+        self.assertEqual(lm.status, 'resolved')
+        self.assertIsNotNone(lm.resolved_at)

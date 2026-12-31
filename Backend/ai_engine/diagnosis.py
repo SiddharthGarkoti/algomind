@@ -268,6 +268,25 @@ def diagnose_learner_struggle(
         diagnosis['identified_patterns'] = pat['patterns']
         diagnosis['missing_prerequisites'] = check_pattern_prerequisites(user, pat['prerequisites'])
 
+    matched_entry = None
+    if diagnosis['sufficient_evidence']:
+        from .misconceptions import match_misconception
+        topic_hint = problem.slug if problem else ''
+        matched_entry = match_misconception(
+            category=diagnosis['category'],
+            message=message,
+            code=code,
+            error_output=error_output,
+            topic=topic_hint,
+        )
+        if matched_entry is not None:
+            diagnosis['matched_misconception'] = {
+                'slug': matched_entry.slug,
+                'title': matched_entry.title,
+                'underlying_cause': matched_entry.underlying_cause,
+                'corrective_approach': matched_entry.corrective_approach,
+            }
+
     if (
         update_profile
         and diagnosis['sufficient_evidence']
@@ -286,6 +305,11 @@ def diagnose_learner_struggle(
             idempotency_key=f'diag:{user.id}:{cache_digest}',
             metadata={'symptom': diagnosis['symptom'][:120], 'source': diagnosis['source']},
         )
+        if matched_entry is not None:
+            from .misconceptions import record_learner_misconception
+            record_learner_misconception(
+                user, resolved_mode, matched_entry, confidence=diagnosis['confidence']
+            )
 
     cache.set(cache_key, diagnosis, timeout=DIAGNOSIS_CACHE_TTL_SECONDS)
     return diagnosis

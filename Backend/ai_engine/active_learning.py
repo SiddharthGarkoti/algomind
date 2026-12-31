@@ -279,6 +279,14 @@ def submit_exercise_answer(
                 idempotency_key=idemp,
             )
 
+        from .misconceptions import verify_misconception_remediation
+        verify_misconception_remediation(
+            user,
+            session.mode,
+            topic_slug=session.topic_slug,
+            passed_independently=is_independent,
+        )
+
     return {
         'session_id': session.id,
         'attempt_id': attempt.id,

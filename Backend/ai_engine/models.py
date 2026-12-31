@@ -185,3 +185,65 @@ class ActiveExerciseAttempt(models.Model):
 
     def __str__(self):
         return f"{self.user.username} | {self.exercise_type} ({self.difficulty})"
+
+
+class MisconceptionEntry(models.Model):
+    DIFFICULTY_CHOICES = [('easy', 'Easy'), ('medium', 'Medium'), ('hard', 'Hard')]
+
+    slug                = models.SlugField(max_length=100, unique=True)
+    title               = models.CharField(max_length=180)
+    topic               = models.CharField(max_length=80)
+    concept             = models.CharField(max_length=100)
+    pattern             = models.CharField(max_length=80, blank=True, default='')
+    difficulty          = models.CharField(max_length=10, choices=DIFFICULTY_CHOICES, default='easy')
+    keywords            = models.JSONField(default=list, blank=True)
+    explanation         = models.TextField()
+    underlying_cause    = models.TextField()
+    corrective_approach = models.TextField()
+    is_reviewed         = models.BooleanField(default=True)
+    is_active           = models.BooleanField(default=True)
+    created_at          = models.DateTimeField(auto_now_add=True)
+    updated_at          = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['topic', 'difficulty', 'slug']
+        indexes = [
+            models.Index(fields=['topic', 'pattern', 'difficulty'], name='ai_misc_tpd_idx'),
+        ]
+
+    def __str__(self):
+        return f"{self.slug} ({self.topic})"
+
+
+class LearnerMisconception(models.Model):
+    STATUS_CHOICES = [
+        ('active',     'Active'),
+        ('remediated', 'Remediated'),
+        ('resolved',   'Resolved'),
+    ]
+
+    user                 = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='learner_misconceptions'
+    )
+    mode                 = models.CharField(max_length=20, choices=LEARNER_MODES)
+    misconception        = models.ForeignKey(
+        MisconceptionEntry, on_delete=models.CASCADE, related_name='learner_instances'
+    )
+    status               = models.CharField(max_length=20, choices=STATUS_CHOICES, default='active')
+    evidence_count       = models.PositiveIntegerField(default=1)
+    confidence           = models.FloatField(default=0.7)
+    remediation_attempts = models.PositiveIntegerField(default=0)
+    follow_up_passes     = models.PositiveIntegerField(default=0)
+    first_seen_at        = models.DateTimeField(auto_now_add=True)
+    last_seen_at         = models.DateTimeField(auto_now=True)
+    resolved_at          = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        unique_together = ['user', 'mode', 'misconception']
+        ordering = ['-last_seen_at']
+        indexes = [
+            models.Index(fields=['user', 'mode', 'status'], name='ai_lmisc_user_mode_stat_idx'),
+        ]
+
+    def __str__(self):
+        return f"{self.user.username} | {self.mode} | {self.misconception.slug} [{self.status}]"
