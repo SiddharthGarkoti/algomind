@@ -4,9 +4,10 @@ import { ARENA_QUESTIONS } from '../../data/arenaQuestions.js';
 import { DSA_TOPICS_150, DSA_CATEGORIES, POPULAR_PRESETS } from '../../data/dsaCurriculumCatalog.js';
 import VersusIDE from './VersusIDE.jsx';
 
-// Pick question helper with multi-topic matching and safe fallback
-function pickQuestion(selectionType, topics, lowerRating = 1000) {
-  let pool = [...ARENA_QUESTIONS];
+// Pick `count` distinct questions helper with multi-topic matching and safe fallback
+function pickQuestions(selectionType, topics, count = 1, lowerRating = 1000) {
+  const safeCount = Math.max(1, Math.min(5, Number(count) || 1));
+  let pool = ARENA_QUESTIONS.filter(q => (q.topic || '').toLowerCase() !== 'sql');
 
   if (selectionType === 'balanced') {
     let targetDiff = 'Medium';
@@ -14,9 +15,8 @@ function pickQuestion(selectionType, topics, lowerRating = 1000) {
     else if (lowerRating > 1400) targetDiff = 'Hard';
 
     const diffPool = pool.filter(q => q.diff.toLowerCase() === targetDiff.toLowerCase());
-    if (diffPool.length > 0) pool = diffPool;
+    if (diffPool.length >= safeCount) pool = diffPool;
   } else {
-    // Multi-topic / pattern matching
     const topicList = Array.isArray(topics)
       ? topics
       : typeof topics === 'string'
@@ -47,8 +47,32 @@ function pickQuestion(selectionType, topics, lowerRating = 1000) {
     }
   }
 
-  const chosen = pool[Math.floor(Math.random() * pool.length)] || ARENA_QUESTIONS[0];
-  return chosen;
+  // Shuffle matched pool, then top up from full DSA pool if needed so all N questions are distinct
+  const shuffle = (arr) => {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  const chosen = [];
+  const used = new Set();
+  for (const q of shuffle(pool)) {
+    if (chosen.length >= safeCount) break;
+    if (!used.has(q.slug)) { used.add(q.slug); chosen.push(q); }
+  }
+  if (chosen.length < safeCount) {
+    for (const q of shuffle(ARENA_QUESTIONS.filter(x => (x.topic || '').toLowerCase() !== 'sql'))) {
+      if (chosen.length >= safeCount) break;
+      if (!used.has(q.slug)) { used.add(q.slug); chosen.push(q); }
+    }
+  }
+  return chosen.length > 0 ? chosen : [ARENA_QUESTIONS[0]];
+}
+
+function pickQuestion(selectionType, topics, lowerRating = 1000) {
+  return pickQuestions(selectionType, topics, 1, lowerRating)[0];
 }
 
 export default function VersusTab({ isDark, onActiveMatchChange, initialJoinedParty = null }) {
@@ -109,6 +133,7 @@ export default function VersusTab({ isDark, onActiveMatchChange, initialJoinedPa
   const [catalogCategory, setCatalogCategory] = useState('All');
   const [topicSearchQuery, setTopicSearchQuery] = useState('');
   const [formDuration, setFormDuration] = useState(savedConfig.duration_minutes || 30);
+  const [formQuestionCount, setFormQuestionCount] = useState(savedConfig.max_questions || 1);
   const [saveAsDefault, setSaveAsDefault] = useState(true);
 
   // Filter 150+ DSA topics by category and search
@@ -179,7 +204,7 @@ export default function VersusTab({ isDark, onActiveMatchChange, initialJoinedPa
 
     const poll = async () => {
       try {
-        const res = await api.get(`/challenges/party/${party.code}/`);
+        const res = await api.get(`/challenges/party/${party.code}/`, { noCache: true });
         if (unmounted) return;
         setParty(res);
         if (res.status === 'active') {
@@ -190,7 +215,7 @@ export default function VersusTab({ isDark, onActiveMatchChange, initialJoinedPa
       }
     };
 
-    const interval = setInterval(poll, 2000);
+    const interval = setInterval(poll, 1200);
     return () => {
       unmounted = true;
       clearInterval(interval);
@@ -221,7 +246,9 @@ export default function VersusTab({ isDark, onActiveMatchChange, initialJoinedPa
         ? config.versus_topics
         : (config.versus_topic ? [config.versus_topic] : ['1D Arrays']);
 
-      const q = pickQuestion(config.versus_selection, activeTopics);
+      const qCount = Math.max(1, Math.min(5, Number(config.max_questions) || 1));
+      const qList = pickQuestions(config.versus_selection, activeTopics, qCount);
+      const qPayload = { ...qList[0], questions_list: qList, progress: {} };
       const displayTopicStr = activeTopics.length > 3
         ? `${activeTopics.slice(0, 3).join(', ')} +${activeTopics.length - 3} more`
         : activeTopics.join(', ');
@@ -229,14 +256,14 @@ export default function VersusTab({ isDark, onActiveMatchChange, initialJoinedPa
       const payload = {
         name: `1v1 Versus`,
         duration_minutes: config.duration_minutes,
-        max_questions: 1,
+        max_questions: qCount,
         question_mode: 'versus',
         match_type: 'versus',
         versus_mode: config.versus_mode,
         versus_selection: config.versus_selection,
         versus_topic: displayTopicStr,
         versus_topics: activeTopics,
-        versus_q_data: q,
+        versus_q_data: qPayload,
         is_ranked: config.versus_mode === 'competitive',
         max_strikes: config.versus_mode === 'competitive' ? 3 : 0,
         host_spectator: false,
@@ -254,11 +281,13 @@ export default function VersusTab({ isDark, onActiveMatchChange, initialJoinedPa
           versus_topics: activeTopics,
           versus_topic: displayTopicStr,
           duration_minutes: config.duration_minutes,
+          max_questions: qCount,
         }));
         setSavedConfig({
           ...config,
           versus_topics: activeTopics,
           versus_topic: displayTopicStr,
+          max_questions: qCount,
         });
       }
     } catch (err) {
@@ -292,14 +321,15 @@ export default function VersusTab({ isDark, onActiveMatchChange, initialJoinedPa
     setError('');
 
     try {
-      // If balanced profile mode, calibrate question to lower rating player before start
+      // If balanced profile mode, calibrate question set to lower rating player before start
       if (party.versus_selection === 'balanced' && party.members && party.members.length >= 2) {
         const ratings = party.members.map(m => m.user?.rating || 1000);
         const lowerRating = Math.min(...ratings);
-        const calibratedQ = pickQuestion('balanced', '', lowerRating);
+        const qCount = Math.max(1, Math.min(5, Number(party.max_questions) || 1));
+        const qList = pickQuestions('balanced', '', qCount, lowerRating);
 
         await api.patch(`/challenges/party/${party.code}/rename/`, {
-          versus_q_data: calibratedQ
+          versus_q_data: { ...qList[0], questions_list: qList, progress: {} },
         });
       }
 
@@ -1049,30 +1079,57 @@ export default function VersusTab({ isDark, onActiveMatchChange, initialJoinedPa
               )}
             </div>
 
-            {/* Match Duration */}
-            <div className="space-y-2.5">
+            {/* Question Count */}
+            <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-bold uppercase tracking-wider" style={{ color: textSec }}>
-                  Match Duration
+                <label className="text-xs font-semibold uppercase tracking-wider" style={{ color: textSec }}>
+                  Questions
                 </label>
-                <span className="text-xs font-mono font-bold" style={{ color: '#A78BFA' }}>
-                  {formDuration} minutes
+                <span className="text-xs font-mono font-semibold" style={{ color: isDark ? '#A78BFA' : '#7C3AED' }}>
+                  {formQuestionCount}
                 </span>
               </div>
-              <div className="grid grid-cols-4 gap-2.5">
+              <div className="grid grid-cols-5 gap-2">
+                {[1, 2, 3, 4, 5].map(n => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setFormQuestionCount(n)}
+                    className="py-2 rounded-lg text-xs font-mono font-semibold transition-gpu cursor-pointer"
+                    style={formQuestionCount === n
+                      ? { background: isDark ? '#F4F4F5' : '#09090B', color: isDark ? '#09090B' : '#FFFFFF' }
+                      : { background: surfLow, color: textSec, border: `1px solid ${border}` }
+                    }
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Match Duration */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold uppercase tracking-wider" style={{ color: textSec }}>
+                  Duration
+                </label>
+                <span className="text-xs font-mono font-semibold" style={{ color: isDark ? '#A78BFA' : '#7C3AED' }}>
+                  {formDuration}m
+                </span>
+              </div>
+              <div className="grid grid-cols-4 gap-2">
                 {[15, 30, 45, 60].map(mins => (
                   <button
                     key={mins}
                     type="button"
                     onClick={() => setFormDuration(mins)}
-                    className="py-2.5 rounded-xl text-xs font-bold transition-gpu cursor-pointer flex items-center justify-center gap-1"
+                    className="py-2 rounded-lg text-xs font-mono font-semibold transition-gpu cursor-pointer"
                     style={formDuration === mins
-                      ? { background: '#7C3AED', color: '#fff', boxShadow: '0 2px 10px rgba(124, 58, 237, 0.3)' }
+                      ? { background: isDark ? '#F4F4F5' : '#09090B', color: isDark ? '#09090B' : '#FFFFFF' }
                       : { background: surfLow, color: textSec, border: `1px solid ${border}` }
                     }
                   >
-                    <span className="material-symbols-outlined text-xs opacity-75">timer</span>
-                    <span>{mins}m</span>
+                    {mins}m
                   </button>
                 ))}
               </div>
@@ -1080,14 +1137,14 @@ export default function VersusTab({ isDark, onActiveMatchChange, initialJoinedPa
 
             {/* Preferences & Launch Action */}
             <div className="pt-2 flex flex-col gap-3">
-              <label className="flex items-center gap-2 cursor-pointer text-xs" style={{ color: textPri }}>
+              <label className="flex items-center gap-2 cursor-pointer text-xs" style={{ color: textSec }}>
                 <input
                   type="checkbox"
                   checked={saveAsDefault}
                   onChange={e => setSaveAsDefault(e.target.checked)}
-                  className="w-4 h-4 rounded accent-violet-600 cursor-pointer"
+                  className="w-4 h-4 rounded accent-violet-500 cursor-pointer"
                 />
-                <span>Remember settings as 1-click Quick Launch default</span>
+                <span>Save as default</span>
               </label>
 
               <button
@@ -1098,14 +1155,15 @@ export default function VersusTab({ isDark, onActiveMatchChange, initialJoinedPa
                   versus_selection: formSelection,
                   versus_topics: formTopics,
                   duration_minutes: formDuration,
+                  max_questions: formQuestionCount,
                 })}
-                className="w-full py-3.5 px-6 rounded-2xl flex items-center justify-center gap-2 text-white font-bold text-sm transition-gpu hover:opacity-95 cursor-pointer shadow-lg active:scale-[0.99]"
+                className="w-full py-3 px-6 rounded-xl flex items-center justify-center gap-2 font-semibold text-sm transition-gpu hover:opacity-90 cursor-pointer"
                 style={{
-                  background: 'linear-gradient(135deg, #2C2442 0%, #1E1E24 100%)',
-                  boxShadow: '0 4px 16px rgba(124, 58, 237, 0.35)',
+                  background: isDark ? '#F4F4F5' : '#09090B',
+                  color: isDark ? '#09090B' : '#FFFFFF',
                 }}
               >
-                <span>Launch 1v1 Room</span>
+                <span>Create 1v1 Room</span>
                 <span className="material-symbols-outlined text-base">arrow_forward</span>
               </button>
             </div>

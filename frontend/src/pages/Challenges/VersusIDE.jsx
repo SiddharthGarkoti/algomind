@@ -1,20 +1,86 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import Editor from '@monaco-editor/react';
 import api from '../../utils/api.js';
+import {
+  useAlgoMindExtension,
+  useExtensionPulse,
+  dispatchChallengeStart,
+  dispatchChallengeEnd,
+} from '../../hooks/useAlgoMindExtension.js';
 
-export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange }) {
-  // Theme colors
+function defineMonacoThemes(monaco) {
+  if (!monaco?.editor?.defineTheme) return;
+  monaco.editor.defineTheme('algomind-dark', {
+    base: 'vs-dark',
+    inherit: true,
+    rules: [
+      { token: 'comment', foreground: '71717A', fontStyle: 'italic' },
+      { token: 'keyword', foreground: 'C4B5FD' },
+      { token: 'string', foreground: '6BBF97' },
+      { token: 'number', foreground: 'D4A85E' },
+    ],
+    colors: {
+      'editor.background': '#111113',
+      'editor.foreground': '#F4F4F5',
+      'editor.lineHighlightBackground': '#18181B',
+      'editorLineNumber.foreground': '#52525B',
+      'editorLineNumber.activeForeground': '#A1A1AA',
+      'editor.selectionBackground': '#27272A',
+      'editorGutter.background': '#111113',
+    },
+  });
+  monaco.editor.defineTheme('algomind-light', {
+    base: 'vs',
+    inherit: true,
+    rules: [
+      { token: 'comment', foreground: '71717A', fontStyle: 'italic' },
+      { token: 'keyword', foreground: '6D28D9' },
+      { token: 'string', foreground: '2F855A' },
+      { token: 'number', foreground: 'A16207' },
+    ],
+    colors: {
+      'editor.background': '#FFFFFF',
+      'editor.foreground': '#09090B',
+      'editor.lineHighlightBackground': '#F4F4F6',
+      'editorLineNumber.foreground': '#A1A1AA',
+      'editorLineNumber.activeForeground': '#52525B',
+      'editor.selectionBackground': '#E4E4E7',
+      'editorGutter.background': '#FFFFFF',
+    },
+  });
+}
+
+function getStandardStarter(lang) {
+  if (lang === 'python') return "import sys\n\ndef main():\n    data = sys.stdin.read()\n    print(data.strip())\n\nif __name__ == '__main__':\n    main()\n";
+  if (lang === 'cpp') return "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    return 0;\n}\n";
+  if (lang === 'java') return "import java.util.*;\n\nclass Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n    }\n}\n";
+  return "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\nconsole.log(input);\n";
+}
+
+export default function VersusIDE({ party, isDark, onLeave }) {
+  // Unified monochrome theme tokens matching Arena
   const bg = isDark ? '#09090B' : '#EDEDEF';
   const panelBg = isDark ? '#111113' : '#FFFFFF';
-  const headerBg = isDark ? '#141416' : '#F5F5F7';
-  const border = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)';
+  const headerBg = isDark ? '#0E0E10' : '#F4F4F6';
+  const surfLow = isDark ? '#18181B' : '#EAEAEF';
+  const border = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(9,9,11,0.10)';
   const textPri = isDark ? '#F4F4F5' : '#09090B';
   const textSec = isDark ? '#A1A1AA' : '#52525B';
+  const btnBg = isDark ? '#F4F4F5' : '#09090B';
+  const btnFg = isDark ? '#09090B' : '#FFFFFF';
+  const okColor = isDark ? '#6BBF97' : '#2F855A';
+  const okBg = isDark ? 'rgba(95,168,133,0.12)' : 'rgba(47,133,90,0.09)';
+  const warnColor = isDark ? '#D4A85E' : '#A16207';
+  const errColor = isDark ? '#D97777' : '#B83232';
+  const errBg = isDark ? 'rgba(217,119,119,0.12)' : 'rgba(184,50,50,0.08)';
+  const accent = isDark ? '#A78BFA' : '#7C3AED';
 
   const [currentParty, setCurrentParty] = useState(party);
   const [me, setMe] = useState('');
-  const [activeTab, setActiveTab] = useState('tests'); // 'tests' | 'output' | 'hints'
+  const [meId, setMeId] = useState('');
+  const [activeTab, setActiveTab] = useState('tests');
   const [language, setLanguage] = useState('python');
+  const [codeMode, setCodeMode] = useState('leetcode');
   const [code, setCode] = useState('');
   const [running, setRunning] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -23,62 +89,91 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
   const [revealedHints, setRevealedHints] = useState(new Set());
   const [showGiveUpModal, setShowGiveUpModal] = useState(false);
   const [showOpponentWonBanner, setShowOpponentWonBanner] = useState(false);
-  const [opponentBannerDismissed, setOpponentBannerDismissed] = useState(false);
   const [victoryModal, setVictoryModal] = useState(false);
-  const [tabSwitchWarnings, setTabSwitchWarnings] = useState(0);
-  const [showBlurWarning, setShowBlurWarning] = useState(false);
+  const [disqualifiedMsg, setDisqualifiedMsg] = useState('');
+  const [strikeCount, setStrikeCount] = useState(0);
+  const [strikeAlert, setStrikeAlert] = useState(null); // { count, max, reason }
+  const [nextQToast, setNextQToast] = useState('');
 
-  // Parse problem data
-  const question = currentParty.versus_q_data || {};
+  const isCompetitive = currentParty.versus_mode === 'competitive';
+  const maxStrikes = currentParty.max_strikes > 0 ? currentParty.max_strikes : 3;
+  const matchActive = !victoryModal && !showGiveUpModal && !disqualifiedMsg && currentParty.status === 'active';
+
+  // Multi-question support (backward compatible with single-question matches)
+  const qData = currentParty.versus_q_data || {};
+  const questionsList = useMemo(() => {
+    if (Array.isArray(qData.questions_list) && qData.questions_list.length > 0) return qData.questions_list;
+    return [qData];
+  }, [qData]);
+  const totalQuestions = questionsList.length;
+  const progressMap = qData.progress || {};
+  const mySolvedCount = Number(progressMap[meId] ?? progressMap[me] ?? 0);
+  const currentQIdx = Math.min(mySolvedCount, Math.max(0, totalQuestions - 1));
+  const question = questionsList[currentQIdx] || {};
+
   const testCases = question.testCases || [
-    { id: 1, label: 'Case 1', inputValue: 'Sample Input', expectedOutput: 'Sample Output' }
+    { id: 1, label: 'Case 1', inputValue: '', expectedOutput: '' },
   ];
-  const hints = question.hints || [
-    'Break down the problem into smaller subproblems.',
-    'Consider how a hash map or two pointers can optimize the runtime.',
-    'Formulate the base invariants and verify with the sample constraints.'
-  ];
+  const hints = question.hints || ['Check edge cases.', 'Consider optimal complexity.'];
 
-  // Timing
   const [elapsed, setElapsed] = useState(0);
   const [timeLeft, setTimeLeft] = useState(currentParty.time_remaining || (currentParty.duration_minutes * 60));
 
-  // Determine current user
   useEffect(() => {
     try {
       const u = JSON.parse(localStorage.getItem('user') || '{}');
       setMe(u.username || '');
-    } catch {
-      setMe('');
-    }
+      setMeId(u.id ? String(u.id) : '');
+    } catch {}
   }, []);
 
-  // Set starter code when language changes
+  // Extension detection & pulse strictly scoped to competitive 1v1
+  const { extensionInstalled } = useAlgoMindExtension();
   useEffect(() => {
-    if (question.starterCode && question.starterCode[language]) {
+    if (!isCompetitive || !matchActive) return;
+    if (extensionInstalled) dispatchChallengeStart(party.code, maxStrikes);
+    return () => {
+      dispatchChallengeEnd();
+    };
+  }, [isCompetitive, matchActive, extensionInstalled, party.code, maxStrikes]);
+
+  useExtensionPulse(
+    party.code,
+    isCompetitive && matchActive && extensionInstalled,
+    (reason) => {
+      setDisqualifiedMsg(reason || 'Extension disabled');
+      dispatchChallengeEnd();
+    },
+  );
+
+  // Reset code/UI cleanly on language, mode, or question advance
+  useEffect(() => {
+    setActiveCaseIdx(0);
+    setRunResult(null);
+    setRevealedHints(new Set());
+    if (codeMode === 'standard') {
+      setCode(getStandardStarter(language));
+    } else if (question.starterCode?.[language]) {
       setCode(question.starterCode[language]);
     } else {
       const defaults = {
-        python: '# Write your solution here\nclass Solution:\n    def solve(self):\n        pass\n',
-        cpp: '// Write your solution here\n#include <iostream>\nusing namespace std;\n\nint main() {\n    return 0;\n}\n',
-        java: '// Write your solution here\nclass Solution {\n    public void solve() {\n    }\n}\n',
-        javascript: '// Write your solution here\nfunction solve() {\n}\n'
+        python: 'class Solution:\n    def solve(self):\n        pass\n',
+        cpp: 'class Solution {\npublic:\n    void solve() {}\n};\n',
+        java: 'class Solution {\n    public void solve() {}\n}\n',
+        javascript: 'var solve = function() {\n};\n',
       };
       setCode(defaults[language] || '');
     }
-  }, [language, question.id]);
+  }, [language, codeMode, currentQIdx, question.slug]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Elapsed match timer & countdown
+  // Timers
   useEffect(() => {
     const startedAt = currentParty.started_at ? new Date(currentParty.started_at).getTime() : Date.now();
     const timer = setInterval(() => {
       const now = Date.now();
-      const el = Math.max(0, Math.floor((now - startedAt) / 1000));
-      setElapsed(el);
-
+      setElapsed(Math.max(0, Math.floor((now - startedAt) / 1000)));
       if (currentParty.ends_at) {
-        const left = Math.max(0, Math.floor((new Date(currentParty.ends_at).getTime() - now) / 1000));
-        setTimeLeft(left);
+        setTimeLeft(Math.max(0, Math.floor((new Date(currentParty.ends_at).getTime() - now) / 1000)));
       } else {
         setTimeLeft(prev => Math.max(0, prev - 1));
       }
@@ -86,134 +181,143 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
     return () => clearInterval(timer);
   }, [currentParty.started_at, currentParty.ends_at]);
 
-  // Real-time polling
+  // Fast 1.0s real-time polling (always bypasses cache)
   useEffect(() => {
     let unmounted = false;
     const poll = async () => {
+      if (document.visibilityState !== 'visible') return;
       try {
-        const res = await api.get(`/challenges/party/${party.code}/`);
+        const res = await api.get(`/challenges/party/${party.code}/`, { noCache: true });
         if (unmounted) return;
         setCurrentParty(res);
-
-        // Check members
         const myMem = (res.members || []).find(m => m.username === me);
         const oppMem = (res.members || []).find(m => m.username !== me);
-
-        // Check if I won
-        if (myMem?.rank === 1 && myMem?.finished_at) {
+        if (myMem?.strikes !== undefined) setStrikeCount(myMem.strikes);
+        if (myMem?.is_disqualified) {
+          setDisqualifiedMsg(myMem.disqualified_reason || 'Disqualified');
+        }
+        if (myMem?.rank === 1 && myMem?.finished_at && !myMem?.is_disqualified) {
           setVictoryModal(true);
         }
-
-        // Check if opponent won and banner not yet dismissed
-        if (oppMem?.rank === 1 && oppMem?.finished_at && !myMem?.finished_at && !opponentBannerDismissed) {
+        if (oppMem?.rank === 1 && oppMem?.finished_at && !myMem?.finished_at) {
           setShowOpponentWonBanner(true);
         }
-      } catch {
-        // ignore network jitter
-      }
+      } catch {}
     };
+    const interval = setInterval(poll, 1000);
+    return () => { unmounted = true; clearInterval(interval); };
+  }, [party.code, me]);
 
-    const interval = setInterval(poll, 2500);
-    return () => {
-      unmounted = true;
-      clearInterval(interval);
-    };
-  }, [party.code, me, opponentBannerDismissed]);
+  // 1v1 Competitive Enforcement: Tab switch, blur/minimize, AND window resize/shrink
+  const lastStrikeTs = useRef(0);
+  const baseSizeRef = useRef({ w: window.innerWidth, h: window.innerHeight });
 
-  // Competitive Mode: Tab-switch & Window defocus Anti-Cheat Guard
-  const isCompetitive = currentParty.versus_mode === 'competitive';
   useEffect(() => {
-    if (!isCompetitive || victoryModal || showGiveUpModal) return;
+    if (!isCompetitive || !matchActive) return;
+    baseSizeRef.current = { w: window.innerWidth, h: window.innerHeight };
 
-    const handleDefocus = () => {
-      setTabSwitchWarnings(prev => {
-        const next = prev + 1;
-        setShowBlurWarning(true);
-        // Log strike foul to server
-        api.post(`/challenges/party/${party.code}/strike/`, {
-          reason: `Window defocus / tab switch detected (Foul #${next})`
-        }).catch(() => {});
+    const recordViolation = (label) => {
+      const now = Date.now();
+      if (now - lastStrikeTs.current < 1500) return; // debounce rapid blur+hidden bursts
+      lastStrikeTs.current = now;
+
+      setStrikeCount(prev => {
+        const next = Math.min(maxStrikes, prev + 1);
+        setStrikeAlert({ count: next, max: maxStrikes, reason: label });
         return next;
       });
+
+      api.post(`/challenges/party/${party.code}/strike/`, { reason: label })
+        .then(res => {
+          if (typeof res?.strikes === 'number') setStrikeCount(res.strikes);
+          if (res?.is_disqualified || res?.forfeited) {
+            setDisqualifiedMsg(res?.detail || 'Strike limit reached');
+            dispatchChallengeEnd();
+          }
+        })
+        .catch(() => {});
     };
 
-    const onVisibilityChange = () => {
-      if (document.hidden) handleDefocus();
+    const onBlur = () => recordViolation('Window focus lost / minimized');
+    const onVisibility = () => {
+      if (document.hidden) recordViolation('Tab switch');
     };
 
-    window.addEventListener('blur', handleDefocus);
-    document.addEventListener('visibilitychange', onVisibilityChange);
+    let resizeTimer = null;
+    const onResize = () => {
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        const bw = baseSizeRef.current.w;
+        const bh = baseSizeRef.current.h;
+        if (bw > 500 && bh > 400) {
+          if (window.innerWidth < bw * 0.72 || window.innerHeight < bh * 0.72) {
+            recordViolation('Window resized');
+          }
+        }
+      }, 600);
+    };
+
+    window.addEventListener('blur', onBlur);
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('resize', onResize);
 
     return () => {
-      window.removeEventListener('blur', handleDefocus);
-      document.removeEventListener('visibilitychange', onVisibilityChange);
+      if (resizeTimer) clearTimeout(resizeTimer);
+      window.removeEventListener('blur', onBlur);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('resize', onResize);
     };
-  }, [isCompetitive, victoryModal, showGiveUpModal, party.code]);
+  }, [isCompetitive, matchActive, party.code, maxStrikes]);
 
-  // Run Code — real execution against the active test case
+  const fmtRuntime = (t) => {
+    if (!t) return '—';
+    const n = parseFloat(t);
+    return Number.isNaN(n) ? String(t) : `${Math.max(1, Math.round(n * 1000))} ms`;
+  };
+
   const handleRun = async () => {
     setRunning(true);
     setActiveTab('output');
     setRunResult({ status: 'running' });
-
     try {
-      const activeCase = testCases[activeCaseIdx] || testCases[0];
-      const stdin = activeCase.rawStdin || activeCase.inputValue || '';
-
+      const tc = testCases[activeCaseIdx] || testCases[0];
+      const stdin = tc.rawStdin || tc.inputValue || '';
       const res = await api.post('/dsa/execute-code/', {
         code,
         stdin,
         language,
-        code_mode: 'leetcode',
+        code_mode: codeMode,
         schema: question.schema || '',
         test_cases: [{
-          label: activeCase.label || `Case ${activeCaseIdx + 1}`,
-          input: activeCase.inputValue || '',
-          expected: activeCase.expectedOutput ?? '',
+          label: tc.label || `Case ${activeCaseIdx + 1}`,
+          input: tc.inputValue || '',
+          expected: tc.expectedOutput ?? '',
           raw_stdin: stdin,
         }],
       });
-
-      const firstCase = Array.isArray(res?.results) ? res.results[0] : null;
-      const verdict = res?.verdict || (res?.all_passed ? 'Accepted' : 'Wrong Answer');
-      const actualOut = firstCase ? firstCase.actual : (res?.program_output ?? res?.stdout ?? '');
-      const rt = res?.time ? `${Math.max(1, Math.round(parseFloat(res.time) * 1000))} ms` : '—';
-      const mem = typeof res?.memory === 'string' && res.memory.includes('MB')
-        ? res.memory
-        : (res?.memory ? `${(parseFloat(res.memory) / 1024).toFixed(1)} MB` : '—');
-
+      const first = Array.isArray(res?.results) ? res.results[0] : null;
+      const verdict = res?.verdict || (res?.all_passed ? 'Passed' : 'Wrong Answer');
       setRunResult({
         status: verdict === 'Accepted' ? 'Passed' : verdict,
-        runtime: rt,
-        memory: mem,
-        output: actualOut,
-        expected: activeCase.expectedOutput,
-        error: res?.compiler_error || firstCase?.error || null,
+        runtime: fmtRuntime(res?.time),
+        memory: res?.memory || '—',
+        output: first ? first.actual : (res?.program_output ?? ''),
+        expected: tc.expectedOutput,
+        error: res?.compiler_error || first?.error || null,
         passedCount: res?.passed_count,
         totalCount: res?.total_count,
-        caseIndex: activeCaseIdx,
       });
     } catch (err) {
-      setRunResult({
-        status: 'Execution Error',
-        runtime: '—',
-        memory: '—',
-        output: '',
-        expected: testCases[activeCaseIdx]?.expectedOutput || '',
-        error: err?.detail || 'Execution error or server unavailable',
-        caseIndex: activeCaseIdx,
-      });
+      setRunResult({ status: 'Error', runtime: '—', memory: '—', output: '', expected: '', error: err?.detail || 'Runner error' });
     } finally {
       setRunning(false);
     }
   };
 
-  // Submit Solution — judges ALL real test cases before declaring match win
   const handleSubmit = async () => {
     setSubmitting(true);
     setActiveTab('output');
     setRunResult({ status: 'evaluating' });
-
     try {
       const cases = testCases.map((tc, i) => ({
         label: tc.label || `Case ${i + 1}`,
@@ -226,526 +330,399 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
         code,
         stdin: cases[0]?.raw_stdin || '',
         language,
-        code_mode: 'leetcode',
+        code_mode: codeMode,
         problem_slug: question.slug || '',
         use_full_suite: true,
         schema: question.schema || '',
         test_cases: cases,
       });
 
-      const rt = res?.time ? `${Math.max(1, Math.round(parseFloat(res.time) * 1000))} ms` : '—';
-      const mem = typeof res?.memory === 'string' && res.memory.includes('MB')
-        ? res.memory
-        : (res?.memory ? `${(parseFloat(res.memory) / 1024).toFixed(1)} MB` : '—');
-
+      const rt = fmtRuntime(res?.time);
       if (!res?.all_passed) {
-        const firstFail = (res?.results || []).find(r => !r.passed) || (res?.results || [])[0];
+        const fail = (res?.results || []).find(r => !r.passed) || (res?.results || [])[0];
         setRunResult({
           status: res?.verdict || 'Wrong Answer',
           runtime: rt,
-          memory: mem,
-          output: firstFail?.actual ?? res?.program_output ?? '',
-          expected: firstFail?.expected ?? cases[0]?.expected ?? '',
-          error: res?.compiler_error || firstFail?.error || `Passed ${res?.passed_count ?? 0}/${res?.total_count ?? cases.length} test cases.`,
+          memory: res?.memory || '—',
+          output: fail?.actual ?? res?.program_output ?? '',
+          expected: fail?.expected ?? cases[0]?.expected ?? '',
+          error: res?.compiler_error || fail?.error || null,
           passedCount: res?.passed_count ?? 0,
           totalCount: res?.total_count ?? cases.length,
         });
-        setSubmitting(false);
         return;
       }
 
-      // All real test cases passed — notify backend of finish
       const submitRes = await api.post(`/challenges/party/${party.code}/versus-submit/`, {
         passed: true,
+        question_index: currentQIdx,
         code,
         language,
       });
       setCurrentParty(submitRes);
 
       const myMem = (submitRes.members || []).find(m => m.username === me);
-      if (myMem?.rank === 1) {
+      const nextSolved = Number(submitRes.versus_q_data?.progress?.[meId] ?? mySolvedCount + 1);
+      if (myMem?.finished_at && myMem?.rank === 1) {
         setVictoryModal(true);
-      } else {
+        dispatchChallengeEnd();
+      } else if (nextSolved < totalQuestions) {
+        setNextQToast(`Q${currentQIdx + 1} solved · Moving to Q${nextSolved + 1}`);
+        setTimeout(() => setNextQToast(''), 2500);
         setRunResult({
-          status: 'Accepted',
+          status: 'Passed',
           runtime: rt,
-          memory: mem,
-          output: `Passed all ${res.total_count} test cases`,
+          memory: res?.memory || '—',
+          output: `${res.passed_count}/${res.total_count}`,
           expected: '',
           error: null,
-          passedCount: res.passed_count,
-          totalCount: res.total_count,
+        });
+      } else {
+        setRunResult({
+          status: 'Finished',
+          runtime: rt,
+          memory: res?.memory || '—',
+          output: `${res.passed_count}/${res.total_count}`,
+          expected: '',
+          error: null,
         });
       }
     } catch (err) {
-      setRunResult({
-        status: 'Error',
-        output: '',
-        error: err?.detail || 'Submission failed. Please try again.',
-      });
+      setRunResult({ status: 'Error', runtime: '—', memory: '—', output: '', expected: '', error: err?.detail || 'Submit failed' });
     } finally {
       setSubmitting(false);
     }
   };
 
-  // Unlock hint with foul penalty
-  const handleUnlockHint = async (hintIdx) => {
+  const handleUnlockHint = async (idx) => {
     try {
-      await api.post(`/challenges/party/${party.code}/versus-hint/`, {
-        hint_index: hintIdx,
-        penalty_seconds: 180, // +3:00 foul penalty
-      });
-      setRevealedHints(prev => new Set([...prev, hintIdx]));
-    } catch {
-      // allow local reveal if network jitter
-      setRevealedHints(prev => new Set([...prev, hintIdx]));
-    }
+      await api.post(`/challenges/party/${party.code}/versus-hint/`, { hint_index: idx, penalty_seconds: 180 });
+    } catch {}
+    setRevealedHints(prev => new Set([...prev, idx]));
   };
 
-  // Give up
   const handleGiveUp = async () => {
-    try {
-      await api.post(`/challenges/party/${party.code}/versus-giveup/`, {});
-      setShowGiveUpModal(false);
-      onLeave();
-    } catch {
-      setShowGiveUpModal(false);
-      onLeave();
-    }
+    try { await api.post(`/challenges/party/${party.code}/versus-giveup/`, {}); } catch {}
+    dispatchChallengeEnd();
+    setShowGiveUpModal(false);
+    onLeave();
   };
 
-  // Format MM:SS
   const formatTime = (secs) => {
     const s = Math.max(0, secs);
-    const m = Math.floor(s / 60);
-    const rem = s % 60;
-    return `${m.toString().padStart(2, '0')}:${rem.toString().padStart(2, '0')}`;
+    return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   };
 
-  // Members
-  const myMember = (currentParty.members || []).find(m => m.username === me);
   const opponent = (currentParty.members || []).find(m => m.username !== me);
-
-  // Progressive Hint unlock thresholds (in seconds)
-  // Hint 1: 5 min (300s)
-  // Hint 2: 15 min (900s) -> 10m after hint 1
-  // Hint 3: 35 min (2100s) -> 30m after hint 1
+  const oppSolved = opponent
+    ? Number(
+        Object.entries(progressMap).find(([k]) => String(k) === String(opponent.username))?.[1] ??
+        (Object.entries(progressMap).find(([k]) => k !== meId && k !== me)?.[1] ?? 0)
+      )
+    : 0;
   const hintTimers = [300, 900, 2100];
 
   return (
-    <div className="flex flex-col h-[calc(100svh-140px)] min-h-[620px] rounded-2xl overflow-hidden border"
-      style={{ background: bg, borderColor: border }}>
-
-      {/* ─── Top Match Bar ─── */}
-      <div className="flex items-center justify-between px-4 py-2.5 border-b shrink-0 flex-wrap gap-3"
-        style={{ background: headerBg, borderColor: border }}>
-        
-        {/* Left: Room & Rules */}
-        <div className="flex items-center gap-3">
-          <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-lg"
-            style={{ background: panelBg, color: textPri, border: `1px solid ${border}` }}>
+    <div
+      className="flex flex-col h-[calc(100svh-140px)] min-h-[620px] rounded-2xl overflow-hidden border"
+      style={{ background: bg, borderColor: border }}
+    >
+      {/* Top Match Bar */}
+      <div
+        className="h-12 px-4 border-b flex items-center justify-between gap-3 shrink-0"
+        style={{ background: headerBg, borderColor: border }}
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="h-7 px-2.5 inline-flex items-center rounded-lg text-xs font-mono font-semibold"
+            style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}>
             #{currentParty.code}
           </span>
-          <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full"
+          <span className="h-7 px-2.5 inline-flex items-center rounded-lg text-[11px] font-medium"
             style={{
-              background: isCompetitive ? 'rgba(239, 68, 68, 0.1)' : 'rgba(167, 139, 250, 0.1)',
-              color: isCompetitive ? '#D97777' : '#A78BFA',
-              border: `1px solid ${isCompetitive ? 'rgba(239, 68, 68, 0.25)' : 'rgba(167, 139, 250, 0.25)'}`
+              background: isCompetitive ? errBg : surfLow,
+              color: isCompetitive ? errColor : accent,
+              border: `1px solid ${border}`,
             }}>
-            {isCompetitive ? 'Competitive Match' : 'Casual Match'}
+            {isCompetitive ? 'Competitive' : 'Casual'}
           </span>
-          {isCompetitive && tabSwitchWarnings > 0 && (
-            <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-red-500/10 text-red-400 border border-red-500/20">
-              {tabSwitchWarnings} Fouls
+          {totalQuestions > 1 && (
+            <span className="h-7 px-2.5 inline-flex items-center rounded-lg text-[11px] font-mono font-semibold"
+              style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}>
+              Q {currentQIdx + 1}/{totalQuestions}
+            </span>
+          )}
+          {isCompetitive && (
+            <span className="h-7 px-2 inline-flex items-center rounded-lg text-[11px] font-mono"
+              style={{ background: strikeCount > 0 ? errBg : surfLow, color: strikeCount > 0 ? errColor : textSec, border: `1px solid ${border}` }}>
+              {strikeCount}/{maxStrikes}
             </span>
           )}
         </div>
 
-        {/* Center: Countdown Timer */}
-        <div className="flex items-center gap-2 px-3.5 py-1 rounded-xl font-mono text-sm font-bold"
-          style={{ background: panelBg, color: timeLeft < 300 ? '#D97777' : textPri, border: `1px solid ${border}` }}>
-          <span className="material-symbols-outlined text-sm">timer</span>
+        <div className="h-7 px-3 inline-flex items-center gap-1.5 rounded-lg font-mono text-xs font-semibold shrink-0"
+          style={{ background: surfLow, color: timeLeft < 300 ? errColor : textPri, border: `1px solid ${border}` }}>
+          <span className="material-symbols-outlined !text-[14px]">timer</span>
           <span>{formatTime(timeLeft)}</span>
         </div>
 
-        {/* Right: Opponent Status & Give Up */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 shrink-0">
           {opponent && (
-            <div className="flex items-center gap-2 px-3 py-1 rounded-xl text-xs"
-              style={{ background: panelBg, border: `1px solid ${border}` }}>
-              <div className="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold text-white shrink-0"
-                style={{ background: 'linear-gradient(135deg, #27272A 0%, #2C2442 100%)' }}>
-                {opponent.avatar ? <img src={opponent.avatar} alt={opponent.username} className="w-full h-full object-cover rounded-lg" /> : opponent.username[0].toUpperCase()}
-              </div>
-              <span className="font-semibold truncate max-w-28" style={{ color: textPri }}>
-                {opponent.username}
+            <div className="h-7 px-2.5 inline-flex items-center gap-2 rounded-lg text-xs"
+              style={{ background: surfLow, border: `1px solid ${border}` }}>
+              <span className="font-medium truncate max-w-24" style={{ color: textPri }}>
+                {opponent.username || 'Opponent'}
               </span>
-              {opponent.finished_at ? (
-                <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded">
-                  Finished
-                </span>
-              ) : opponent.gave_up ? (
-                <span className="text-xs font-bold text-red-400 bg-red-500/10 px-1.5 py-0.5 rounded">
-                  Gave Up
-                </span>
-              ) : (
-                <span className="flex items-center gap-1 text-xs" style={{ color: textSec }}>
-                  <span className="w-1.5 h-1.5 rounded-full animate-pulse bg-emerald-400" />
-                  Coding
-                </span>
-              )}
+              <span className="text-[11px] font-mono" style={{ color: opponent.finished_at ? okColor : opponent.gave_up ? errColor : textSec }}>
+                {opponent.finished_at ? 'Done' : opponent.gave_up ? 'Left' : totalQuestions > 1 ? `Q${Math.min(totalQuestions, oppSolved + 1)}/${totalQuestions}` : 'Live'}
+              </span>
             </div>
           )}
-
           <button
             type="button"
             onClick={() => setShowGiveUpModal(true)}
-            className="px-3 py-1.5 rounded-xl text-xs font-semibold transition-gpu hover:bg-red-500/10 hover:text-red-400 cursor-pointer"
-            style={{ background: panelBg, color: textSec, border: `1px solid ${border}` }}
+            className="h-7 px-3 rounded-lg text-[11px] font-medium cursor-pointer hover:opacity-80"
+            style={{ background: surfLow, color: textSec, border: `1px solid ${border}` }}
           >
-            Give Up
+            Leave
           </button>
         </div>
       </div>
 
-      {/* ─── Opponent Won Alert Banner ─── */}
+      {/* Minimal Strike Bar when competitive */}
+      {isCompetitive && strikeCount > 0 && (
+        <div className="h-1 w-full shrink-0" style={{ background: surfLow }}>
+          <div
+            className="h-full transition-all duration-300"
+            style={{ width: `${Math.min(100, (strikeCount / maxStrikes) * 100)}%`, background: errColor }}
+          />
+        </div>
+      )}
+
+      {/* Next Question Toast */}
+      {nextQToast && (
+        <div className="px-4 py-2 border-b text-xs font-medium text-center"
+          style={{ background: okBg, color: okColor, borderColor: border }}>
+          {nextQToast}
+        </div>
+      )}
+
+      {/* Opponent Won Banner (minimal) */}
       {showOpponentWonBanner && (
-        <div className="px-5 py-3 bg-amber-500/10 border-b border-amber-500/20 flex items-center justify-between gap-4 flex-wrap">
-          <div className="flex items-center gap-2 text-xs font-semibold text-amber-400">
-            <span className="material-symbols-outlined text-base">emoji_events</span>
-            <span>
-              Opponent <strong>{opponent?.username}</strong> has completed the problem and won the match! You can continue solving or leave.
+        <div className="px-4 py-2 border-b flex items-center justify-between gap-2 text-xs"
+          style={{ background: surfLow, borderColor: border, color: textPri }}>
+          <span><strong>{opponent?.username}</strong> finished first.</span>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setShowOpponentWonBanner(false)} className="px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer" style={{ background: panelBg, color: textPri, border: `1px solid ${border}` }}>Keep coding</button>
+            <button type="button" onClick={onLeave} className="px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer" style={{ background: btnBg, color: btnFg }}>Exit</button>
+          </div>
+        </div>
+      )}
+
+      {/* Main Split Workspace */}
+      <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-hidden">
+        {/* Left: Problem */}
+        <div className="lg:col-span-5 border-r flex flex-col min-h-0" style={{ background: panelBg, borderColor: border }}>
+          <div className="px-4 py-3 border-b flex items-center justify-between gap-2 shrink-0" style={{ borderColor: border }}>
+            <h2 className="text-sm font-semibold truncate" style={{ color: textPri }}>
+              {question.title || 'Challenge'}
+            </h2>
+            <span className="text-[11px] font-medium px-2 py-0.5 rounded-md shrink-0"
+              style={{
+                background: surfLow,
+                color: question.diff === 'Hard' ? errColor : question.diff === 'Medium' ? warnColor : okColor,
+              }}>
+              {question.diff || 'Medium'}
             </span>
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setShowOpponentWonBanner(false)}
-              className="px-3 py-1 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 transition-gpu cursor-pointer"
-            >
-              Continue Solving
-            </button>
-            <button
-              onClick={onLeave}
-              className="px-3 py-1 rounded-lg text-xs font-semibold bg-red-500/20 text-red-300 hover:bg-red-500/30 transition-gpu cursor-pointer"
-            >
-              Leave Match
-            </button>
-          </div>
-        </div>
-      )}
 
-      {/* ─── Blur / Tab Switch Warning Modal ─── */}
-      {showBlurWarning && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
-          onClick={() => setShowBlurWarning(false)}>
-          <div className="w-full max-w-sm rounded-2xl p-5 space-y-3"
-            style={{ background: isDark ? '#18181B' : '#FFFFFF', border: `1px solid #D97777` }}
-            onClick={e => e.stopPropagation()}>
-            <div className="flex items-center gap-2 text-red-400">
-              <span className="material-symbols-outlined text-xl">warning</span>
-              <h4 className="text-sm font-bold">Fair-Play Foul Recorded</h4>
-            </div>
-            <p className="text-xs" style={{ color: textSec }}>
-              Tab switching and window defocus are strictly forbidden in Competitive Mode. A fair-play violation foul has been recorded against your telemetry.
+          <div className="flex-1 p-4 overflow-y-auto space-y-4 text-[13px] leading-6 custom-scrollbar">
+            <p className="whitespace-pre-line" style={{ color: textPri }}>
+              {question.statement || ''}
             </p>
-            <button
-              onClick={() => setShowBlurWarning(false)}
-              className="w-full py-2 rounded-xl text-xs font-bold transition-gpu bg-red-500 text-white hover:opacity-90 cursor-pointer"
-            >
-              I Understand (Return to IDE)
-            </button>
-          </div>
-        </div>
-      )}
 
-      {/* ─── Main 2-Pane Editor Interface ─── */}
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
-        
-        {/* Left Pane: Problem Spec & Hints (cols: 5) */}
-        <div className="lg:col-span-5 border-r flex flex-col overflow-hidden"
-          style={{ background: panelBg, borderColor: border }}>
-          
-          {/* Problem Header */}
-          <div className="p-4 border-b shrink-0" style={{ borderColor: border }}>
-            <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-              <span className="text-base font-bold" style={{ color: textPri }}>
-                {question.title || 'Versus Challenge'}
-              </span>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-md"
-                style={{
-                  background: question.diff === 'Hard' ? 'rgba(239, 68, 68, 0.1)' : question.diff === 'Medium' ? 'rgba(245, 158, 11, 0.1)' : 'rgba(34, 197, 94, 0.1)',
-                  color: question.diff === 'Hard' ? '#D97777' : question.diff === 'Medium' ? '#D4A85E' : '#5FA885',
-                  border: `1px solid ${border}`
-                }}>
-                {question.diff || 'Medium'}
-              </span>
-            </div>
-          </div>
-
-          {/* Problem Body */}
-          <div className="flex-1 p-4 overflow-y-auto space-y-4 text-xs" style={{ color: textPri }}>
-            <div>
-              <h4 className="font-semibold mb-1" style={{ color: textSec }}>Description</h4>
-              <p className="whitespace-pre-line leading-relaxed" style={{ color: textPri }}>
-                {question.statement || 'Read the problem statement and implement the required solution.'}
-              </p>
-            </div>
-
-            {/* Examples */}
-            {question.examples && question.examples.length > 0 && (
+            {Array.isArray(question.examples) && question.examples.length > 0 && (
               <div className="space-y-2">
-                <h4 className="font-semibold" style={{ color: textSec }}>Examples</h4>
                 {question.examples.map((ex, idx) => (
-                  <div key={idx} className="p-3 rounded-xl space-y-1 font-mono text-xs"
-                    style={{ background: bg, border: `1px solid ${border}` }}>
+                  <div key={idx} className="p-3 rounded-xl font-mono text-xs space-y-1 border" style={{ background: bg, borderColor: border }}>
                     <div><span style={{ color: textSec }}>Input: </span>{ex.input}</div>
                     <div><span style={{ color: textSec }}>Output: </span>{ex.output}</div>
-                    {ex.explanation && (
-                      <div className="font-sans text-xs" style={{ color: textSec }}>
-                        <span className="font-medium">Note: </span>{ex.explanation}
-                      </div>
-                    )}
                   </div>
                 ))}
               </div>
             )}
 
-            {/* Constraints */}
-            {question.constraints && question.constraints.length > 0 && (
-              <div>
-                <h4 className="font-semibold mb-1" style={{ color: textSec }}>Constraints</h4>
-                <ul className="list-disc list-inside space-y-1 font-mono text-xs" style={{ color: textSec }}>
-                  {question.constraints.map((c, i) => (
-                    <li key={i}>{c}</li>
-                  ))}
-                </ul>
-              </div>
+            {Array.isArray(question.constraints) && question.constraints.length > 0 && (
+              <ul className="list-disc list-inside text-xs font-mono space-y-1" style={{ color: textSec }}>
+                {question.constraints.map((c, i) => <li key={i}>{c}</li>)}
+              </ul>
             )}
 
-            {/* ─── Hints Section (Time-gated & Foul-penalized) ─── */}
-            <div className="pt-2 border-t" style={{ borderColor: border }}>
-              <div className="flex items-center justify-between mb-2">
-                <h4 className="font-semibold flex items-center gap-1.5" style={{ color: textSec }}>
-                  <span className="material-symbols-outlined text-sm">lightbulb</span>
-                  Hints (Unlocks with Match Time)
-                </h4>
-                <span className="text-xs" style={{ color: textSec }}>
-                  Each hint adds +3:00 time penalty
-                </span>
+            <div className="pt-3 border-t space-y-2" style={{ borderColor: border }}>
+              <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider" style={{ color: textSec }}>
+                <span>Hints</span>
+                <span>+3m each</span>
               </div>
-
-              <div className="space-y-2">
-                {hints.map((hintText, hIdx) => {
-                  const unlockTime = hintTimers[hIdx] || 300;
-                  const isUnlocked = elapsed >= unlockTime;
-                  const isRevealed = revealedHints.has(hIdx);
-                  const secondsRemaining = Math.max(0, unlockTime - elapsed);
-
-                  return (
-                    <div key={hIdx} className="p-3 rounded-xl border transition-gpu"
-                      style={{ background: bg, borderColor: border }}>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-xs" style={{ color: textPri }}>
-                          Hint {hIdx + 1}
-                        </span>
-
-                        {isRevealed ? (
-                          <span className="text-xs text-amber-400 font-semibold flex items-center gap-1">
-                            <span className="material-symbols-outlined text-xs">check</span>
-                            Revealed (+3m foul penalty)
-                          </span>
-                        ) : isUnlocked ? (
-                          <button
-                            type="button"
-                            onClick={() => handleUnlockHint(hIdx)}
-                            className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-500 text-white hover:opacity-90 cursor-pointer"
-                          >
-                            Unlock (+3:00 Penalty)
-                          </button>
-                        ) : (
-                          <span className="text-xs font-mono" style={{ color: textSec }}>
-                            Unlocks in {formatTime(secondsRemaining)}
-                          </span>
-                        )}
-                      </div>
-
-                      {isRevealed && (
-                        <p className="mt-2 text-xs leading-relaxed" style={{ color: textSec }}>
-                          {hintText}
-                        </p>
+              {hints.map((hText, hIdx) => {
+                const unlock = hintTimers[hIdx] || 300;
+                const open = revealedHints.has(hIdx);
+                const ready = elapsed >= unlock;
+                return (
+                  <div key={hIdx} className="p-3 rounded-xl border text-xs" style={{ background: bg, borderColor: border }}>
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium" style={{ color: textPri }}>Hint {hIdx + 1}</span>
+                      {open ? (
+                        <span className="text-[11px]" style={{ color: warnColor }}>+3m</span>
+                      ) : ready ? (
+                        <button type="button" onClick={() => handleUnlockHint(hIdx)} className="px-2 py-0.5 rounded-md text-[11px] font-medium cursor-pointer" style={{ background: btnBg, color: btnFg }}>
+                          Unlock
+                        </button>
+                      ) : (
+                        <span className="text-[11px] font-mono" style={{ color: textSec }}>{formatTime(unlock - elapsed)}</span>
                       )}
                     </div>
-                  );
-                })}
-              </div>
+                    {open && <p className="mt-2 leading-relaxed" style={{ color: textSec }}>{hText}</p>}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
 
-        {/* Right Pane: Code Editor & Execution (cols: 7) */}
-        <div className="lg:col-span-7 flex flex-col overflow-hidden"
-          style={{ background: bg }}>
-          
-          {/* Editor Header: Language selector */}
-          <div className="flex items-center justify-between px-4 py-2 border-b shrink-0"
-            style={{ background: headerBg, borderColor: border }}>
+        {/* Right: Editor + Runner */}
+        <div className="lg:col-span-7 flex flex-col min-h-0" style={{ background: bg }}>
+          <div className="h-10 px-4 border-b flex items-center justify-between gap-2 shrink-0" style={{ background: headerBg, borderColor: border }}>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold" style={{ color: textSec }}>Language:</span>
+              <div className="h-7 p-0.5 rounded-lg border flex items-center" style={{ background: panelBg, borderColor: border }}>
+                {[{ id: 'leetcode', label: 'LeetCode' }, { id: 'standard', label: 'Standard' }].map(m => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setCodeMode(m.id)}
+                    className="h-5 px-2 rounded-md text-[11px] font-medium cursor-pointer"
+                    style={{
+                      background: codeMode === m.id ? surfLow : 'transparent',
+                      color: codeMode === m.id ? textPri : textSec,
+                    }}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
               <select
                 value={language}
                 onChange={e => setLanguage(e.target.value)}
-                className="px-2.5 py-1 rounded-lg text-xs font-semibold outline-none bg-transparent border cursor-pointer"
-                style={{ borderColor: border, color: textPri }}
+                className="h-7 px-2 rounded-lg text-xs font-medium outline-none border cursor-pointer"
+                style={{ background: panelBg, borderColor: border, color: textPri }}
               >
-                <option value="python" style={{ background: panelBg }}>Python 3</option>
-                <option value="cpp" style={{ background: panelBg }}>C++ 17</option>
-                <option value="java" style={{ background: panelBg }}>Java 17</option>
-                <option value="javascript" style={{ background: panelBg }}>JavaScript (Node)</option>
+                <option value="python">Python 3</option>
+                <option value="cpp">C++</option>
+                <option value="java">Java</option>
+                <option value="javascript">JavaScript</option>
               </select>
             </div>
 
-            <div className="flex items-center gap-2 text-xs" style={{ color: textSec }}>
-              <span className="w-2 h-2 rounded-full bg-emerald-400" />
-              <span>In-App Runner Ready</span>
-            </div>
+            {isCompetitive && !extensionInstalled && (
+              <span className="text-[11px] font-medium" style={{ color: warnColor }}>Extension offline</span>
+            )}
           </div>
 
-          {/* Monaco Editor Container */}
-          <div className="flex-1 relative overflow-hidden">
+          <div className="flex-1 min-h-0 relative">
             <Editor
               height="100%"
-              language={language === 'cpp' ? 'cpp' : language === 'python' ? 'python' : language === 'java' ? 'java' : 'javascript'}
-              theme={isDark ? 'vs-dark' : 'light'}
+              language={language}
+              theme={isDark ? 'algomind-dark' : 'algomind-light'}
+              beforeMount={defineMonacoThemes}
               value={code}
               onChange={val => setCode(val || '')}
               options={{
                 fontSize: 13,
-                fontFamily: '"JetBrains Mono", "Fira Code", monospace',
+                fontFamily: 'Fira Code, monospace',
                 minimap: { enabled: false },
                 scrollBeyondLastLine: false,
-                lineNumbers: 'on',
-                roundedSelection: true,
                 padding: { top: 12, bottom: 12 },
+                automaticLayout: true,
               }}
             />
           </div>
 
-          {/* Testcases & Output Drawer */}
-          <div className="h-48 border-t flex flex-col shrink-0"
-            style={{ background: panelBg, borderColor: border }}>
-            
-            {/* Drawer Tabs */}
-            <div className="flex items-center justify-between px-4 border-b shrink-0"
-              style={{ borderColor: border }}>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('tests')}
-                  className="py-2 px-3 text-xs font-semibold border-b-2 transition-gpu cursor-pointer"
-                  style={{
-                    borderColor: activeTab === 'tests' ? '#A78BFA' : 'transparent',
-                    color: activeTab === 'tests' ? textPri : textSec
-                  }}
-                >
-                  Test Cases
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('output')}
-                  className="py-2 px-3 text-xs font-semibold border-b-2 transition-gpu cursor-pointer"
-                  style={{
-                    borderColor: activeTab === 'output' ? '#A78BFA' : 'transparent',
-                    color: activeTab === 'output' ? textPri : textSec
-                  }}
-                >
-                  Run Output
-                </button>
+          {/* Test Cases / Output */}
+          <div className="h-44 border-t flex flex-col shrink-0" style={{ background: panelBg, borderColor: border }}>
+            <div className="h-10 px-4 border-b flex items-center justify-between shrink-0" style={{ borderColor: border }}>
+              <div className="flex items-center gap-2">
+                {[{ id: 'tests', label: 'Cases' }, { id: 'output', label: 'Output' }].map(tb => (
+                  <button
+                    key={tb.id}
+                    type="button"
+                    onClick={() => setActiveTab(tb.id)}
+                    className="h-7 px-2.5 rounded-lg text-xs font-medium cursor-pointer"
+                    style={{ background: activeTab === tb.id ? surfLow : 'transparent', color: activeTab === tb.id ? textPri : textSec }}
+                  >
+                    {tb.label}
+                  </button>
+                ))}
               </div>
-
-              {/* Action Buttons: Run & Submit */}
-              <div className="flex items-center gap-2 py-1.5">
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   disabled={running || submitting}
                   onClick={handleRun}
-                  className="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-gpu hover:opacity-90 disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
-                  style={{ background: headerBg, color: textPri, border: `1px solid ${border}` }}
+                  className="h-7 px-3 rounded-lg text-xs font-medium cursor-pointer disabled:opacity-45"
+                  style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}
                 >
-                  <span className="material-symbols-outlined text-xs">play_arrow</span>
-                  <span>{running ? 'Running...' : 'Run Tests'}</span>
+                  {running ? 'Running' : 'Run'}
                 </button>
-
                 <button
                   type="button"
                   disabled={running || submitting}
                   onClick={handleSubmit}
-                  className="px-4 py-1.5 rounded-xl text-xs font-semibold transition-gpu hover:opacity-90 disabled:opacity-50 cursor-pointer flex items-center gap-1.5 shadow-sm text-white"
-                  style={{ background: 'linear-gradient(135deg, #2F855A 0%, #225E40 100%)' }}
+                  className="h-7 px-3 rounded-lg text-xs font-semibold cursor-pointer disabled:opacity-45"
+                  style={{ background: btnBg, color: btnFg }}
                 >
-                  <span className="material-symbols-outlined text-xs">task_alt</span>
-                  <span>{submitting ? 'Submitting...' : 'Submit Solution'}</span>
+                  {submitting ? 'Checking' : 'Submit'}
                 </button>
               </div>
             </div>
 
-            {/* Drawer Content */}
             <div className="flex-1 p-3 overflow-y-auto text-xs font-mono">
               {activeTab === 'tests' ? (
                 <div className="space-y-2">
                   <div className="flex gap-1.5">
-                    {testCases.map((tc, idx) => (
+                    {testCases.map((tc, i) => (
                       <button
-                        key={tc.id || idx}
+                        key={tc.id || i}
                         type="button"
-                        onClick={() => setActiveCaseIdx(idx)}
-                        className="px-2.5 py-1 rounded-lg text-xs font-semibold transition-gpu cursor-pointer"
-                        style={activeCaseIdx === idx ? { background: '#7C3AED', color: '#fff' } : { background: bg, color: textSec }}
+                        onClick={() => setActiveCaseIdx(i)}
+                        className="h-6 px-2 rounded-md text-[11px] font-medium cursor-pointer"
+                        style={{ background: activeCaseIdx === i ? surfLow : 'transparent', color: activeCaseIdx === i ? textPri : textSec, border: `1px solid ${activeCaseIdx === i ? border : 'transparent'}` }}
                       >
-                        Case {idx + 1}
+                        Case {i + 1}
                       </button>
                     ))}
                   </div>
-                  <div className="p-2.5 rounded-xl space-y-1 text-xs"
-                    style={{ background: bg, border: `1px solid ${border}` }}>
+                  <div className="p-2.5 rounded-xl border space-y-1" style={{ background: bg, borderColor: border }}>
                     <div><span style={{ color: textSec }}>Input: </span>{testCases[activeCaseIdx]?.inputValue}</div>
-                    <div><span style={{ color: textSec }}>Expected Output: </span>{testCases[activeCaseIdx]?.expectedOutput}</div>
+                    <div><span style={{ color: textSec }}>Expected: </span>{testCases[activeCaseIdx]?.expectedOutput}</div>
                   </div>
                 </div>
+              ) : !runResult ? (
+                <p className="py-6 text-center font-sans text-xs" style={{ color: textSec }}>Run or submit to see output.</p>
+              ) : runResult.status === 'running' || runResult.status === 'evaluating' ? (
+                <p className="py-6 text-center font-sans text-xs" style={{ color: textSec }}>Checking...</p>
               ) : (
-                <div>
-                  {!runResult ? (
-                    <p className="text-center py-6 font-sans text-xs" style={{ color: textSec }}>
-                      Click "Run Tests" to test against sample cases or "Submit Solution" to verify all testcases.
-                    </p>
-                  ) : runResult.status === 'running' || runResult.status === 'evaluating' ? (
-                    <div className="flex items-center gap-2 py-4 justify-center font-sans text-xs" style={{ color: textSec }}>
-                      <span className="w-3 h-3 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin" />
-                      <span>{runResult.status === 'evaluating' ? 'Verifying all testcases against server runner...' : 'Running solution code...'}</span>
-                    </div>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-sans font-semibold" style={{ color: (runResult.status === 'Passed' || runResult.status === 'Finished') ? okColor : errColor }}>
+                      {runResult.status}
+                      {typeof runResult.totalCount === 'number' && ` · ${runResult.passedCount}/${runResult.totalCount}`}
+                    </span>
+                    <span className="text-[11px]" style={{ color: textSec }}>{runResult.runtime} · {runResult.memory}</span>
+                  </div>
+                  {runResult.error ? (
+                    <pre className="p-2.5 rounded-xl whitespace-pre-wrap" style={{ background: errBg, color: errColor }}>{runResult.error}</pre>
                   ) : (
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="font-semibold text-xs"
-                          style={{ color: runResult.status === 'Passed' ? '#5FA885' : '#D97777' }}>
-                          {runResult.status}
-                        </span>
-                        <div className="flex items-center gap-3 text-xs" style={{ color: textSec }}>
-                          <span>Runtime: {runResult.runtime}</span>
-                          <span>Memory: {runResult.memory}</span>
-                        </div>
-                      </div>
-
-                      {runResult.error ? (
-                        <div className="p-2.5 rounded-xl bg-red-500/10 text-red-400 text-xs whitespace-pre-wrap">
-                          {runResult.error}
-                        </div>
-                      ) : (
-                        <div className="p-2.5 rounded-xl space-y-1 text-xs"
-                          style={{ background: bg, border: `1px solid ${border}` }}>
-                          <div><span style={{ color: textSec }}>Output: </span>{runResult.output}</div>
-                          <div><span style={{ color: textSec }}>Expected: </span>{runResult.expected}</div>
-                        </div>
-                      )}
+                    <div className="p-2.5 rounded-xl border space-y-1" style={{ background: bg, borderColor: border }}>
+                      <div><span style={{ color: textSec }}>Output: </span>{runResult.output}</div>
+                      {runResult.expected !== '' && <div><span style={{ color: textSec }}>Expected: </span>{runResult.expected}</div>}
                     </div>
                   )}
                 </div>
@@ -755,55 +732,53 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
         </div>
       </div>
 
-      {/* ─── Victory Modal ─── */}
-      {victoryModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="w-full max-w-sm rounded-3xl p-6 text-center space-y-4 shadow-2xl"
-            style={{ background: panelBg, border: `1px solid ${border}` }}>
-            <div className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center bg-amber-500/10 text-amber-400 text-3xl">
-              <span className="material-symbols-outlined text-3xl">workspace_premium</span>
-            </div>
-            <div>
-              <h3 className="text-xl font-bold" style={{ color: textPri }}>Victory!</h3>
-              <p className="text-xs mt-1" style={{ color: textSec }}>
-                You solved the problem first in {formatTime(elapsed)}! Elo rating points have been awarded.
-              </p>
-            </div>
-            <button
-              onClick={onLeave}
-              className="w-full py-2.5 rounded-xl text-xs font-bold transition-gpu bg-indigo-600 text-white hover:opacity-90 cursor-pointer"
-            >
-              Return to Versus Lobby
+      {/* Minimal Strike Popup */}
+      {strikeAlert && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" onClick={() => setStrikeAlert(null)}>
+          <div className="w-full max-w-xs rounded-2xl p-5 space-y-3 text-center border" style={{ background: panelBg, borderColor: errColor }} onClick={e => e.stopPropagation()}>
+            <p className="text-sm font-semibold" style={{ color: errColor }}>Strike {strikeAlert.count}/{strikeAlert.max}</p>
+            <p className="text-xs" style={{ color: textSec }}>{strikeAlert.reason}</p>
+            <button type="button" onClick={() => setStrikeAlert(null)} className="w-full h-9 rounded-lg text-xs font-semibold cursor-pointer" style={{ background: btnBg, color: btnFg }}>
+              Return
             </button>
           </div>
         </div>
       )}
 
-      {/* ─── Give Up Modal ─── */}
+      {/* Minimal Disqualified Modal */}
+      {disqualifiedMsg && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+          <div className="w-full max-w-xs rounded-2xl p-5 space-y-3 text-center border" style={{ background: panelBg, borderColor: errColor }}>
+            <p className="text-sm font-semibold" style={{ color: errColor }}>Match Ended</p>
+            <p className="text-xs" style={{ color: textSec }}>{disqualifiedMsg}</p>
+            <button type="button" onClick={onLeave} className="w-full h-9 rounded-lg text-xs font-semibold cursor-pointer" style={{ background: btnBg, color: btnFg }}>
+              Exit
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Minimal Victory Modal */}
+      {victoryModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div className="w-full max-w-xs rounded-2xl p-5 text-center space-y-3 border" style={{ background: panelBg, borderColor: border }}>
+            <p className="text-base font-semibold" style={{ color: textPri }}>Victory</p>
+            <p className="text-xs font-mono" style={{ color: textSec }}>{formatTime(elapsed)} · {totalQuestions}/{totalQuestions}</p>
+            <button type="button" onClick={onLeave} className="w-full h-9 rounded-lg text-xs font-semibold cursor-pointer" style={{ background: btnBg, color: btnFg }}>
+              Done
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Minimal Give Up Modal */}
       {showGiveUpModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
-          onClick={() => setShowGiveUpModal(false)}>
-          <div className="w-full max-w-sm rounded-3xl p-6 space-y-4 shadow-2xl"
-            style={{ background: panelBg, border: `1px solid ${border}` }}
-            onClick={e => e.stopPropagation()}>
-            <h3 className="text-base font-bold" style={{ color: textPri }}>Give Up Challenge?</h3>
-            <p className="text-xs" style={{ color: textSec }}>
-              Are you sure you want to concede this match? Your opponent will be awarded the victory.
-            </p>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" onClick={() => setShowGiveUpModal(false)}>
+          <div className="w-full max-w-xs rounded-2xl p-5 space-y-3 border" style={{ background: panelBg, borderColor: border }} onClick={e => e.stopPropagation()}>
+            <p className="text-sm font-semibold text-center" style={{ color: textPri }}>Leave match?</p>
             <div className="flex gap-2">
-              <button
-                onClick={() => setShowGiveUpModal(false)}
-                className="flex-1 py-2 rounded-xl text-xs font-semibold transition-gpu cursor-pointer"
-                style={{ background: headerBg, color: textPri, border: `1px solid ${border}` }}
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleGiveUp}
-                className="flex-1 py-2 rounded-xl text-xs font-semibold transition-gpu bg-red-500 text-white hover:opacity-90 cursor-pointer"
-              >
-                Concede Match
-              </button>
+              <button type="button" onClick={() => setShowGiveUpModal(false)} className="flex-1 h-9 rounded-lg text-xs font-medium cursor-pointer" style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}>Cancel</button>
+              <button type="button" onClick={handleGiveUp} className="flex-1 h-9 rounded-lg text-xs font-semibold cursor-pointer" style={{ background: errColor, color: '#FFFFFF' }}>Leave</button>
             </div>
           </div>
         </div>

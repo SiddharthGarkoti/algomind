@@ -147,7 +147,7 @@ REST_FRAMEWORK = {
     ],
     'DEFAULT_THROTTLE_RATES': {
         'anon': '60/min',
-        'user': '200/min',
+        'user': '300/min',
         'otp': '5/min',
         'login': '10/min',
         'exec': '30/min',

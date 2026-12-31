@@ -741,8 +741,9 @@ class ReportStrikeView(APIView):
         if err: return err
         if party.status != 'active':
             return Response({'detail': 'Party is not active.'}, status=400)
-        if not party.is_ranked:
-            return Response({'detail': 'Strike reporting only for ranked parties.'}, status=400)
+        is_enforced = party.is_ranked or (party.match_type == 'versus' and party.versus_mode == 'competitive')
+        if not is_enforced:
+            return Response({'detail': 'Strike reporting only for ranked or competitive 1v1 matches.'}, status=400)
 
         try:
             member = party.members.get(user=request.user)
@@ -752,10 +753,11 @@ class ReportStrikeView(APIView):
         if member.finished_at:
             return Response({'detail': 'Already finished.'}, status=400)
 
-        reason = request.data.get('reason', 'Fair play violation')
+        max_allowed = party.max_strikes if party.max_strikes > 0 else 3
+        reason = str(request.data.get('reason', 'Fair play violation'))[:240]
 
-        # Increment strikes in DB — cap at max_strikes to prevent race conditions
-        member.strikes = min(member.strikes + 1, party.max_strikes)
+        # Increment strikes in DB — cap at max_allowed to prevent race conditions
+        member.strikes = min(member.strikes + 1, max_allowed)
         member.save(update_fields=['strikes'])
 
         # Record strike audit log
@@ -767,7 +769,7 @@ class ReportStrikeView(APIView):
         )
 
         # Auto-disqualify if threshold reached
-        if member.strikes >= party.max_strikes:
+        if member.strikes >= max_allowed:
             member.finished_at = timezone.now()
             member.is_disqualified = True
             member.disqualified_reason = f'Strike limit exceeded: {reason}'
@@ -777,15 +779,16 @@ class ReportStrikeView(APIView):
                 'strikes': member.strikes,
                 'forfeited': True,
                 'is_disqualified': True,
-                'detail': f'Auto-disqualified: {reason}',
+                'max_strikes': max_allowed,
+                'detail': f'Disqualified: {reason}',
                 'party': PartySerializer(party, context={'request': request}).data,
             })
 
         return Response({
             'strikes': member.strikes,
             'forfeited': False,
-            'max_strikes': party.max_strikes,
-            'remaining': party.max_strikes - member.strikes,
+            'max_strikes': max_allowed,
+            'remaining': max_allowed - member.strikes,
             'party': PartySerializer(party, context={'request': request}).data,
         })
 
@@ -945,6 +948,8 @@ class VersusSubmitView(APIView):
         if not passed:
             return Response({'detail': 'Solution did not pass all test cases.'}, status=400)
 
+        req_idx = request.data.get('question_index', None)
+
         with transaction.atomic():
             party = Party.objects.select_for_update().filter(code=code.upper()).first()
             if not party:
@@ -957,22 +962,56 @@ class VersusSubmitView(APIView):
                 return Response({'detail': 'You are not in this match.'}, status=403)
 
             now = timezone.now()
+            q_data = dict(party.versus_q_data or {})
+            q_list = q_data.get('questions_list')
+            if not isinstance(q_list, list) or len(q_list) == 0:
+                q_list = [q_data] if q_data else [{}]
+            total_qs = len(q_list)
+
+            progress = dict(q_data.get('progress') or {})
+            uid_key = str(request.user.id)
+            solved_idx = int(progress.get(uid_key, 0))
+            username_key = str(request.user.username)
+            if username_key in progress and uid_key not in progress:
+                solved_idx = int(progress[username_key])
+
+            # Guard against duplicate submit clicks for the same question index
+            if req_idx is not None:
+                try:
+                    if int(req_idx) != solved_idx:
+                        party_out, _ = _get_party_or_404(code)
+                        return Response(PartySerializer(party_out, context={'request': request}).data)
+                except (TypeError, ValueError):
+                    pass
+
             if not member.finished_at:
-                member.finished_at = now
-                # First one to finish gets rank 1 (protected by select_for_update on Party)
-                has_first = party.members.filter(rank=1).exists()
-                member.rank = 2 if has_first else 1
-                member.save(update_fields=['finished_at', 'rank'])
+                solved_idx = min(total_qs, solved_idx + 1)
+                progress[uid_key] = solved_idx
+                q_data['progress'] = progress
+                party.versus_q_data = q_data
+                party.save(update_fields=['versus_q_data'])
 
-                if member.rank == 1 and party.versus_mode == 'competitive':
-                    diff = party.versus_q_data.get('diff', 'medium')
-                    request.user.award_question_rating(diff)
+                if solved_idx < total_qs:
+                    nxt = q_list[solved_idx] if isinstance(q_list[solved_idx], dict) else {}
+                    member.current_question_slug = str(nxt.get('slug', ''))[:300]
+                    member.current_question_title = str(nxt.get('title', ''))[:300]
+                    member.save(update_fields=['current_question_slug', 'current_question_title'])
+                else:
+                    member.finished_at = now
+                    has_first = party.members.filter(rank=1).exists()
+                    member.rank = 2 if has_first else 1
+                    member.save(update_fields=['finished_at', 'rank'])
 
-                # Check if all competitors finished
-                all_done = not party.members.filter(finished_at__isnull=True).exists()
-                if all_done:
-                    party.status = 'finished'
-                    party.save(update_fields=['status'])
+                    if member.rank == 1 and party.versus_mode == 'competitive':
+                        last_q = q_list[-1] if isinstance(q_list[-1], dict) else {}
+                        diff = last_q.get('diff', q_data.get('diff', 'medium'))
+                        request.user.award_question_rating(diff)
+
+                    # Check if all competitors finished
+                    all_done = not party.members.filter(finished_at__isnull=True, is_spectator=False).exists()
+                    if all_done:
+                        party.status = 'finished'
+                        party.save(update_fields=['status'])
 
         party, _ = _get_party_or_404(code)
         return Response(PartySerializer(party, context={'request': request}).data)

@@ -1551,7 +1551,7 @@ function PartyTab({ isDark, isRankedView = false, onActiveMatchChange, initialJo
   const refreshParty = useCallback(async () => {
     if (!partyCode) return;
     try {
-      const p = await api.get(`/challenges/party/${partyCode}/`);
+      const p = await api.get(`/challenges/party/${partyCode}/`, { noCache: true });
       setParty(p);
       setTimeLeft(p.time_remaining ?? 0);
       if (p.status === 'active' && view !== 'room') setView('room');
@@ -1559,11 +1559,13 @@ function PartyTab({ isDark, isRankedView = false, onActiveMatchChange, initialJo
     } catch { /* ignore */ }
   }, [partyCode, view]);
 
-  // Poll every 5 s while in lobby or room
+  // Poll every 1.5 s while in lobby or room for crisp real-time sync
   useEffect(() => {
     if ((view === 'lobby' || view === 'room') && partyCode) {
       refreshParty();
-      pollRef.current = setInterval(refreshParty, 5000);
+      pollRef.current = setInterval(() => {
+        if (document.visibilityState === 'visible') refreshParty();
+      }, 1500);
     }
     return () => clearInterval(pollRef.current);
   }, [view, partyCode]); // eslint-disable-line react-hooks/exhaustive-deps

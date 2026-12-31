@@ -28,7 +28,7 @@ class ConversationView(APIView):
         msgs_qs = ChatMessage.objects.filter(
             Q(sender=request.user, receiver=other) |
             Q(sender=other, receiver=request.user)
-        ).order_by('created_at')
+        ).select_related('sender', 'receiver').order_by('created_at')
 
         # Mark unread messages as read & expire chat notifications from this friend
         msgs_qs.filter(receiver=request.user, read=False).update(read=True)
