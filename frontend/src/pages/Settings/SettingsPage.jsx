@@ -136,17 +136,22 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
       try { savedPlan = JSON.parse(localStorage.getItem(`algomind_plan_progress_${user?.id}`) || '{}'); } catch { }
       const completedPlanTopics = new Set(savedPlan.completed || []);
       const getTopicSolved = (slugKeywords) => {
+        const keywords = (Array.isArray(slugKeywords) ? slugKeywords : [slugKeywords])
+          .map(k => String(k || '').toLowerCase())
+          .filter(Boolean);
+        if (keywords.length === 0) return 0;
+
         let count = 0;
         for (const t of topics) {
           const slug = (t.topic_slug || '').toLowerCase();
           const name = (t.topic_name || '').toLowerCase();
-          if (slugKeywords.some(k => slug.includes(k) || name.includes(k))) count += t.problems_solved || 0;
+          if (keywords.some(k => slug.includes(k) || name.includes(k))) count += t.problems_solved || 0;
         }
         for (const p of list) {
           for (const ts of p.topic_stats || []) {
             const slug = (ts.topic_slug || '').toLowerCase();
             const name = (ts.topic_name || '').toLowerCase();
-            if (slugKeywords.some(k => slug.includes(k) || name.includes(k))) {
+            if (keywords.some(k => slug.includes(k) || name.includes(k))) {
               count = Math.max(count, ts.problems_solved || 0);
             }
           }

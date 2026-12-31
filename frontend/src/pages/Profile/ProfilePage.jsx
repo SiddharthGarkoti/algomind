@@ -63,8 +63,8 @@ function ProfilePage({ theme, toggleTheme }) {
       api.get('/analytics/dashboard/').catch(() => null),
       api.get('/analytics/weak-areas/').catch(() => null),
     ]).then(([dashData, topicData]) => {
-      setPlatforms(dashData?.platforms ?? []);
-      setTopics(topicData?.weak_areas ?? []);
+      setPlatforms(Array.isArray(dashData?.platforms) ? dashData.platforms : []);
+      setTopics(Array.isArray(topicData?.weak_areas) ? topicData.weak_areas : []);
     }).finally(() => setLoadingData(false));
   }, []);
 
@@ -155,23 +155,26 @@ function ProfilePage({ theme, toggleTheme }) {
   }, [user?.id]);
   const completedPlanTopics = useMemo(() => new Set(savedPlan.completed || []), [savedPlan]);
 
-  // Topic solve helpers
+  // Topic solve helpers (accepts either a string slug or array of keywords)
   const getTopicSolved = (slugKeywords) => {
+    const keywords = (Array.isArray(slugKeywords) ? slugKeywords : [slugKeywords])
+      .map(k => String(k || '').toLowerCase())
+      .filter(Boolean);
+    if (keywords.length === 0) return 0;
+
     let count = 0;
-    // Check topics from weak areas
     for (const t of topics) {
       const slug = (t.topic_slug || '').toLowerCase();
       const name = (t.topic_name || '').toLowerCase();
-      if (slugKeywords.some(k => slug.includes(k) || name.includes(k))) {
+      if (keywords.some(k => slug.includes(k) || name.includes(k))) {
         count += t.problems_solved || 0;
       }
     }
-    // Also scan platform topic_stats
     for (const p of platforms) {
       for (const ts of p.topic_stats || []) {
         const slug = (ts.topic_slug || '').toLowerCase();
         const name = (ts.topic_name || '').toLowerCase();
-        if (slugKeywords.some(k => slug.includes(k) || name.includes(k))) {
+        if (keywords.some(k => slug.includes(k) || name.includes(k))) {
           count = Math.max(count, ts.problems_solved || 0);
         }
       }

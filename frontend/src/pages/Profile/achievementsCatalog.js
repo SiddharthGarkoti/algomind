@@ -231,7 +231,7 @@ export function buildAchievements({
   ];
 
   dsaTopics.forEach((topic) => {
-    const solved = Number(getTopicSolved(topic.slug) || 0);
+    const solved = Number(getTopicSolved([topic.slug]) || 0);
     topicTiers.forEach((tier) => {
       badges.push(makeBadge({
         id: `topic-${topic.slug}-${tier.target}`,
