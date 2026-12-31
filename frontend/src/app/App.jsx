@@ -6,6 +6,7 @@ import { AuthProvider, useAuth } from '../context/AuthContext.jsx';
 import api from '../utils/api.js';
 import { GuestOrAuthRoute, AuthOnlyRoute } from '../components/common/PrivateRoute.jsx';
 import GuestConvertBanner from '../components/common/GuestConvertBanner.jsx';
+import ErrorBoundary from '../components/common/ErrorBoundary.jsx';
 
 // LoginPage eager-loaded — it's the entry point, must render instantly
 import LoginPage from '../pages/Login/LoginPage.jsx';
@@ -71,21 +72,20 @@ function AppRoutes() {
     localStorage.setItem('theme', isDark ? 'dark' : 'light');
   }, [isDark]);
 
-  // Quietly prefetch main navigation chunks after initial paint so page switches are instant without Suspense blink
+  const { hasAccess } = useAuth();
+
+  // Quietly prefetch core post-login navigation chunks only after user has access
   useEffect(() => {
+    if (!hasAccess) return;
     const timer = setTimeout(() => {
       import('../pages/DashBoard/Dashboard.jsx');
       import('../pages/Analytics/AnalyticsPage.jsx');
-      import('../pages/PlanView/PlanViewPage.jsx');
       import('../pages/Arena/ArenaPage.jsx');
       import('../pages/Challenges/ChallengesPage.jsx');
-      import('../pages/Friends/FriendsPage.jsx');
-      import('../pages/Profile/ProfilePage.jsx');
-      import('../pages/Settings/SettingsPage.jsx');
       import('../pages/Chatbot/ChatbotPage.jsx');
-    }, 800);
+    }, 1200);
     return () => clearTimeout(timer);
-  }, []);
+  }, [hasAccess]);
 
   const toggleTheme = (event) => {
     const x = event?.clientX ?? window.innerWidth / 2;
@@ -188,7 +188,8 @@ function AppRoutes() {
 
   return (
     <>
-      <Suspense fallback={<PageSpinner />}>
+      <ErrorBoundary>
+        <Suspense fallback={<PageSpinner />}>
         <Routes>
           {/* ── Public ───────────────────────────────────────────── */}
           <Route path="/"          element={<SmartRoot {...thin} />} />
@@ -223,7 +224,8 @@ function AppRoutes() {
           <Route path="/profile/:username" element={<G><PublicProfilePage {...dash} /></G>} />
           <Route path="/settings" element={<A><SettingsPage {...dash} /></A>} />
         </Routes>
-      </Suspense>
+        </Suspense>
+      </ErrorBoundary>
       <GuestConvertBanner />
     </>
   );

@@ -2,6 +2,7 @@
 Challenges views — Friends Code Party.
 """
 import requests
+from django.db import transaction
 from django.utils import timezone
 from rest_framework import permissions, status
 from rest_framework.response import Response
@@ -99,19 +100,24 @@ def _assign_ranks(party):
     disqualified = list(party.members.filter(is_disqualified=True).order_by('finished_at'))
     total = party.members.filter(is_spectator=False).count()
 
+    to_update = []
     current_rank = 1
     for m in completed:
         if m.rank != current_rank:
             m.rank = current_rank
-            m.save(update_fields=['rank'])
+            to_update.append(m)
         # Award contest win rating for ranked parties
         if party.is_ranked and not m.is_spectator:
             m.user.award_contest_win(rank=current_rank, total_participants=total)
         current_rank += 1
 
     for m in disqualified:
-        m.rank = None
-        m.save(update_fields=['rank'])
+        if m.rank is not None:
+            m.rank = None
+            to_update.append(m)
+
+    if to_update:
+        PartyMember.objects.bulk_update(to_update, ['rank'])
 
 
 # ── Views ─────────────────────────────────────────────────────────────
@@ -151,14 +157,17 @@ class JoinPartyView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request, code):
-        party, err = _get_party_or_404(code)
-        if err: return err
-        if party.status != 'waiting':
-            return Response({'detail': 'Party already started or finished.'}, status=400)
-        if party.match_type == 'versus':
-            if party.members.count() >= 2 and not party.members.filter(user=request.user).exists():
-                return Response({'detail': 'This 1v1 Versus room is already full (2/2 players).'}, status=400)
-        member, created = PartyMember.objects.get_or_create(party=party, user=request.user)
+        with transaction.atomic():
+            party_row = Party.objects.select_for_update().filter(code=code.upper()).first()
+            if not party_row:
+                return Response({'detail': 'Party not found.'}, status=status.HTTP_404_NOT_FOUND)
+            if party_row.status != 'waiting':
+                return Response({'detail': 'Party already started or finished.'}, status=400)
+            if party_row.match_type == 'versus':
+                if party_row.members.count() >= 2 and not party_row.members.filter(user=request.user).exists():
+                    return Response({'detail': 'This 1v1 Versus room is already full (2/2 players).'}, status=400)
+            _, created = PartyMember.objects.get_or_create(party=party_row, user=request.user)
+        party, _ = _get_party_or_404(code)
         return Response(PartySerializer(party, context={'request': request}).data,
                         status=201 if created else 200)
 
@@ -170,9 +179,13 @@ class PartyDetailView(APIView):
         party, err = _get_party_or_404(code)
         if err: return err
         if party.is_expired and party.status == 'active':
-            party.status = 'finished'
-            party.save(update_fields=['status'])
-            _assign_ranks(party)
+            with transaction.atomic():
+                locked = Party.objects.select_for_update().get(pk=party.pk)
+                if locked.status == 'active':
+                    locked.status = 'finished'
+                    locked.save(update_fields=['status'])
+                    _assign_ranks(locked)
+            party, _ = _get_party_or_404(code)
         return Response(PartySerializer(party, context={'request': request}).data)
 
 
@@ -313,16 +326,17 @@ class CheckCompletionView(APIView):
                 verified = _check_cf_solved(profile.handle, question.slug, since_ts)
 
         if verified:
-            QuestionCompletion.objects.get_or_create(member=member, question=question,
-                                                     defaults={'verified': True})
-            # ── Award rating points for solving the question from platform (easy: 5, medium: 6, hard: 7) ────
-            pts = request.user.award_question_rating(question.difficulty, from_platform=True)
-            # ────────────────────────────────────────────────────────────
-            done = member.completions.filter(verified=True).count()
-            if done >= party.questions.count() and not member.finished_at:
-                member.finished_at = timezone.now()
-                member.save(update_fields=['finished_at'])
-                _assign_ranks(party)
+            with transaction.atomic():
+                _, created = QuestionCompletion.objects.get_or_create(
+                    member=member, question=question, defaults={'verified': True}
+                )
+                if created:
+                    request.user.award_question_rating(question.difficulty, from_platform=True)
+                done = member.completions.filter(verified=True).count()
+                if done >= party.questions.count() and not member.finished_at:
+                    member.finished_at = timezone.now()
+                    member.save(update_fields=['finished_at'])
+                    _assign_ranks(party)
 
         return Response({'verified': verified, 'already_done': False})
 
@@ -826,14 +840,6 @@ class ReportActiveQuestionView(APIView):
 
         return Response({'status': 'ok'})
 
-        return Response({
-            'strikes': member.strikes,
-            'forfeited': False,
-            'max_strikes': party.max_strikes,
-            'remaining': party.max_strikes - member.strikes,
-            'party': PartySerializer(party, context={'request': request}).data,
-        })
-
 
 class ExtensionPulseView(APIView):
 
@@ -909,37 +915,40 @@ class VersusSubmitView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request, code):
-        party, err = _get_party_or_404(code)
-        if err: return err
-        if party.status != 'active':
-            return Response({'detail': 'Match is not active.'}, status=400)
-        try:
-            member = party.members.get(user=request.user)
-        except PartyMember.DoesNotExist:
-            return Response({'detail': 'You are not in this match.'}, status=403)
-
         passed = request.data.get('passed', False)
         if not passed:
             return Response({'detail': 'Solution did not pass all test cases.'}, status=400)
 
-        now = timezone.now()
-        if not member.finished_at:
-            member.finished_at = now
-            # First one to finish gets rank 1
-            has_first = party.members.filter(rank=1).exists()
-            member.rank = 2 if has_first else 1
-            member.save(update_fields=['finished_at', 'rank'])
+        with transaction.atomic():
+            party = Party.objects.select_for_update().filter(code=code.upper()).first()
+            if not party:
+                return Response({'detail': 'Party not found.'}, status=status.HTTP_404_NOT_FOUND)
+            if party.status != 'active':
+                return Response({'detail': 'Match is not active.'}, status=400)
+            try:
+                member = party.members.select_for_update().get(user=request.user)
+            except PartyMember.DoesNotExist:
+                return Response({'detail': 'You are not in this match.'}, status=403)
 
-            if member.rank == 1 and party.versus_mode == 'competitive':
-                diff = party.versus_q_data.get('diff', 'medium')
-                request.user.award_question_rating(diff)
+            now = timezone.now()
+            if not member.finished_at:
+                member.finished_at = now
+                # First one to finish gets rank 1 (protected by select_for_update on Party)
+                has_first = party.members.filter(rank=1).exists()
+                member.rank = 2 if has_first else 1
+                member.save(update_fields=['finished_at', 'rank'])
 
-            # Check if all competitors finished
-            all_done = not party.members.filter(finished_at__isnull=True).exists()
-            if all_done:
-                party.status = 'finished'
-                party.save(update_fields=['status'])
+                if member.rank == 1 and party.versus_mode == 'competitive':
+                    diff = party.versus_q_data.get('diff', 'medium')
+                    request.user.award_question_rating(diff)
 
+                # Check if all competitors finished
+                all_done = not party.members.filter(finished_at__isnull=True).exists()
+                if all_done:
+                    party.status = 'finished'
+                    party.save(update_fields=['status'])
+
+        party, _ = _get_party_or_404(code)
         return Response(PartySerializer(party, context={'request': request}).data)
 
 
@@ -947,25 +956,38 @@ class VersusHintFoulView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request, code):
-        party, err = _get_party_or_404(code)
-        if err: return err
         try:
-            member = party.members.get(user=request.user)
-        except PartyMember.DoesNotExist:
-            return Response({'detail': 'Not a member.'}, status=403)
+            hint_idx = int(request.data.get('hint_index', 0))
+            penalty = int(request.data.get('penalty_seconds', 180))
+        except (TypeError, ValueError):
+            return Response({'detail': 'hint_index and penalty_seconds must be integers.'}, status=400)
 
-        hint_idx = request.data.get('hint_index', 0)
-        penalty = request.data.get('penalty_seconds', 180) # +3 min default penalty
-        member.hints_used += 1
-        member.hint_fouls_seconds += penalty
-        member.save(update_fields=['hints_used', 'hint_fouls_seconds'])
+        if hint_idx < 0 or penalty < 0 or penalty > 3600:
+            return Response({'detail': 'Invalid hint_index or penalty_seconds range.'}, status=400)
 
-        PartyStrikeLog.objects.create(
-            party=party,
-            member=member,
-            strike_number=member.hints_used,
-            reason=f'Hint #{hint_idx + 1} taken (+{penalty // 60}m time penalty)'
-        )
+        with transaction.atomic():
+            party = Party.objects.select_for_update().filter(code=code.upper()).first()
+            if not party:
+                return Response({'detail': 'Party not found.'}, status=status.HTTP_404_NOT_FOUND)
+            if party.status != 'active':
+                return Response({'detail': 'Match is not active.'}, status=400)
+            try:
+                member = party.members.select_for_update().get(user=request.user)
+            except PartyMember.DoesNotExist:
+                return Response({'detail': 'Not a member.'}, status=403)
+
+            member.hints_used += 1
+            member.hint_fouls_seconds += penalty
+            member.save(update_fields=['hints_used', 'hint_fouls_seconds'])
+
+            PartyStrikeLog.objects.create(
+                party=party,
+                member=member,
+                strike_number=member.hints_used,
+                reason=f'Hint #{hint_idx + 1} taken (+{penalty // 60}m time penalty)'
+            )
+
+        party, _ = _get_party_or_404(code)
         return Response(PartySerializer(party, context={'request': request}).data)
 
 
@@ -973,26 +995,35 @@ class VersusGiveUpView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request, code):
-        party, err = _get_party_or_404(code)
-        if err: return err
-        try:
-            member = party.members.get(user=request.user)
-        except PartyMember.DoesNotExist:
-            return Response({'detail': 'Not a member.'}, status=403)
+        with transaction.atomic():
+            party = Party.objects.select_for_update().filter(code=code.upper()).first()
+            if not party:
+                return Response({'detail': 'Party not found.'}, status=status.HTTP_404_NOT_FOUND)
+            if party.status != 'active':
+                return Response({'detail': 'Match is not active.'}, status=400)
+            try:
+                member = party.members.select_for_update().get(user=request.user)
+            except PartyMember.DoesNotExist:
+                return Response({'detail': 'Not a member.'}, status=403)
 
-        now = timezone.now()
-        member.gave_up = True
-        member.finished_at = now
-        member.rank = 2
-        member.save(update_fields=['gave_up', 'finished_at', 'rank'])
+            if not member.finished_at:
+                now = timezone.now()
+                member.gave_up = True
+                member.finished_at = now
+                member.rank = 2
+                member.save(update_fields=['gave_up', 'finished_at', 'rank'])
 
-        # Opponent gets rank 1 if they haven't finished
-        opponents = party.members.exclude(id=member.id)
-        for opp in opponents:
-            if not opp.rank:
-                opp.rank = 1
-                opp.save(update_fields=['rank'])
+                # Opponent gets rank 1 if they haven't finished
+                opponents = party.members.exclude(id=member.id)
+                for opp in opponents:
+                    if not opp.rank:
+                        opp.rank = 1
+                        opp.save(update_fields=['rank'])
 
+                party.status = 'finished'
+                party.save(update_fields=['status'])
+
+        party, _ = _get_party_or_404(code)
         return Response(PartySerializer(party, context={'request': request}).data)
 
 

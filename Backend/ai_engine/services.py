@@ -1,155 +1,114 @@
-from django.conf import settings
-from .prompts import get_system_prompt, PLACEHOLDER_RESPONSES
+import hashlib
+import json
+import logging
+import re
+from django.core.cache import cache
+
+from .context import build_messages
+from .guardrails import validate_tutoring_response
+from .prompts import PLACEHOLDER_RESPONSES, PROMPT_VERSION
+from .providers import AIResult, execute_with_fallback
+
+logger = logging.getLogger('ai_engine')
+
+EXPLAIN_CACHE_TTL_SECONDS = 300
 
 
-# ── Gemini ────────────────────────────────────────────────────────────────────
-
-def _call_gemini(request_type: str, user_input: str, problem=None) -> str:
-    system = get_system_prompt(request_type, problem)
-    # Try new google-genai SDK
+def _validate_plan_payload(data: dict) -> dict | None:
+    """Validate structured AI plan JSON before returning to clients."""
+    if not isinstance(data, dict):
+        return None
+    topics = data.get('topics')
+    if not isinstance(topics, list) or not topics:
+        return None
+    for t in topics:
+        if not isinstance(t, dict) or not t.get('name'):
+            return None
     try:
-        from google import genai
-        client = genai.Client(api_key=settings.GEMINI_API_KEY)
-        resp = client.models.generate_content(
-            model='gemini-2.0-flash',
-            contents=f"{system}\n\nUser: {user_input}",
-        )
-        return resp.text
-    except ImportError:
-        pass  # SDK not installed, try legacy package below
-    # Try legacy google-generativeai package
-    import google.generativeai as genai_legacy
-    genai_legacy.configure(api_key=settings.GEMINI_API_KEY)
-    model = genai_legacy.GenerativeModel('gemini-pro')
-    resp = model.generate_content(f"{system}\n\nUser: {user_input}")
-    return resp.text
-
-
-# ── Groq ──────────────────────────────────────────────────────────────────────
-
-def _call_groq(request_type: str, user_input: str, problem=None) -> str:
-    from groq import Groq
-    client   = Groq(api_key=settings.GROQ_API_KEY)
-    response = client.chat.completions.create(
-        model='llama-3.1-8b-instant',
-        messages=[
-            {'role': 'system', 'content': get_system_prompt(request_type, problem)},
-            {'role': 'user',   'content': user_input},
+        daily_goal = int(data.get('daily_goal', 3))
+    except (TypeError, ValueError):
+        return None
+    return {
+        'daily_goal': max(1, min(daily_goal, 20)),
+        'theory_focus': str(data.get('theory_focus') or 'Focus on core patterns and complexity analysis.'),
+        'topics': [
+            {
+                'name': str(t['name']),
+                'priority': t.get('priority') if t.get('priority') in ('high', 'medium', 'low') else 'medium',
+                'reason': str(t.get('reason') or 'Recommended practice topic.'),
+                'suggested_count': max(1, min(int(t.get('suggested_count', 5) or 5), 30)),
+            }
+            for t in topics[:6]
         ],
-        max_tokens=800,
-        temperature=0.7,
-    )
-    return response.choices[0].message.content
+        'message': str(data.get('message') or 'Stay consistent — small daily progress compounds quickly!'),
+    }
 
 
-# ── OpenAI (fallback) ─────────────────────────────────────────────────────────
-
-def _call_openai(request_type: str, user_input: str, problem=None) -> str:
-    from openai import OpenAI
-    client   = OpenAI(api_key=settings.OPENAI_API_KEY)
-    response = client.chat.completions.create(
-        model='gpt-4o-mini',
-        messages=[
-            {'role': 'system', 'content': get_system_prompt(request_type, problem)},
-            {'role': 'user',   'content': user_input},
-        ],
-        max_tokens=800,
-        temperature=0.7,
-    )
-    return response.choices[0].message.content
-
-
-# ── Plus / Pro tier AI ────────────────────────────────────────────────────────
-
-def _call_pro_ai(request_type: str, user_input: str, problem=None) -> str:
+def call_ai_structured(
+    request_type: str,
+    user_input: str,
+    problem=None,
+    user=None,
+    is_pro: bool = False,
+    code: str = '',
+    language: str = '',
+    error_output: str = '',
+) -> AIResult:
     """
-    Pro-tier AI mentor:
-    Provides elevated algorithmic guidance, formal complexity invariants,
-    and stress-testing edge cases, with prioritized high-capacity models.
+    Orchestrates context assembly, optional caching for stateless explain queries,
+    provider fallback execution, and programmatic tutoring guardrails.
     """
-    pro_prompt_addon = (
-        "\n\n[PRO TIER DIRECTIVE: Provide deep algorithmic mentorship. "
-        "Formulate explicit time and space invariants (recurrence or space bounds), "
-        "and formulate 2 critical boundary/edge cases for the user to verify against, "
-        "without disclosing the final source code.]"
-    )
-    enhanced_input = f"{user_input}{pro_prompt_addon}"
-
-    # Try Gemini 1.5 Pro / 2.0 Flash first if configured
-    if getattr(settings, 'GEMINI_API_KEY', ''):
-        try:
-            system = get_system_prompt(request_type, problem)
-            try:
-                from google import genai
-                client = genai.Client(api_key=settings.GEMINI_API_KEY)
-                resp = client.models.generate_content(
-                    model='gemini-1.5-pro',
-                    contents=f"{system}\n\nUser: {enhanced_input}",
-                )
-                return resp.text
-            except Exception:
-                pass
-        except Exception:
-            pass
-
-    # Try OpenAI GPT-4o if configured
-    if getattr(settings, 'OPENAI_API_KEY', ''):
-        try:
-            from openai import OpenAI
-            client = OpenAI(api_key=settings.OPENAI_API_KEY)
-            response = client.chat.completions.create(
-                model='gpt-4o',
-                messages=[
-                    {'role': 'system', 'content': get_system_prompt(request_type, problem)},
-                    {'role': 'user',   'content': enhanced_input},
-                ],
-                max_tokens=1200,
-                temperature=0.6,
-            )
-            return response.choices[0].message.content
-        except Exception:
-            pass
-
-    # Fallback to standard pipeline with enhanced input
-    return call_ai(request_type, enhanced_input, problem)
-
-
-# ── Dispatcher ────────────────────────────────────────────────────────────────
-
-def call_ai(request_type: str, user_input: str, problem=None) -> str:
-    """
-    Priority: Gemini (free) → Groq (free) → OpenAI (paid) → placeholder.
-    Each provider falls through on ANY exception (quota, network, import, etc).
-    """
-    last_err = None
-
-    if getattr(settings, 'GEMINI_API_KEY', ''):
-        try:
-            return _call_gemini(request_type, user_input, problem)
-        except Exception as exc:
-            last_err = exc  # quota / network / import — fall through
-
-    if getattr(settings, 'GROQ_API_KEY', ''):
-        try:
-            return _call_groq(request_type, user_input, problem)
-        except Exception as exc:
-            last_err = exc  # fall through to OpenAI
-
-    if getattr(settings, 'OPENAI_API_KEY', ''):
-        try:
-            return _call_openai(request_type, user_input, problem)
-        except Exception as exc:
-            raise RuntimeError(f"OpenAI error: {exc}") from exc
-
-    return PLACEHOLDER_RESPONSES.get(
+    messages = build_messages(
         request_type,
-        "MILO is not configured yet. Add GEMINI_API_KEY or GROQ_API_KEY to Backend/.env to enable it.",
+        user_input,
+        problem=problem,
+        user=user,
+        is_pro=is_pro,
+        code=code,
+        language=language,
+        error_output=error_output,
     )
 
+    # Safe short-TTL cache only for stateless single-turn 'explain' queries
+    cache_key = None
+    if request_type == 'explain' and len(messages) == 2:
+        digest = hashlib.sha256(
+            f"{PROMPT_VERSION}:{is_pro}:{getattr(problem, 'id', 0)}:{user_input.strip().lower()}".encode('utf-8')
+        ).hexdigest()[:24]
+        cache_key = f'ai_explain_v1:{digest}'
+        cached_text = cache.get(cache_key)
+        if isinstance(cached_text, str) and cached_text:
+            return AIResult(text=cached_text, provider='cache', model='cache', status='success')
 
-def call_ai_pro(request_type: str, user_input: str, problem=None) -> str:
-    """Called for Plus/Pro plan users — currently same pipeline, ready for upgrade."""
-    return _call_pro_ai(request_type, user_input, problem)
+    result = execute_with_fallback(
+        messages,
+        is_pro=is_pro,
+        max_tokens=1200 if is_pro else 800,
+        temperature=0.6 if is_pro else 0.7,
+    )
+
+    if result is None:
+        placeholder = PLACEHOLDER_RESPONSES.get(
+            request_type,
+            'MILO is not configured yet. Add GEMINI_API_KEY or GROQ_API_KEY to Backend/.env to enable it.',
+        )
+        return AIResult(text=placeholder, provider='placeholder', model='none', status='placeholder')
+
+    validated_text, _ = validate_tutoring_response(request_type, result.text)
+    result.text = validated_text
+
+    if cache_key and result.text:
+        cache.set(cache_key, result.text, timeout=EXPLAIN_CACHE_TTL_SECONDS)
+
+    return result
+
+
+def call_ai(request_type: str, user_input: str, problem=None, user=None) -> str:
+    return call_ai_structured(request_type, user_input, problem=problem, user=user, is_pro=False).text
+
+
+def call_ai_pro(request_type: str, user_input: str, problem=None, user=None) -> str:
+    return call_ai_structured(request_type, user_input, problem=problem, user=user, is_pro=True).text
 
 
 # ── Plan Generation ───────────────────────────────────────────────────────────
@@ -157,10 +116,7 @@ def call_ai_pro(request_type: str, user_input: str, problem=None) -> str:
 def generate_plan(weak_areas: list, intensity: str, user_stats: dict) -> dict:
     """
     Generate a personalised study plan using AI based on the user's weak areas.
-    weak_areas  – list of {topic_name, problems_solved, status}
-    intensity   – 'Light' | 'Balanced' | 'Intense'
-    user_stats  – {total_solved, easy_solved, medium_solved, hard_solved, rating}
-    Returns a dict with 'topics', 'daily_goal', 'theory_focus', 'message'.
+    Validates structured JSON output and falls back cleanly on error.
     """
     weak_names = ', '.join(t['topic_name'] for t in weak_areas[:5]) if weak_areas else 'General DSA'
 
@@ -187,19 +143,24 @@ Include 3-6 topics. Prioritise the weak areas but also include 1 strength for re
 
     try:
         raw = call_ai('explain', prompt)
-        import json, re
-        # Strip markdown code fences if present
         cleaned = re.sub(r'^```[a-z]*\n?|```$', '', raw.strip(), flags=re.MULTILINE).strip()
-        return json.loads(cleaned)
-    except Exception:
-        # Fallback structured plan if AI fails or returns non-JSON
-        topics = [{'name': t['topic_name'], 'priority': 'high', 'reason': 'Identified as weak area.', 'suggested_count': 5}
-                  for t in weak_areas[:3]]
-        if not topics:
-            topics = [{'name': 'Arrays', 'priority': 'high', 'reason': 'Foundational topic.', 'suggested_count': 5}]
-        return {
-            'daily_goal':    3 if intensity == 'Light' else (5 if intensity == 'Balanced' else 8),
-            'theory_focus':  f"Review core concepts in {topics[0]['name']}.",
-            'topics':        topics,
-            'message':       "Stay consistent — even 3 problems a day compounds into mastery.",
-        }
+        parsed = json.loads(cleaned)
+        validated = _validate_plan_payload(parsed)
+        if validated is not None:
+            return validated
+        logger.warning('AI generate_plan returned invalid schema; using fallback plan.')
+    except Exception as exc:
+        logger.warning('AI generate_plan failed (%s); using fallback plan.', exc)
+
+    topics = [
+        {'name': t['topic_name'], 'priority': 'high', 'reason': 'Identified as weak area.', 'suggested_count': 5}
+        for t in weak_areas[:3]
+    ]
+    if not topics:
+        topics = [{'name': 'Arrays', 'priority': 'high', 'reason': 'Foundational topic.', 'suggested_count': 5}]
+    return {
+        'daily_goal': {'Light': 2, 'Balanced': 3, 'Intense': 5}.get(intensity, 3),
+        'theory_focus': 'Focus on understanding time and space complexity before coding.',
+        'topics': topics,
+        'message': f'Your {intensity} plan is ready — focus on {topics[0]["name"]} first!',
+    }

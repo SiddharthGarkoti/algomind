@@ -42,28 +42,34 @@ class ConversationView(APIView):
         text = (request.data.get('text') or '').strip()
         if not text:
             return Response({'detail': 'Message cannot be empty.'}, status=status.HTTP_400_BAD_REQUEST)
+        if len(text) > 2000:
+            return Response({'detail': 'Message must be 2000 characters or fewer.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        msg = ChatMessage.objects.create(sender=request.user, receiver=receiver, text=text)
-
-        # Create a bell notification for the receiver so they see it in the notification dropdown
-        # Only create if there isn't already an unread one from this sender (avoid spam)
+        from django.db import transaction
         from users.models import Notification
-        already_notified = Notification.objects.filter(
-            recipient=receiver,
-            notif_type='message',
-            read=False,
-            avatar_text=request.user.username[:2].upper(),
-        ).exists()
-        if not already_notified:
-            preview = text if len(text) <= 60 else text[:57] + '...'
-            Notification.objects.create(
+
+        with transaction.atomic():
+            msg = ChatMessage.objects.create(sender=request.user, receiver=receiver, text=text)
+
+            # Create a bell notification for the receiver so they see it in the notification dropdown
+            # Deduplicate by sender user id (related_id) rather than 2-letter initials
+            already_notified = Notification.objects.filter(
                 recipient=receiver,
                 notif_type='message',
-                title=f'New message from {request.user.username}',
-                body=preview,
-                avatar_text=request.user.username[:2].upper(),
-                color='#6366F1',
-            )
+                read=False,
+                related_id=request.user.id,
+            ).exists()
+            if not already_notified:
+                preview = text if len(text) <= 60 else text[:57] + '...'
+                Notification.objects.create(
+                    recipient=receiver,
+                    notif_type='message',
+                    title=f'New message from {request.user.username}',
+                    body=preview,
+                    related_id=request.user.id,
+                    avatar_text=request.user.username[:2].upper(),
+                    color='#6366F1',
+                )
 
         return Response(ChatMessageSerializer(msg).data, status=status.HTTP_201_CREATED)
 

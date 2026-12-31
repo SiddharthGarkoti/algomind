@@ -1,5 +1,8 @@
+import logging
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+
+logger = logging.getLogger('users')
 
 
 OAUTH_PROVIDERS = [
@@ -29,6 +32,12 @@ class User(AbstractUser):
 
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = ['username']
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['-rating'], name='users_user_rating_desc_idx'),
+            models.Index(fields=['last_active'], name='users_user_last_active_idx'),
+        ]
 
     def __str__(self):
         return self.email
@@ -91,16 +100,16 @@ class User(AbstractUser):
                         lc_rating = int(st.rating or 0)
                         if lc_rating >= 1700:
                             contest_bonus += ((lc_rating - 1500) // 200) * 100
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning('Failed to compute platform points for user %s: %s', self.pk, exc)
 
         # 2. Completed plan parts (15 points each)
         plan_points = 0
         try:
             from analytics.models import CompletedPlan
             plan_points = CompletedPlan.objects.filter(user=self).count() * 15
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning('Failed to compute plan points for user %s: %s', self.pk, exc)
 
         # 3. In-app verified problems (not from platform)
         in_app_points = 0
@@ -109,8 +118,8 @@ class User(AbstractUser):
             for vp in VerifiedProblem.objects.filter(user=self, is_plan=False):
                 d = (vp.difficulty or 'easy').lower()
                 in_app_points += 5 if d == 'hard' else (4 if d == 'medium' else 3)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning('Failed to compute in-app points for user %s: %s', self.pk, exc)
 
         new_rating = base_elo + platform_points + contest_bonus + plan_points + in_app_points
         self.rating = new_rating

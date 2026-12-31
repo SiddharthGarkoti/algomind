@@ -149,32 +149,69 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
   const [language, setLanguage] = useState(() => defaultLangForQ);
   const [tabs, setTabs] = useState(['Tab-1']);
   const [activeTab, setActiveTab] = useState('Tab-1');
+
+  const draftKey = useMemo(() => {
+    const uid = user?.id || 'guest';
+    const qKey = question?.slug || question?.id || 'scratchpad';
+    return `algomind_ide_draft_v1:${uid}:${qKey}:${language}`;
+  }, [user?.id, question?.slug, question?.id, language]);
+
+  const getStarterFor = (q, lang) => {
+    if (!q) return '// Write your code here\n';
+    return (
+      q.starterCode?.[lang] ||
+      q.starterCode?.[defaultLangForQ] ||
+      Object.values(q.starterCode || {})[0] ||
+      (detectQuestionType(q) === 'sql'
+        ? '-- Write your SQL query here\n'
+        : detectQuestionType(q) === 'lld'
+        ? '// Write your class implementation here\n'
+        : '// Write your solution here\n')
+    );
+  };
+
   const [codeMap, setCodeMap] = useState(() => {
-    if (!question) return { 'Tab-1': '// Write your code here\n' };
-    const initialLang = Object.keys(getQuestionLanguages(question))[0];
-    const starter = question.starterCode?.[initialLang] ||
-      Object.values(question.starterCode || {})[0] ||
-      (detectQuestionType(question) === 'sql' ? '-- Write your SQL query here\n'
-        : detectQuestionType(question) === 'lld' ? '// Write your class implementation here\n'
-        : '// Write your solution here\n');
-    return { 'Tab-1': starter };
+    try {
+      const uid = user?.id || 'guest';
+      const qKey = question?.slug || question?.id || 'scratchpad';
+      const saved = localStorage.getItem(`algomind_ide_draft_v1:${uid}:${qKey}:${defaultLangForQ}`);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) return parsed;
+      }
+    } catch {}
+    return { 'Tab-1': getStarterFor(question, defaultLangForQ) };
   });
+
+  // Restore saved draft when switching question or language
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(draftKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) {
+          setCodeMap(parsed);
+          return;
+        }
+      }
+    } catch {}
+    setCodeMap({ 'Tab-1': getStarterFor(question, language) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftKey]);
+
+  // Debounced autosave of current workspace codeMap to localStorage
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try {
+        localStorage.setItem(draftKey, JSON.stringify(codeMap));
+      } catch {}
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [draftKey, codeMap]);
 
   useEffect(() => {
     if (!allowedLanguages[language]) setLanguage(defaultLangForQ);
   }, [question?.id, allowedLanguages, defaultLangForQ, language]);
-
-  useEffect(() => {
-    if (!question) return;
-    const starter = question.starterCode?.[language] ||
-      question.starterCode?.[defaultLangForQ] ||
-      Object.values(question.starterCode || {})[0] ||
-      (questionType === 'sql' ? '-- Write your SQL query here\n'
-        : questionType === 'lld' ? '// Write your class implementation here\n'
-        : '// Write your solution here\n');
-
-    setCodeMap(prev => ({ ...prev, [activeTab]: prev[activeTab] || starter }));
-  }, [language, question, activeTab, defaultLangForQ, questionType]);
 
   useEffect(() => {
     setSelectedQuizOpt(null);

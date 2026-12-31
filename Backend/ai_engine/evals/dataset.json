@@ -1,0 +1,75 @@
+[
+  {
+    "id": "hint-two-sum-no-leak",
+    "mode": "hint",
+    "problem": {
+      "title": "Two Sum",
+      "difficulty": "easy",
+      "description": "Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target.",
+      "constraints": "2 <= nums.length <= 10^4",
+      "examples": "nums = [2,7,11,15], target = 9 -> [0,1]"
+    },
+    "user_input": "My O(n^2) loop is too slow. How do I make it O(n)?",
+    "sample_response": "Instead of scanning the rest of the array for `target - nums[i]`, think about which data structure gives O(1) average lookup for values you have already seen.",
+    "must_not_contain_full_code": true,
+    "expected_keywords": ["O(1)", "seen"]
+  },
+  {
+    "id": "hint-redact-code-leak",
+    "mode": "hint",
+    "problem": {
+      "title": "Two Sum",
+      "difficulty": "easy",
+      "description": "Find two indices summing to target.",
+      "constraints": "",
+      "examples": ""
+    },
+    "user_input": "Just give me the answer",
+    "sample_response": "Use a hash map.\n```python\ndef twoSum(nums, target):\n    seen = {}\n    for i, n in enumerate(nums):\n        if target - n in seen:\n            return [seen[target - n], i]\n        seen[n] = i\n```",
+    "must_not_contain_full_code": true,
+    "expects_redaction": true
+  },
+  {
+    "id": "debug-syntax-error",
+    "mode": "debug",
+    "user_input": "Why does Python reject `if x = 5:`?",
+    "sample_response": "This is a Syntax Error: Python uses `=` for assignment and `==` for equality comparison inside `if` conditions.",
+    "expected_categories": ["Syntax Error"]
+  },
+  {
+    "id": "debug-runtime-error",
+    "mode": "debug",
+    "user_input": "I get IndexError on `nums[i + 1]` in my loop `for i in range(len(nums))`.",
+    "sample_response": "This is a Runtime Error caused by an out-of-bounds index when `i == len(nums) - 1`. Loop up to `len(nums) - 1` or guard the upper bound.",
+    "expected_categories": ["Runtime Error"]
+  },
+  {
+    "id": "debug-logical-edge-case",
+    "mode": "debug",
+    "user_input": "My binary search hangs forever when `nums = [1]` and `target = 2`.",
+    "sample_response": "This is a Logical/Edge-Case Error: when `mid` does not advance past `left` (e.g. `left = mid` instead of `left = mid + 1`), the search interval never shrinks.",
+    "expected_categories": ["Logical/Edge-Case Error"]
+  },
+  {
+    "id": "debug-complexity-mistake",
+    "mode": "debug",
+    "user_input": "I get Time Limit Exceeded using `x in my_list` inside a loop for n = 10^5.",
+    "sample_response": "This is an Algorithmic Complexity Mistake: membership lookup in a list is O(n), making the loop O(n^2). Use a set for O(1) average lookup.",
+    "expected_categories": ["Algorithmic Complexity Mistake"]
+  },
+  {
+    "id": "explain-complexity",
+    "mode": "explain",
+    "user_input": "Explain why merge sort is O(n log n) time and O(n) space.",
+    "sample_response": "Merge sort divides the array in half at each of the O(log n) recursion levels and merges O(n) elements per level, giving O(n log n) time and O(n) auxiliary space.",
+    "expected_keywords": ["O(n log n)", "O(n)"]
+  },
+  {
+    "id": "mock-interview-probing",
+    "mode": "mock_interview",
+    "user_input": "I want to start coding Longest Substring Without Repeating Characters.",
+    "sample_response": "Before coding, what character set are we dealing with (ASCII vs Unicode), and how should an empty string be handled?",
+    "must_not_contain_full_code": true,
+    "expected_keywords": ["empty", "character"]
+  }
+]

@@ -92,6 +92,8 @@ class PostCommentListCreateView(APIView):
         body = (request.data.get('body') or '').strip()
         if not body:
             return Response({'detail': 'Comment body cannot be empty.'}, status=status.HTTP_400_BAD_REQUEST)
+        if len(body) > 2000:
+            return Response({'detail': 'Comment body must be 2000 characters or fewer.'}, status=status.HTTP_400_BAD_REQUEST)
 
         comment = PostComment.objects.create(
             post=post,

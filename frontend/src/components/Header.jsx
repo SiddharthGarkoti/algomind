@@ -218,6 +218,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
   // Rotate banner (60fps GPU-composited transform & opacity only)
   useEffect(() => {
     if (BANNER_NOTIFS.length <= 1) return;
+    let swapTimer = null;
     const id = setInterval(() => {
       const el = notifRef.current;
       if (el) {
@@ -225,15 +226,18 @@ function Header({ theme, toggleTheme, onOpenChat }) {
         el.style.opacity = '0';
         el.style.transform = 'translate3d(0, -6px, 0)';
       }
-      setTimeout(() => {
+      swapTimer = setTimeout(() => {
         setNotifIndex(p => (p + 1) % BANNER_NOTIFS.length);
-        if (el) {
-          el.style.opacity = '1';
-          el.style.transform = 'translate3d(0, 0, 0)';
+        if (notifRef.current) {
+          notifRef.current.style.opacity = '1';
+          notifRef.current.style.transform = 'translate3d(0, 0, 0)';
         }
       }, 240);
     }, 5000);
-    return () => clearInterval(id);
+    return () => {
+      clearInterval(id);
+      if (swapTimer) clearTimeout(swapTimer);
+    };
   }, [BANNER_NOTIFS.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Close dropdown on outside click

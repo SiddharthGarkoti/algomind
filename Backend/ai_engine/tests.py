@@ -1,0 +1,177 @@
+from unittest.mock import patch
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.test import TestCase
+from rest_framework import status
+from rest_framework.test import APIClient
+
+from dsa.models import Problem
+from .context import build_messages
+from .guardrails import validate_tutoring_response
+from .models import AIRequest
+from .prompts import PROMPT_VERSION, get_system_prompt
+from .providers import AIResult, BaseAIProvider, execute_with_fallback
+from .services import generate_plan
+
+User = get_user_model()
+
+
+class _FakeProvider(BaseAIProvider):
+    def __init__(self, name, configured=True, fail=False, text='ok'):
+        self.name = name
+        self._configured = configured
+        self._fail = fail
+        self._text = text
+
+    def is_configured(self):
+        return self._configured
+
+    def generate(self, messages, **kwargs):
+        if self._fail:
+            raise RuntimeError(f'{self.name} down')
+        return AIResult(
+            text=self._text,
+            provider=self.name,
+            model=f'{self.name}-model',
+            prompt_tokens=10,
+            completion_tokens=20,
+            latency_ms=42,
+        )
+
+
+class AIEngineTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user(
+            username='ai_user', email='ai@example.com', password='Password123!'
+        )
+        self.other = User.objects.create_user(
+            username='other_ai', email='other_ai@example.com', password='Password123!'
+        )
+        self.problem = Problem.objects.create(
+            title='Valid Anagram',
+            slug='valid-anagram',
+            description='Check if two strings are anagrams.',
+            difficulty='easy',
+            is_active=True,
+        )
+
+    def test_provider_fallback_and_exhaustion(self):
+        p1 = _FakeProvider('gemini', configured=True, fail=True)
+        p2 = _FakeProvider('groq', configured=True, fail=False, text='hint from groq')
+        res = execute_with_fallback(
+            [{'role': 'user', 'content': 'help'}],
+            providers=(p1, p2),
+        )
+        self.assertEqual(res.provider, 'groq')
+        self.assertEqual(res.status, 'fallback')
+        self.assertEqual(res.text, 'hint from groq')
+
+        with self.assertRaises(RuntimeError):
+            execute_with_fallback(
+                [{'role': 'user', 'content': 'help'}],
+                providers=(p1,),
+            )
+
+    def test_build_messages_isolates_user_history_and_bounds_context(self):
+        AIRequest.objects.create(
+            user=self.other, problem=self.problem, request_type='hint',
+            user_input='other secret', ai_response='other answer',
+        )
+        AIRequest.objects.create(
+            user=self.user, problem=self.problem, request_type='hint',
+            user_input='my first question', ai_response='my first hint',
+        )
+        msgs = build_messages(
+            'hint', 'my second question', problem=self.problem, user=self.user, max_history_turns=4
+        )
+        contents = ' '.join(m['content'] for m in msgs)
+        self.assertIn('my first question', contents)
+        self.assertIn('my first hint', contents)
+        self.assertNotIn('other secret', contents)
+
+    @patch('ai_engine.services.call_ai', return_value='not-valid-json')
+    def test_generate_plan_falls_back_on_invalid_json(self, _mock_ai):
+        plan = generate_plan(
+            [{'topic_name': 'Graphs', 'problems_solved': 1}],
+            'Balanced',
+            {'total_solved': 5, 'easy_solved': 5, 'medium_solved': 0, 'hard_solved': 0, 'rating': 1015},
+        )
+        self.assertEqual(plan['daily_goal'], 3)
+        self.assertEqual(plan['topics'][0]['name'], 'Graphs')
+
+    @patch('ai_engine.views.call_ai_structured')
+    def test_hint_view_persists_telemetry_and_explain_caches(self, mock_ai):
+        mock_ai.return_value = AIResult(
+            text='Try a frequency map.',
+            provider='groq',
+            model='llama-3.1-8b-instant',
+            prompt_tokens=100,
+            completion_tokens=25,
+            latency_ms=150,
+            status='success',
+        )
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+        res = client.post(
+            '/api/ai/hint/',
+            {'problem_id': self.problem.id, 'message': 'How do I start?'},
+            format='json',
+        )
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data['response'], 'Try a frequency map.')
+
+        req = AIRequest.objects.get(user=self.user)
+        self.assertEqual(req.provider, 'groq')
+        self.assertEqual(req.model_name, 'llama-3.1-8b-instant')
+        self.assertEqual(req.prompt_tokens, 100)
+        self.assertEqual(req.completion_tokens, 25)
+        self.assertEqual(req.latency_ms, 150)
+        self.assertEqual(req.status, 'success')
+
+    def test_prompt_v2_includes_constraints_examples_and_learner_context(self):
+        self.assertEqual(PROMPT_VERSION, 'v2')
+        self.problem.constraints = '1 <= s.length <= 10^5'
+        self.problem.examples = 's = "anagram", t = "nagaram" -> true'
+        prompt = get_system_prompt('debug', problem=self.problem, learner_summary='Rating 1200, Level 2')
+        self.assertIn('1 <= s.length <= 10^5', prompt)
+        self.assertIn('anagram', prompt)
+        self.assertIn('Rating 1200, Level 2', prompt)
+        self.assertIn('Syntax Error', prompt)
+
+    def test_tutoring_guardrail_redacts_full_code_in_hint_mode(self):
+        leaked = 'Try this:\n```python\ndef solve(nums):\n    return sum(nums)\n```'
+        cleaned, modified = validate_tutoring_response('hint', leaked)
+        self.assertTrue(modified)
+        self.assertNotIn('def solve', cleaned)
+
+        # Explain mode may include illustrative code without redaction
+        _kept, explain_mod = validate_tutoring_response('explain', leaked)
+        self.assertFalse(explain_mod)
+
+    def test_build_messages_includes_optional_student_code_and_error(self):
+        msgs = build_messages(
+            'debug',
+            'Why does this fail?',
+            problem=self.problem,
+            user=self.user,
+            code='print(nums[len(nums)])',
+            language='python',
+            error_output='IndexError: list index out of range',
+        )
+        last_msg = msgs[-1]['content']
+        self.assertIn('print(nums[len(nums)])', last_msg)
+        self.assertIn('IndexError', last_msg)
+
+    @patch('ai_engine.views.call_ai_structured', side_effect=RuntimeError('provider timeout'))
+    def test_hint_view_returns_503_and_records_error_status_on_provider_failure(self, _mock_fail):
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+        res = client.post(
+            '/api/ai/hint/',
+            {'problem_id': self.problem.id, 'message': 'Help'},
+            format='json',
+        )
+        self.assertEqual(res.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+        err_req = AIRequest.objects.filter(user=self.user, status='error').first()
+        self.assertIsNotNone(err_req)

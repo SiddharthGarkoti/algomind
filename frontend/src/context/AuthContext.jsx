@@ -3,6 +3,23 @@ import api from '../utils/api.js';
 
 const AuthContext = createContext(null);
 
+function _normalizeProfile(profile) {
+  if (profile && typeof profile.streak === 'number' && profile.streak > 100) {
+    return { ...profile, streak: 1 };
+  }
+  return profile;
+}
+
+const SYNC_COOLDOWN_MS = 5 * 60 * 1000;
+function _triggerBackgroundSync(force = false) {
+  try {
+    const last = Number(sessionStorage.getItem('algomind_last_sync_ts') || 0);
+    if (!force && last && Date.now() - last < SYNC_COOLDOWN_MS) return;
+    sessionStorage.setItem('algomind_last_sync_ts', String(Date.now()));
+  } catch {}
+  api.post('/analytics/sync/', {}, { skipClearCache: true }).catch(() => {});
+}
+
 export function AuthProvider({ children }) {
   // Hydrate user profile immediately from localStorage for instant rendering
   const [user, setUser] = useState(() => {
@@ -61,9 +78,8 @@ export function AuthProvider({ children }) {
     // Validate token and refresh cached profile from backend
     api.get('/auth/profile/', { noCache: true })
       .then(p => {
-        if (p && typeof p.streak === 'number' && p.streak > 100) p.streak = 1;
-        _setUserAndCache(p);
-        api.post('/analytics/sync/').catch(() => {});
+        _setUserAndCache(_normalizeProfile(p));
+        _triggerBackgroundSync(false);
       })
       .catch((err) => {
         if (err?.detail?.includes('401') || err?.status === 401) {
@@ -97,12 +113,10 @@ export function AuthProvider({ children }) {
   const login = useCallback(async (email, password) => {
     const data = await api.post('/auth/login/', { email, password });
     api.setTokens(data.access, data.refresh);
-    const profile = await api.get('/auth/profile/', { noCache: true });
-    if (profile && typeof profile.streak === 'number' && profile.streak > 100) profile.streak = 1;
+    const profile = _normalizeProfile(await api.get('/auth/profile/', { noCache: true }));
     _setUserAndCache(profile);
     _clearGuest();
-    // Auto-sync platform profiles on login
-    api.post('/analytics/sync/').catch(() => {});
+    _triggerBackgroundSync(true);
     return profile;
   }, [_setUserAndCache]);
 
@@ -112,20 +126,17 @@ export function AuthProvider({ children }) {
     api.setTokens(data.access, data.refresh);
     _setUserAndCache(data.user);
     _clearGuest();
-    // Auto-sync platform profiles on registration/login
-    api.post('/analytics/sync/').catch(() => {});
+    _triggerBackgroundSync(true);
     return data.user;
   }, [_setUserAndCache]);
 
   // ── OAuth login (called by OAuthCallbackPage) ─────────────────────
   const loginFromOAuth = useCallback(async (access, refresh) => {
     api.setTokens(access, refresh);
-    const profile = await api.get('/auth/profile/', { noCache: true });
-    if (profile && typeof profile.streak === 'number' && profile.streak > 100) profile.streak = 1;
+    const profile = _normalizeProfile(await api.get('/auth/profile/', { noCache: true }));
     _setUserAndCache(profile);
     _clearGuest();
-    // Auto-sync platform profiles on login
-    api.post('/analytics/sync/').catch(() => {});
+    _triggerBackgroundSync(true);
     return profile;
   }, [_setUserAndCache]);
 

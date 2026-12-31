@@ -38,6 +38,9 @@ class Party(models.Model):
     class Meta:
         verbose_name_plural = 'parties'
         ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['status', 'ends_at'], name='chal_party_status_ends_idx'),
+        ]
 
     def __str__(self):
         return f'Party {self.code} ({self.status})'
@@ -73,13 +76,18 @@ class PartyMember(models.Model):
     class Meta:
         unique_together = [['party', 'user']]
         ordering = ['joined_at']
+        indexes = [
+            models.Index(fields=['party', 'is_spectator'], name='chal_member_party_spec_idx'),
+            models.Index(fields=['party', 'finished_at'], name='chal_member_party_fin_idx'),
+        ]
 
     def __str__(self):
         return f'{self.user.username} in {self.party.code}'
 
     @property
     def completed_count(self):
-        return self.completions.filter(verified=True).count()
+        # Iterate prefetched completions when available to avoid N+1 COUNT(*) queries
+        return sum(1 for c in self.completions.all() if c.verified)
 
 
 class PartyStrikeLog(models.Model):

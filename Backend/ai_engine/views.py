@@ -6,7 +6,7 @@ from users.throttles import AIThrottle
 from dsa.models import Problem
 from .models import AIRequest
 from .serializers import AIRequestSerializer
-from .services import call_ai, call_ai_pro, generate_plan
+from .services import call_ai_structured, generate_plan
 
 
 class _BaseAIView(APIView):
@@ -19,9 +19,12 @@ class _BaseAIView(APIView):
         serializer = AIRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        message    = serializer.validated_data['message']
-        problem_id = serializer.validated_data.get('problem_id')
-        problem    = None
+        message      = serializer.validated_data['message']
+        problem_id   = serializer.validated_data.get('problem_id')
+        code         = serializer.validated_data.get('code', '')
+        language     = serializer.validated_data.get('language', '')
+        error_output = serializer.validated_data.get('error_output', '')
+        problem      = None
 
         if problem_id:
             try:
@@ -31,9 +34,25 @@ class _BaseAIView(APIView):
 
         is_pro = self.use_pro or (getattr(request.user, 'plan_tier', 'basic') in ('plus', 'pro'))
         try:
-            fn          = call_ai_pro if is_pro else call_ai
-            ai_response = fn(self.request_type, message, problem)
+            ai_result = call_ai_structured(
+                self.request_type,
+                message,
+                problem=problem,
+                user=request.user,
+                is_pro=is_pro,
+                code=code,
+                language=language,
+                error_output=error_output,
+            )
         except RuntimeError as exc:
+            AIRequest.objects.create(
+                user=request.user,
+                problem=problem,
+                request_type=self.request_type,
+                user_input=message,
+                ai_response='',
+                status='error',
+            )
             return Response({'detail': str(exc)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
 
         AIRequest.objects.create(
@@ -41,10 +60,16 @@ class _BaseAIView(APIView):
             problem=problem,
             request_type=self.request_type,
             user_input=message,
-            ai_response=ai_response,
+            ai_response=ai_result.text,
+            provider=ai_result.provider,
+            model_name=ai_result.model,
+            prompt_tokens=ai_result.prompt_tokens,
+            completion_tokens=ai_result.completion_tokens,
+            latency_ms=ai_result.latency_ms,
+            status=ai_result.status,
         )
 
-        return Response({'response': ai_response})
+        return Response({'response': ai_result.text})
 
 
 class HintView(_BaseAIView):

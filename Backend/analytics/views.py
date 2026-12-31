@@ -405,24 +405,29 @@ def _sync_user_platforms_background(user_id):
 class SyncPlatformsView(APIView):
     """
     POST /api/analytics/sync/
-    Auto-syncs all connected platform profiles for the authenticated user in a background thread.
-    Returns 200 OK instantly (<5ms) without waiting for LeetCode/Codeforces network round-trips.
+    Enqueues an idempotent background platform sync job (1-minute bucket per user)
+    using a durable BackgroundJob record and bounded worker pool.
     """
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request):
-        user_id = request.user.id
-        thread = threading.Thread(
-            target=_sync_user_platforms_background,
-            args=(user_id,),
-            daemon=True,
-            name=f"platform-sync-user-{user_id}"
+        from django.utils import timezone
+        from .jobs import enqueue_job
+
+        minute_bucket = timezone.now().strftime('%Y%m%d%H%M')
+        idemp_key = f'user_sync:{request.user.id}:{minute_bucket}'
+        job, created = enqueue_job(
+            'user_platform_sync',
+            idemp_key,
+            user=request.user,
+            dispatch=True,
         )
-        thread.start()
 
         return Response({
             'status': 'ok',
-            'detail': 'Background platform sync dispatched.',
+            'detail': 'Background platform sync dispatched.' if created else 'Sync already queued for this minute.',
+            'job_id': job.id,
+            'job_status': job.status,
             'rating': request.user.rating,
         }, status=status.HTTP_200_OK)
 
@@ -477,12 +482,40 @@ class VerifySolvedView(APIView):
             return Response({'verified': False, 'detail': 'Unsupported platform.'})
 
         if verified:
-            VerifiedProblem.objects.create(
-                user=request.user,
-                platform=platform,
-                slug=slug,
-                is_plan=is_plan
-            )
+            from django.db import transaction
+            with transaction.atomic():
+                _, created = VerifiedProblem.objects.get_or_create(
+                    user=request.user,
+                    platform=platform,
+                    slug=slug,
+                    defaults={'is_plan': is_plan},
+                )
+                if not created:
+                    return Response({
+                        'verified': True,
+                        'already_credited': True,
+                        'points_awarded': 0,
+                        'new_rating': request.user.rating,
+                        'detail': 'Problem already solved. No points on resubmission.'
+                    })
+
+                # Determine difficulty if not provided
+                if not difficulty or difficulty not in ['easy', 'medium', 'hard']:
+                    from dsa.models import Problem
+                    p = Problem.objects.filter(slug=slug).first()
+                    if p and p.difficulty:
+                        difficulty = p.difficulty.lower()
+                    else:
+                        difficulty = 'easy'
+
+                # Solves receive 3 for easy, 4 for medium, 5 for hard (no extra bonus)
+                points = request.user.award_question_rating(difficulty)
+                cache.delete_many([
+                    f'analytics_dash:{request.user.id}',
+                    f'analytics_weak:{request.user.id}',
+                    'leaderboard_base:50',
+                    'leaderboard_base:200',
+                ])
 
             # Immediately update Redis accepted-slugs cache so solved-slugs/ reflects this instantaneously
             if platform == 'leetcode' and profile.handle:
@@ -491,18 +524,6 @@ class VerifySolvedView(APIView):
                 if isinstance(cached, list) and slug not in cached:
                     cached.append(slug)
                     cache.set(cache_key, cached, timeout=600)
-
-            # Determine difficulty if not provided
-            if not difficulty or difficulty not in ['easy', 'medium', 'hard']:
-                from dsa.models import Problem
-                p = Problem.objects.filter(slug=slug).first()
-                if p and p.difficulty:
-                    difficulty = p.difficulty.lower()
-                else:
-                    difficulty = 'easy'
-
-            # Solves receive 3 for easy, 4 for medium, 5 for hard (no extra bonus)
-            points = request.user.award_question_rating(difficulty)
 
             return Response({
                 'verified': True,
@@ -621,3 +642,46 @@ class RecordSolvedBatchView(APIView):
                     cache.set(cache_key, merged, timeout=600)
 
         return Response({'recorded': len(new_slugs), 'total': len(clean_slugs)})
+
+
+class AdaptiveRecommendationsView(APIView):
+    """
+    GET /api/analytics/recommendations/?limit=6
+    Returns explainable adaptive topic & problem recommendations driven by
+    TopicMastery, spaced-repetition due dates, and recurring mistakes.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        from .adaptive import build_adaptive_recommendations
+        try:
+            limit = max(1, min(int(request.query_params.get('limit', 6)), 20))
+        except (TypeError, ValueError):
+            limit = 6
+        return Response(build_adaptive_recommendations(request.user, limit=limit))
+
+
+class JobStatusView(APIView):
+    """
+    GET /api/analytics/jobs/<pk>/
+    Returns lifecycle status of a BackgroundJob owned by the authenticated user.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, pk):
+        from .models import BackgroundJob
+        job = BackgroundJob.objects.filter(pk=pk, user=request.user).first()
+        if not job:
+            return Response({'detail': 'Job not found.'}, status=status.HTTP_404_NOT_FOUND)
+        return Response({
+            'id': job.id,
+            'job_type': job.job_type,
+            'status': job.status,
+            'attempts': job.attempts,
+            'max_attempts': job.max_attempts,
+            'result': job.result,
+            'last_error': job.last_error,
+            'created_at': job.created_at,
+            'started_at': job.started_at,
+            'completed_at': job.completed_at,
+        })

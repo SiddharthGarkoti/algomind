@@ -57,7 +57,8 @@ class PartyMemberSerializer(serializers.ModelSerializer):
         return None
 
     def get_total_questions(self, obj):
-        return obj.party.questions.count()
+        # Use len(obj.party.questions.all()) to leverage prefetch_related('questions') instead of COUNT(*)
+        return len(obj.party.questions.all())
 
     def get_is_host(self, obj):
         return obj.user_id == obj.party.host_id
@@ -81,8 +82,8 @@ class PartySerializer(serializers.ModelSerializer):
                   'match_type', 'versus_mode', 'versus_topic', 'versus_selection', 'versus_q_data']
 
     def get_members(self, obj):
-        """Exclude spectators from leaderboard/active competitor list."""
-        members = obj.members.filter(is_spectator=False)
+        """Exclude spectators from leaderboard/active competitor list using prefetched members."""
+        members = [m for m in obj.members.all() if not m.is_spectator]
         return PartyMemberSerializer(members, many=True, context=self.context).data
 
     def get_all_members(self, obj):
@@ -90,7 +91,7 @@ class PartySerializer(serializers.ModelSerializer):
         return PartyMemberSerializer(obj.members.all(), many=True, context=self.context).data
 
     def get_member_count(self, obj):
-        return obj.members.filter(is_spectator=False).count()
+        return sum(1 for m in obj.members.all() if not m.is_spectator)
 
 
 class CreatePartySerializer(serializers.Serializer):

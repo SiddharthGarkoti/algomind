@@ -3,9 +3,12 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import DashboardLayout from '../../components/layout/DashboardLayout.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import api from '../../utils/api.js';
-import { ALL_CURRICULUM_CATALOG, CURRICULUM_CATEGORIES } from './curriculumCatalogData.js';
 import TeachingMentorPanel from '../../components/plan/TeachingMentorPanel.jsx';
 import MiloTutorPeek from '../../components/plan/MiloTutorPeek.jsx';
+
+let CURRICULUM_CATEGORIES = ['All'];
+let _catalogLoaded = false;
+let _catalogPromise = null;
 
 /* ══════════════════════════════════════════════════════════════════
    TOPIC LIBRARY — keyed by id.
@@ -829,12 +832,29 @@ const SLUG_TO_MASTER_II = {
 /* Default queue if backend has no weak areas (Arrays first) */
 const DEFAULT_QUEUE = ['arrays-1', 'dp-1', 'graphs-1', 'bsearch-1', 'twoptr-1', 'hash-1', 'trees-1', 'backtrack-1', 'bits-1', 'greedy-1', 'stack-1', 'sort-1', 'll-1'];
 
-const COMBINED_ALL_TOPICS = [
-  ...ALL_TOPICS,
-  ...ALL_CURRICULUM_CATALOG.filter(c => !ALL_TOPICS.some(t => t.id === c.id))
-];
+const COMBINED_ALL_TOPICS = [...ALL_TOPICS];
 
 const TOPIC_MAP = Object.fromEntries(COMBINED_ALL_TOPICS.map(t => [t.id, t]));
+
+function loadCurriculumCatalog() {
+  if (_catalogLoaded) return Promise.resolve();
+  if (_catalogPromise) return _catalogPromise;
+  _catalogPromise = import('./curriculumCatalogData.js').then((mod) => {
+    const existingIds = new Set(COMBINED_ALL_TOPICS.map((t) => t.id));
+    for (const item of (mod.ALL_CURRICULUM_CATALOG || [])) {
+      if (!existingIds.has(item.id)) {
+        COMBINED_ALL_TOPICS.push(item);
+        TOPIC_MAP[item.id] = item;
+        existingIds.add(item.id);
+      }
+    }
+    if (Array.isArray(mod.CURRICULUM_CATEGORIES)) {
+      CURRICULUM_CATEGORIES = mod.CURRICULUM_CATEGORIES;
+    }
+    _catalogLoaded = true;
+  });
+  return _catalogPromise;
+}
 const DIFF_COLOR = { Easy: '#6BBF97', Medium: '#D4A85E', Hard: '#D97777' };
 const DIFF_COLOR_LIGHT = { Easy: '#2F855A', Medium: '#A16207', Hard: '#B83232' };
 
@@ -1332,6 +1352,15 @@ function PlanViewPage({ theme, toggleTheme }) {
   const [verifying, setVerifying] = useState(null);
   const [toast, setToast] = useState(null);
   const [loadingTopics, setLoadingTopics] = useState(true);
+  const [, setCatalogVersion] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    loadCurriculumCatalog().then(() => {
+      if (active) setCatalogVersion((v) => v + 1);
+    });
+    return () => { active = false; };
+  }, []);
 
   // URL parameters & Teaching Mode
   const [searchParams] = useSearchParams();

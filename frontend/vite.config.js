@@ -31,6 +31,9 @@ export default defineConfig({
           if (id.includes('arenaQuestions')) {
             return 'arena-questions';
           }
+          if (id.includes('curriculumCatalogData')) {
+            return 'curriculum-catalog';
+          }
         },
       },
     },
