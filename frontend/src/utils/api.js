@@ -118,8 +118,34 @@ async function refreshAccessToken() {
   return refreshPromise;
 }
 
-// ── core request ─────────────────────────────────────────────────
-async function request(path, options = {}, retry = true) {
+// ── core request (with timeout, cancellation, & transient GET retry) ──
+const DEFAULT_TIMEOUT_MS = 20_000;
+
+function _buildAbortSignal(externalSignal, timeoutMs) {
+  const controller = new AbortController();
+  const timer = timeoutMs > 0
+    ? setTimeout(() => controller.abort(new DOMException('Request timeout', 'TimeoutError')), timeoutMs)
+    : null;
+
+  const onExternalAbort = () => controller.abort(externalSignal?.reason);
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort(externalSignal.reason);
+    } else {
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
+
+  return {
+    signal: controller.signal,
+    cleanup: () => {
+      if (timer) clearTimeout(timer);
+      if (externalSignal) externalSignal.removeEventListener('abort', onExternalAbort);
+    },
+  };
+}
+
+async function request(path, options = {}, retry = true, transientRetries = 1) {
   const token = getToken();
   const headers = {
     'Content-Type': 'application/json',
@@ -127,7 +153,34 @@ async function request(path, options = {}, retry = true) {
   };
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
-  const res = await fetch(`${BASE}${path}`, { ...options, headers });
+  const method = (options.method || 'GET').toUpperCase();
+  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const { signal, cleanup } = _buildAbortSignal(options.signal, timeoutMs);
+
+  let res;
+  try {
+    res = await fetch(`${BASE}${path}`, { ...options, headers, signal });
+  } catch (err) {
+    cleanup();
+    if (err?.name === 'TimeoutError') {
+      throw { detail: 'Request timed out. Please try again.', isTimeout: true };
+    }
+    if (err?.name === 'AbortError') {
+      throw err;
+    }
+    if (method === 'GET' && transientRetries > 0) {
+      await new Promise((r) => setTimeout(r, 400));
+      return request(path, options, retry, transientRetries - 1);
+    }
+    throw { detail: 'Network error. Please check your connection.', isNetworkError: true };
+  }
+  cleanup();
+
+  // Retry idempotent GET once on transient gateway/service errors
+  if (method === 'GET' && [502, 503, 504].includes(res.status) && transientRetries > 0) {
+    await new Promise((r) => setTimeout(r, 400));
+    return request(path, options, retry, transientRetries - 1);
+  }
 
   // Attempt a single token refresh on 401
   if (res.status === 401 && retry) {
@@ -256,19 +309,37 @@ const api = {
     return fetchPromise;
   },
   post: async (path, body, options = {}) => {
-    if (!options?.skipClearCache) clearApiCache();
+    if (!options?.skipClearCache) {
+      if (Array.isArray(options?.invalidatePrefixes)) {
+        options.invalidatePrefixes.forEach((p) => clearApiCache(p));
+      } else {
+        clearApiCache();
+      }
+    }
     return request(path, { ...options, method: 'POST', body: JSON.stringify(body) });
   },
   put: async (path, body, options = {}) => {
-    clearApiCache();
+    if (Array.isArray(options?.invalidatePrefixes)) {
+      options.invalidatePrefixes.forEach((p) => clearApiCache(p));
+    } else {
+      clearApiCache();
+    }
     return request(path, { ...options, method: 'PUT', body: JSON.stringify(body) });
   },
   patch: async (path, body, options = {}) => {
-    clearApiCache();
+    if (Array.isArray(options?.invalidatePrefixes)) {
+      options.invalidatePrefixes.forEach((p) => clearApiCache(p));
+    } else {
+      clearApiCache();
+    }
     return request(path, { ...options, method: 'PATCH', body: JSON.stringify(body) });
   },
   delete: async (path, options = {}) => {
-    clearApiCache();
+    if (Array.isArray(options?.invalidatePrefixes)) {
+      options.invalidatePrefixes.forEach((p) => clearApiCache(p));
+    } else {
+      clearApiCache();
+    }
     return request(path, { ...options, method: 'DELETE' });
   },
   patchForm: async (path, formData) => {

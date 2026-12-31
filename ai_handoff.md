@@ -55,6 +55,15 @@ This file tracks every code change, feature implementation, refactor, and archit
 
 ## Change Log
 
+### [2026-12-31 15:14] `feat`: Phase 5 API resilience, ArenaIDE autosave & AsyncState component
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `frontend/src/utils/api.js` — Added 20s `AbortController` timeout (`_buildAbortSignal`), caller `options.signal` cancellation forwarding, 1-retry with 400ms backoff for idempotent `GET` on `502/503/504`/network errors, normalized timeout/network error objects, and `options.invalidatePrefixes` for scoped mutation cache invalidation.
+  - `frontend/src/components/IDE/ArenaIDE.jsx` — Added debounced (`400ms`) `localStorage` draft autosave and automatic recovery keyed by `algomind_ide_draft_v1:<uid>:<questionKey>:<language>`.
+  - `frontend/src/components/common/AsyncState.jsx` — Added reusable accessible (`role="status"`, `role="alert"`) Loading / Error / Empty state UI component.
+- **Verification:** `npm run build` (`vite build`) passed (`110 modules transformed`, `built in 3.66s`).
+- **Next Steps:** Await user approval before starting Phase 6.
+
 ### [2026-12-31 15:10] `perf`: Phase 4 frontend performance, code splitting & cache efficiency
 - **Branch:** `ninja`
 - **Files Changed:**
