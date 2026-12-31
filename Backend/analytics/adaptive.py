@@ -168,6 +168,19 @@ def build_adaptive_recommendations(user, limit: int = 6, now=None) -> dict:
                 .first()
             )
 
+        suggested = None
+        if candidate is not None:
+            from ai_engine.patterns import identify_problem_patterns
+            pat = identify_problem_patterns(candidate)
+            suggested = {
+                'id': candidate.id,
+                'title': candidate.title,
+                'slug': candidate.slug,
+                'difficulty': candidate.difficulty,
+                'patterns': [p['slug'] for p in pat['patterns']],
+                'prerequisites': pat['prerequisites'],
+            }
+
         recommendations.append({
             'topic_slug': tm.topic_slug,
             'topic_name': tm.topic_name,
@@ -176,12 +189,7 @@ def build_adaptive_recommendations(user, limit: int = 6, now=None) -> dict:
             'mastery_score': tm.mastery_score,
             'recommended_difficulty': tm.recommended_difficulty,
             'interval_days': tm.interval_days,
-            'suggested_problem': {
-                'id': candidate.id,
-                'title': candidate.title,
-                'slug': candidate.slug,
-                'difficulty': candidate.difficulty,
-            } if candidate else None,
+            'suggested_problem': suggested,
         })
 
     return {

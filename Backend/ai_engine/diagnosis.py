@@ -262,6 +262,12 @@ def diagnose_learner_struggle(
     diagnosis['mode'] = resolved_mode
     diagnosis['is_recurring_misconception'] = is_recurring
 
+    if diagnosis['category'] == 'pattern_recognition' and (problem is not None or message):
+        from .patterns import check_pattern_prerequisites, identify_problem_patterns
+        pat = identify_problem_patterns(problem, statement=message)
+        diagnosis['identified_patterns'] = pat['patterns']
+        diagnosis['missing_prerequisites'] = check_pattern_prerequisites(user, pat['prerequisites'])
+
     if (
         update_profile
         and diagnosis['sufficient_evidence']

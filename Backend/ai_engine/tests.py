@@ -631,3 +631,70 @@ class LearningEvaluationEngineTests(TestCase):
         res_tutor = client.get('/api/ai/evaluate/tutor/')
         self.assertEqual(res_tutor.status_code, status.HTTP_200_OK)
         self.assertEqual(res_tutor.data['trend'], 'improving')
+
+
+class PatternIntelligenceTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user(
+            username='pat_user', email='pat@example.com', password='Password123!'
+        )
+
+    def test_multi_pattern_classification_and_taxonomy_validation(self):
+        from .patterns import PATTERN_TAXONOMY, identify_problem_patterns
+
+        res = identify_problem_patterns(
+            statement='Find the longest contiguous subarray with prefix sum equal to k.',
+            constraints='1 <= nums.length <= 10^5',
+        )
+        slugs = [p['slug'] for p in res['patterns']]
+        self.assertTrue(all(s in PATTERN_TAXONOMY for s in slugs))
+        self.assertIn('sliding_window', slugs)
+        self.assertIn('prefix_sum', slugs)
+        self.assertTrue(len(res['prerequisites']) >= 1)
+
+    def test_prerequisites_related_problems_progression_and_api(self):
+        from dsa.models import Submission, Tag
+        from .diagnosis import diagnose_learner_struggle
+
+        tag = Tag.objects.create(name='Sliding Window')
+        p_hard = Problem.objects.create(
+            title='Min Window Substring', slug='min-window',
+            description='Longest/minimum substring window.', difficulty='hard', is_active=True
+        )
+        p_easy = Problem.objects.create(
+            title='Max Avg Subarray', slug='max-avg-subarray',
+            description='Contiguous subarray window.', difficulty='easy', is_active=True
+        )
+        p_med = Problem.objects.create(
+            title='Longest Substring', slug='longest-substring',
+            description='Sliding window substring.', difficulty='medium', is_active=True
+        )
+        for p in (p_hard, p_easy, p_med):
+            p.tags.add(tag)
+
+        # Solve easy problem -> excluded from related_problems
+        Submission.objects.create(user=self.user, problem=p_easy, code='x', language='python', status='accepted')
+
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+        res = client.post(
+            '/api/ai/patterns/',
+            {'statement': 'Find longest contiguous substring window', 'constraints': '1 <= n <= 10^5'},
+            format='json',
+        )
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data['primary_pattern'], 'sliding_window')
+        self.assertIn('hashing', res.data['missing_prerequisites'])
+        related_diffs = [r['difficulty'] for r in res.data['related_problems']]
+        self.assertEqual(related_diffs, ['medium', 'hard'])
+
+        # Diagnosis integration for pattern_recognition
+        diag = diagnose_learner_struggle(
+            self.user, 'tutor',
+            message='Which pattern should I use for this contiguous subarray problem?',
+            problem=p_med,
+        )
+        self.assertEqual(diag['category'], 'pattern_recognition')
+        self.assertIn('identified_patterns', diag)
+        self.assertIn('missing_prerequisites', diag)

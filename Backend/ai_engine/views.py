@@ -305,6 +305,47 @@ class LearningEvaluationView(APIView):
         return Response(evaluate_all_modes(request.user))
 
 
+class PatternIntelligenceView(APIView):
+    """
+    POST /api/ai/patterns/
+    Identifies problem-solving patterns, prerequisites, missing prerequisites,
+    and related problems in increasing difficulty.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        problem = None
+        problem_id = request.data.get('problem_id')
+        if problem_id:
+            try:
+                problem = Problem.objects.get(id=problem_id, is_active=True)
+            except Problem.DoesNotExist:
+                return Response({'detail': 'Problem not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        from .patterns import (
+            check_pattern_prerequisites,
+            find_related_problems,
+            identify_problem_patterns,
+        )
+        pat = identify_problem_patterns(
+            problem,
+            statement=str(request.data.get('statement', '') or ''),
+            constraints=str(request.data.get('constraints', '') or ''),
+            examples=str(request.data.get('examples', '') or ''),
+        )
+        missing_prereqs = check_pattern_prerequisites(request.user, pat['prerequisites'])
+        related = find_related_problems(
+            request.user,
+            problem=problem,
+            pattern_slugs=[p['slug'] for p in pat['patterns']],
+        )
+        return Response({
+            **pat,
+            'missing_prerequisites': missing_prereqs,
+            'related_problems': related,
+        }, status=status.HTTP_200_OK)
+
+
 class StrategyView(APIView):
     """
     POST /api/ai/strategy/
@@ -431,3 +472,44 @@ class LearningEvaluationView(APIView):
             return Response(evaluate_mode_learning(request.user, resolved))
 
         return Response(evaluate_all_modes(request.user))
+
+
+class PatternIntelligenceView(APIView):
+    """
+    POST /api/ai/patterns/
+    Identifies problem-solving patterns, prerequisites, missing prerequisites,
+    and related problems in increasing difficulty.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        problem = None
+        problem_id = request.data.get('problem_id')
+        if problem_id:
+            try:
+                problem = Problem.objects.get(id=problem_id, is_active=True)
+            except Problem.DoesNotExist:
+                return Response({'detail': 'Problem not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        from .patterns import (
+            check_pattern_prerequisites,
+            find_related_problems,
+            identify_problem_patterns,
+        )
+        pat = identify_problem_patterns(
+            problem,
+            statement=str(request.data.get('statement', '') or ''),
+            constraints=str(request.data.get('constraints', '') or ''),
+            examples=str(request.data.get('examples', '') or ''),
+        )
+        missing_prereqs = check_pattern_prerequisites(request.user, pat['prerequisites'])
+        related = find_related_problems(
+            request.user,
+            problem=problem,
+            pattern_slugs=[p['slug'] for p in pat['patterns']],
+        )
+        return Response({
+            **pat,
+            'missing_prerequisites': missing_prereqs,
+            'related_problems': related,
+        }, status=status.HTTP_200_OK)

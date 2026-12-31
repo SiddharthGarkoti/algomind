@@ -55,6 +55,17 @@ This file tracks every code change, feature implementation, refactor, and archit
 
 ## Change Log
 
+### [2026-12-31 16:11] `feat`: MILO Problem-Solving Pattern Intelligence
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/ai_engine/patterns.py` — Added `PATTERN_TAXONOMY`, multi-pattern `identify_problem_patterns()` (from `Problem` tags/statement/constraints/examples), evidence-based `get_learner_pattern_proficiency()`, `check_pattern_prerequisites()`, and `find_related_problems()` (ordered `easy -> medium -> hard`, excluding solved problems).
+  - `Backend/ai_engine/diagnosis.py` — Enriched `pattern_recognition` diagnoses with `identified_patterns` and `missing_prerequisites`.
+  - `Backend/analytics/adaptive.py` — Enriched `build_adaptive_recommendations()` `suggested_problem` payloads with `patterns` and `prerequisites`.
+  - `Backend/ai_engine/views.py` & `urls.py` — Added `POST /api/ai/patterns/` (`PatternIntelligenceView`).
+  - `Backend/ai_engine/tests.py` — Added 2 `PatternIntelligenceTests` covering multi-pattern taxonomy validation, prerequisites, increasing-difficulty related problems, and diagnosis integration.
+- **Verification:** `manage.py check` (0 issues) and `manage.py test ai_engine analytics -v 2` (32/32 passed).
+- **Next Steps:** Await user approval before proceeding.
+
 ### [2026-12-31 16:08] `feat`: MILO Learning Evaluation Engine
 - **Branch:** `ninja`
 - **Files Changed:**

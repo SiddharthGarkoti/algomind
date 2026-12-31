@@ -3,7 +3,7 @@ from .views import (
     HintView, ExplainView, DebugView, GeneratePlanView, TTSView, STTView,
     LearnerProfileView, DiagnoseView, StrategyView,
     ActiveLearningStartView, ActiveLearningSubmitView,
-    LearningEvaluationView,
+    LearningEvaluationView, PatternIntelligenceView,
 )
 
 urlpatterns = [
@@ -21,4 +21,5 @@ urlpatterns = [
     path('active-learning/submit/',      ActiveLearningSubmitView.as_view(), name='ai_active_submit'),
     path('evaluate/',                    LearningEvaluationView.as_view(),   name='ai_evaluate_all'),
     path('evaluate/<str:mode>/',         LearningEvaluationView.as_view(),   name='ai_evaluate_mode'),
+    path('patterns/',                    PatternIntelligenceView.as_view(),  name='ai_patterns'),
 ]
