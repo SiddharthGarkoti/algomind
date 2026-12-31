@@ -21,11 +21,13 @@ jobs:
           cache-dependency-path: Backend/requirements.txt
       - name: Install dependencies
         run: pip install -r requirements.txt
-      - name: Django system check
+      - name: Django system & migration checks
         env:
           ENVIRONMENT: development
           SECRET_KEY: ci-test-secret-key
-        run: python manage.py check
+        run: |
+          python manage.py check
+          python manage.py makemigrations --check --dry-run
       - name: Run backend test suite
         env:
           ENVIRONMENT: development

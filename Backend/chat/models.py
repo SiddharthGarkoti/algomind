@@ -16,6 +16,10 @@ class ChatMessage(models.Model):
 
     class Meta:
         ordering = ['created_at']
+        indexes = [
+            models.Index(fields=['receiver', 'read'], name='chat_msg_receiver_read_idx'),
+            models.Index(fields=['sender', 'receiver', 'created_at'], name='chat_msg_convo_idx'),
+        ]
 
     def __str__(self):
         return f"{self.sender.username} → {self.receiver.username}: {self.text[:40]}"

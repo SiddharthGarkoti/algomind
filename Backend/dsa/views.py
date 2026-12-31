@@ -165,7 +165,6 @@ class SubmitView(APIView):
         )
 
 
-from .runner import execute_code
 from .sandbox import execute_in_sandbox
 
 

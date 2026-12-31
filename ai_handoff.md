@@ -55,6 +55,17 @@ This file tracks every code change, feature implementation, refactor, and archit
 
 ## Change Log
 
+### [2026-12-31 16:36] `chore`: resolve remaining technical debt & migration drift
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/dsa/runner.py` (deleted) & `Backend/dsa/views.py` — Removed legacy in-process `subprocess` runner and dead import.
+  - `Backend/analytics/models.py`, `migrations/0009_rename_indexes.py`, `Backend/chat/models.py` — Declared `Meta.indexes` on `PlatformProfile`, `TopicStats` (renamed via `RenameIndex` to <=30-char `ana_pp_user_plat_idx` / `ana_ts_prof_slug_idx` for `models.E034` compliance), and `ChatMessage` (`chat_msg_receiver_read_idx` / `chat_msg_convo_idx`) so `makemigrations --check --dry-run` is clean.
+  - `.github/workflows/ci.yml` — Re-enabled `python manage.py makemigrations --check --dry-run` in CI.
+  - `Backend/analytics/management/commands/backfill_topic_mastery.py` — Added historical `TopicMastery` backfill command.
+  - `Backend/ai_engine/misconceptions.py` — Expanded `SEED_MISCONCEPTIONS` from 6 to 10 curated DSA entries (`dp-missing-base-case`, `two-pointers-unsorted-assumption`, `heap-wrong-comparator-polarity`, `recursion-missing-null-guard`).
+- **Verification:**
+  - `manage.py check` (0 issues), `makemigrations --check --dry-run` (No changes detected), `manage.py test` across all 8 backend apps (**61/61 passed** in `93.321s`), `evaluator.py` (**8/8 passed**), `frontend` `npm run build` (**Passed**).
+
 ### [2026-12-31 16:31] `feat`: MILO Learning Effectiveness Experimentation
 - **Branch:** `ninja`
 - **Files Changed:**
