@@ -16,6 +16,7 @@ from functools import lru_cache
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 SUITES_DIR = os.path.join(BASE_DIR, 'testsuites')
 GEN_SPECS_PATH = os.path.join(BASE_DIR, 'generated_specs.json.gz')
+LC_GT_PATH = os.path.join(BASE_DIR, 'lc_ground_truth.json.gz')
 
 
 def _safe_slug(slug: str) -> str:
@@ -37,6 +38,15 @@ def _load_generated_specs():
     if not os.path.exists(GEN_SPECS_PATH):
         return {}
     with gzip.open(GEN_SPECS_PATH, 'rt', encoding='utf-8') as f:
+        data = json.load(f)
+    return data if isinstance(data, dict) else {}
+
+
+@lru_cache(maxsize=1)
+def _load_lc_ground_truth():
+    if not os.path.exists(LC_GT_PATH):
+        return {}
+    with gzip.open(LC_GT_PATH, 'rt', encoding='utf-8') as f:
         data = json.load(f)
     return data if isinstance(data, dict) else {}
 
@@ -557,7 +567,11 @@ def get_test_suite(slug: str):
     curated = _load_curated_suite(key)
     if curated:
         return curated
-    return expand_generated_suite(key)
+    gen = expand_generated_suite(key)
+    if gen:
+        return gen
+    lc = _load_lc_ground_truth().get(key)
+    return lc if lc else None
 
 
 def get_suite_count(slug: str) -> int:

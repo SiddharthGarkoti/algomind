@@ -40,3 +40,24 @@
   python manage.py check
   ```
 - Verify backup integrity periodically on staging rather than waiting for an incident.
+
+## 6. Deploying Multi-Language Compilers via Docker (Render)
+The default Python runtime on Render only includes Python 3. To enable real **C++ (`g++ -std=c++14`), Java (`javac`/`java`), and JavaScript (`node`)** execution in the Arena & Versus IDEs, switch the backend web service to Docker using `Backend/Dockerfile`:
+
+1. Open your **Render Dashboard** → select the backend service (`algomind-backend`).
+2. Go to **Settings** → **Build & Deploy**:
+   - **Runtime:** `Docker` (note: if Render doesn't let you toggle an existing Python service, create a new **Web Service** pointing at the same repo).
+   - **Root Directory:** `Backend`
+   - **Dockerfile Path:** `Dockerfile`
+   - **Docker Command:** leave blank (uses the `CMD` in `Backend/Dockerfile`: runs `migrate --noinput` and starts Gunicorn).
+3. Copy your existing environment variables (`DATABASE_URL`, `REDIS_URL`, `SECRET_KEY`, `ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, `ENVIRONMENT=production`, `DEBUG=False`, etc.) and click **Deploy**.
+4. Verify multi-language execution after deploy:
+   - `GET /api/health/` returns `{"status": "ok"}`.
+   - Run a quick C++, Java, Python, and JS snippet in Arena IDE.
+
+**Local Docker test (optional):**
+```bash
+cd Backend
+docker build -t algomind-backend .
+docker run --rm -p 8000:8000 --env-file .env algomind-backend
+```
