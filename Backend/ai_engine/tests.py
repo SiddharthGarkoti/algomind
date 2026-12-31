@@ -175,3 +175,109 @@ class AIEngineTests(TestCase):
         self.assertEqual(res.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
         err_req = AIRequest.objects.filter(user=self.user, status='error').first()
         self.assertIsNotNone(err_req)
+
+
+class LearnerUnderstandingEngineTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username='lue_user', email='lue@example.com', password='Password123!'
+        )
+        self.other = User.objects.create_user(
+            username='lue_other', email='lue_other@example.com', password='Password123!'
+        )
+        self.problem = Problem.objects.create(
+            title='Valid Parentheses',
+            slug='valid-parentheses',
+            description='Check balanced brackets.',
+            difficulty='easy',
+            is_active=True,
+        )
+
+    def test_five_profiles_are_independent_and_mode_isolated_in_context(self):
+        from .learner import record_learner_observation
+        from .models import LearnerModeProfile
+
+        record_learner_observation(
+            self.user, 'debug', evidence_type='verified_submission',
+            mistake='IndexError off-by-one', gap='stack', idempotency_key='m1'
+        )
+        record_learner_observation(
+            self.user, 'tutor', evidence_type='interaction',
+            ability='Identified stack invariant', progress_delta=0.2, idempotency_key='m2'
+        )
+        record_learner_observation(
+            self.user, 'analysis', evidence_type='verified_assessment',
+            skill='time-complexity', progress_delta=0.3, idempotency_key='m3'
+        )
+        record_learner_observation(
+            self.user, 'coach', evidence_type='interaction',
+            gap='consistency', idempotency_key='m4'
+        )
+        record_learner_observation(
+            self.user, 'mock_interview', evidence_type='ai_inferred',
+            mistake='skipped edge cases', idempotency_key='m5'
+        )
+
+        self.assertEqual(LearnerModeProfile.objects.filter(user=self.user).count(), 5)
+
+        debug_msgs = build_messages('debug', 'Why?', user=self.user)
+        tutor_msgs = build_messages('hint', 'Next step?', user=self.user)
+        analysis_msgs = build_messages('explain', 'Big-O?', user=self.user)
+
+        self.assertIn('IndexError off-by-one', debug_msgs[0]['content'])
+        self.assertNotIn('IndexError off-by-one', tutor_msgs[0]['content'])
+        self.assertIn('Identified stack invariant', tutor_msgs[0]['content'])
+        self.assertNotIn('Identified stack invariant', analysis_msgs[0]['content'])
+
+    def test_verified_vs_inferred_confidence_and_idempotency_and_history(self):
+        from .learner import record_learner_observation
+        from .models import LearnerObservation
+
+        p1, c1 = record_learner_observation(
+            self.user, 'tutor', evidence_type='verified_submission',
+            topic_slug='stack', gap='empty-stack', progress_delta=0.2, idempotency_key='dup-key'
+        )
+        self.assertTrue(c1)
+        self.assertEqual(p1.verified_obs_count, 1)
+        self.assertEqual(p1.inferred_obs_count, 0)
+        self.assertGreater(p1.confidence, 0.9)
+
+        # Duplicate idempotency_key must not double-count
+        p2, c2 = record_learner_observation(
+            self.user, 'tutor', evidence_type='verified_submission',
+            topic_slug='stack', gap='empty-stack', progress_delta=0.2, idempotency_key='dup-key'
+        )
+        self.assertFalse(c2)
+        self.assertEqual(p2.verified_obs_count, 1)
+
+        # AI-inferred assumption on same gap must not overwrite verified evidence_type or lower entry confidence
+        p3, c3 = record_learner_observation(
+            self.user, 'tutor', evidence_type='ai_inferred',
+            topic_slug='stack', gap='empty-stack', idempotency_key='inf-key'
+        )
+        self.assertTrue(c3)
+        self.assertEqual(p3.inferred_obs_count, 1)
+        self.assertEqual(p3.knowledge_gaps[0]['evidence_type'], 'verified_submission')
+        self.assertEqual(p3.knowledge_gaps[0]['confidence'], 0.95)
+        self.assertEqual(LearnerObservation.objects.filter(user=self.user, mode='tutor').count(), 2)
+
+    def test_learner_profile_api_enforces_ownership(self):
+        from .learner import record_learner_observation
+        record_learner_observation(
+            self.other, 'debug', evidence_type='verified_submission',
+            mistake='other_secret_mistake', idempotency_key='other-1'
+        )
+
+        anon = APIClient()
+        self.assertEqual(anon.get('/api/ai/learner-profiles/').status_code, status.HTTP_401_UNAUTHORIZED)
+
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+        res = client.get('/api/ai/learner-profiles/debug/')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data['mode'], 'debug')
+        self.assertEqual(res.data['recurring_mistakes'], [])
+
+        all_res = client.get('/api/ai/learner-profiles/')
+        self.assertEqual(all_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(all_res.data['profiles']), 5)

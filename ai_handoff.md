@@ -55,6 +55,18 @@ This file tracks every code change, feature implementation, refactor, and archit
 
 ## Change Log
 
+### [2026-12-31 15:56] `feat`: MILO Learner Understanding Engine (5 mode-isolated profiles)
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/ai_engine/models.py` & `migrations/0003_learnermodeprofile_learnerobservation_and_more.py` — Added `LearnerModeProfile` (`unique_together = ['user', 'mode']` for `tutor`, `debug`, `analysis`, `coach`, `mock_interview`) and immutable `LearnerObservation` history log (`idempotency_key` unique, `evidence_type` separating `verified_submission`/`verified_assessment` from `interaction` and `ai_inferred`).
+  - `Backend/ai_engine/learner.py` — Added `resolve_mode()`, `get_or_create_mode_profile()`, atomic/idempotent `record_learner_observation()`, and `get_mode_context_summary()`.
+  - `Backend/ai_engine/context.py` — Integrated mode-isolated `get_mode_context_summary(user, request_type)` into `_format_learner_summary()`.
+  - `Backend/ai_engine/views.py` & `urls.py` — Wired interaction observations into `_BaseAIView.post` and added owner-scoped `GET /api/ai/learner-profiles/` and `GET /api/ai/learner-profiles/<mode>/`.
+  - `Backend/dsa/views.py` — Wired `SubmitView.post` to record `verified_submission` observations into `tutor` (accepted) or `debug` (wrong/error).
+  - `Backend/ai_engine/tests.py` — Added 3 `LearnerUnderstandingEngineTests` covering 5-profile independence, mode-isolated context, verified vs AI-inferred confidence, idempotency, history preservation, and API ownership.
+- **Verification:** `manage.py check` (0 issues) and `manage.py test ai_engine dsa -v 2` (15/15 passed).
+- **Next Steps:** Await user approval before implementing diagnosis, teaching strategy, or evaluation components.
+
 ### [2026-12-31 15:48] `fix`: update CI Python version to 3.12 for Django 6.0.1
 - **Branch:** `ninja`
 - **Files Changed:**

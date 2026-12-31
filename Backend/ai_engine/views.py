@@ -55,7 +55,7 @@ class _BaseAIView(APIView):
             )
             return Response({'detail': str(exc)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
 
-        AIRequest.objects.create(
+        ai_req = AIRequest.objects.create(
             user=request.user,
             problem=problem,
             request_type=self.request_type,
@@ -67,6 +67,20 @@ class _BaseAIView(APIView):
             completion_tokens=ai_result.completion_tokens,
             latency_ms=ai_result.latency_ms,
             status=ai_result.status,
+        )
+
+        from .learner import record_learner_observation
+        topic_slug = problem.slug if problem else ''
+        record_learner_observation(
+            request.user,
+            self.request_type,
+            evidence_type='interaction',
+            topic_slug=topic_slug,
+            skill=topic_slug,
+            gap=topic_slug if self.request_type in ('hint', 'debug') and topic_slug else '',
+            progress_delta=0.02,
+            idempotency_key=f'ai_req:{ai_req.id}',
+            metadata={'problem_id': problem.id if problem else None},
         )
 
         return Response({'response': ai_result.text})
@@ -184,3 +198,46 @@ class STTView(APIView):
         from .speech import transcribe_speech
         result = transcribe_speech(audio, context=context)
         return Response(result)
+
+
+class LearnerProfileView(APIView):
+    """
+    GET /api/ai/learner-profiles/
+    GET /api/ai/learner-profiles/<mode>/
+    Returns mode-isolated learner profiles owned by the authenticated user.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, mode=None):
+        from .learner import resolve_mode
+        from .models import LearnerModeProfile, LEARNER_MODES
+
+        valid_modes = {m for m, _ in LEARNER_MODES}
+        if mode is not None:
+            resolved = resolve_mode(mode)
+            if mode not in valid_modes and resolved not in valid_modes:
+                return Response({'detail': 'Invalid learner mode.'}, status=status.HTTP_400_BAD_REQUEST)
+            p, _ = LearnerModeProfile.objects.get_or_create(user=request.user, mode=resolved)
+            return Response(self._serialize(p))
+
+        profiles = [
+            self._serialize(LearnerModeProfile.objects.get_or_create(user=request.user, mode=m)[0])
+            for m, _ in LEARNER_MODES
+        ]
+        return Response({'profiles': profiles})
+
+    @staticmethod
+    def _serialize(p):
+        return {
+            'mode': p.mode,
+            'skills': p.skills,
+            'knowledge_gaps': p.knowledge_gaps,
+            'recurring_mistakes': p.recurring_mistakes,
+            'demonstrated_abilities': p.demonstrated_abilities,
+            'progress_score': p.progress_score,
+            'confidence': p.confidence,
+            'verified_obs_count': p.verified_obs_count,
+            'inferred_obs_count': p.inferred_obs_count,
+            'interaction_count': p.interaction_count,
+            'updated_at': p.updated_at,
+        }

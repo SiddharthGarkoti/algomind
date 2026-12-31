@@ -14,12 +14,19 @@ def estimate_tokens(text: str) -> int:
     return max(1, len(text or '') // 4)
 
 
-def _format_learner_summary(user) -> str:
+def _format_learner_summary(user, request_type: str = 'hint') -> str:
     if user is None or not getattr(user, 'pk', None):
         return ''
     rating = getattr(user, 'rating', 1000)
     level = getattr(user, 'level', 1)
     summary = f"Rating {rating}, Level {level}"
+    try:
+        from .learner import get_mode_context_summary
+        mode_summary = get_mode_context_summary(user, request_type)
+        if mode_summary:
+            summary += f"; {mode_summary}"
+    except Exception:
+        pass
     try:
         from analytics.models import TopicMastery
         weak = list(
@@ -51,11 +58,11 @@ def build_messages(
 ) -> list[dict]:
     """
     Assembles a bounded multi-turn message list:
-    - System prompt (with problem statement, constraints, examples, and learner level)
+    - System prompt (with problem statement, constraints, examples, and mode-isolated learner profile)
     - Recent user-isolated conversation turns for the same problem
     - Current user message (with optional user code / runtime error context)
     """
-    learner_summary = _format_learner_summary(user)
+    learner_summary = _format_learner_summary(user, request_type=request_type)
     system_prompt = get_system_prompt(request_type, problem=problem, learner_summary=learner_summary)
 
     extra_parts = []

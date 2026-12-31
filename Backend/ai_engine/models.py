@@ -35,3 +35,83 @@ class AIRequest(models.Model):
 
     def __str__(self):
         return f"{self.user.username} | {self.request_type} | {self.created_at:%Y-%m-%d}"
+
+
+LEARNER_MODES = [
+    ('tutor',          'Tutor'),
+    ('debug',          'Debug'),
+    ('analysis',       'Analysis'),
+    ('coach',          'Coach'),
+    ('mock_interview', 'Mock Interview'),
+]
+
+EVIDENCE_TYPES = [
+    ('verified_submission', 'Verified Submission'),
+    ('verified_assessment', 'Verified Assessment'),
+    ('interaction',         'Interaction'),
+    ('ai_inferred',         'AI Inferred'),
+]
+
+
+class LearnerModeProfile(models.Model):
+    """
+    Mode-isolated learner profile for MILO (Tutor, Debug, Analysis, Coach, Mock Interview).
+    Tracks mode-specific skills, knowledge gaps, recurring mistakes, demonstrated abilities,
+    and progress with confidence separation between verified evidence and AI assumptions.
+    """
+    user                   = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='milo_mode_profiles'
+    )
+    mode                   = models.CharField(max_length=20, choices=LEARNER_MODES)
+    skills                 = models.JSONField(default=dict, blank=True)       # {topic_slug: {score, verified_count, inferred_count}}
+    knowledge_gaps         = models.JSONField(default=list, blank=True)       # list of {name, evidence_type, confidence, count}
+    recurring_mistakes     = models.JSONField(default=list, blank=True)       # list of {name, count, last_seen}
+    demonstrated_abilities = models.JSONField(default=list, blank=True)       # list of {name, count, confidence}
+    progress_score         = models.FloatField(default=0.0)                   # [0.0, 1.0]
+    confidence             = models.FloatField(default=0.0)                   # [0.0, 1.0] aggregate profile confidence
+    verified_obs_count     = models.PositiveIntegerField(default=0)
+    inferred_obs_count     = models.PositiveIntegerField(default=0)
+    interaction_count      = models.PositiveIntegerField(default=0)
+    updated_at             = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ['user', 'mode']
+        indexes = [
+            models.Index(fields=['user', 'mode'], name='ai_lmp_user_mode_idx'),
+        ]
+
+    def __str__(self):
+        return f"{self.user.username} | {self.mode} (progress={self.progress_score:.2f})"
+
+
+class LearnerObservation(models.Model):
+    """
+    Immutable historical log of learning observations feeding a LearnerModeProfile.
+    Enforces idempotency via idempotency_key to prevent duplicate or conflicting updates.
+    """
+    profile         = models.ForeignKey(
+        LearnerModeProfile, on_delete=models.CASCADE, related_name='observations'
+    )
+    user            = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='learner_observations'
+    )
+    mode            = models.CharField(max_length=20, choices=LEARNER_MODES)
+    evidence_type   = models.CharField(max_length=24, choices=EVIDENCE_TYPES)
+    idempotency_key = models.CharField(max_length=120, unique=True, null=True, blank=True)
+    topic_slug      = models.CharField(max_length=100, blank=True, default='')
+    signal_kind     = models.CharField(max_length=30, blank=True, default='interaction')
+    signal_label    = models.CharField(max_length=150, blank=True, default='')
+    confidence      = models.FloatField(default=0.5)
+    progress_delta  = models.FloatField(default=0.0)
+    metadata        = models.JSONField(default=dict, blank=True)
+    created_at      = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['profile', '-created_at'], name='ai_lobs_prof_created_idx'),
+            models.Index(fields=['user', 'mode', '-created_at'], name='ai_lobs_user_mode_idx'),
+        ]
+
+    def __str__(self):
+        return f"{self.user.username} | {self.mode} | {self.evidence_type}: {self.signal_label}"
