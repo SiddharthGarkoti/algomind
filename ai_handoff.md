@@ -55,6 +55,15 @@ This file tracks every code change, feature implementation, refactor, and archit
 
 ## Change Log
 
+### [2026-12-31 16:08] `feat`: MILO Learning Evaluation Engine
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/ai_engine/evaluation.py` — Added `evaluate_mode_learning()`, `evaluate_all_modes()`, and `_compute_historical_trend()` computing explainable per-mode `evaluation_score`, `difficulty_weighted_score`, `independent_pass_rate`, `assisted_pass_rate`, `hint_dependency_rate`, `unseen_problem_pass_rate`, `verified_evidence_ratio`, `trend` (`improving`/`stable`/`regressing`/`insufficient_data`), and `topics_needing_revision` from `ActiveExerciseAttempt`, `LearnerModeProfile`, and `TopicMastery`.
+  - `Backend/ai_engine/views.py` & `urls.py` — Added owner-scoped `GET /api/ai/evaluate/` and `GET /api/ai/evaluate/<mode>/` (`LearningEvaluationView`).
+  - `Backend/ai_engine/tests.py` — Added 2 `LearningEvaluationEngineTests` covering volume-vs-verified-assessment isolation, mode isolation, historical `improving` trend, and `/api/ai/evaluate/` contracts.
+- **Verification:** `manage.py check` (0 issues) and `manage.py test ai_engine -v 2` (21/21 passed).
+- **Next Steps:** Await user approval before proceeding.
+
 ### [2026-12-31 16:05] `feat`: MILO Active Learning Engine
 - **Branch:** `ninja`
 - **Files Changed:**

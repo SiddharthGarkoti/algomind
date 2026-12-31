@@ -556,3 +556,78 @@ class ActiveLearningEngineTests(TestCase):
             format='json',
         )
         self.assertEqual(forbidden.status_code, status.HTTP_404_NOT_FOUND)
+
+
+class LearningEvaluationEngineTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user(
+            username='eval_user', email='eval@example.com', password='Password123!'
+        )
+        self.problem = Problem.objects.create(
+            title='Merge Intervals',
+            slug='merge-intervals',
+            description='Merge overlapping intervals.',
+            difficulty='medium',
+            is_active=True,
+        )
+
+    def test_volume_without_verified_assessments_yields_zero_evaluation(self):
+        from .evaluation import evaluate_mode_learning
+        from .learner import record_learner_observation
+
+        for i in range(5):
+            record_learner_observation(
+                self.user, 'tutor', evidence_type='ai_inferred',
+                skill='sorting', progress_delta=0.1, idempotency_key=f'vol-{i}'
+            )
+
+        ev = evaluate_mode_learning(self.user, 'tutor')
+        self.assertEqual(ev['total_evaluated_attempts'], 0)
+        self.assertEqual(ev['evaluation_score'], 0.0)
+        self.assertEqual(ev['verified_evidence_ratio'], 0.0)
+
+    def test_mode_isolation_trend_and_api_evaluation(self):
+        from .evaluation import evaluate_mode_learning
+        from .models import ActiveExerciseAttempt, ActiveLearningSession
+
+        sess = ActiveLearningSession.objects.create(
+            user=self.user, mode='tutor', topic_slug='intervals', current_difficulty='medium'
+        )
+        # Earlier 2 failures, recent 2 independent passes -> trend='improving'
+        for idx in range(2):
+            ActiveExerciseAttempt.objects.create(
+                session=sess, user=self.user, problem=self.problem,
+                exercise_type='independent_exercise', difficulty='medium',
+                prompt=f'fail-{idx}', hints_used=1, attempts_count=2,
+                is_correct=False, is_independent=False,
+            )
+        for idx in range(2):
+            ActiveExerciseAttempt.objects.create(
+                session=sess, user=self.user, problem=self.problem,
+                exercise_type='independent_exercise', difficulty='medium',
+                prompt=f'pass-{idx}', hints_used=0, attempts_count=1,
+                is_correct=True, is_independent=True,
+            )
+
+        ev_tutor = evaluate_mode_learning(self.user, 'tutor')
+        ev_debug = evaluate_mode_learning(self.user, 'debug')
+
+        self.assertEqual(ev_tutor['total_evaluated_attempts'], 4)
+        self.assertEqual(ev_tutor['independent_pass_rate'], 0.5)
+        self.assertEqual(ev_tutor['unseen_problem_pass_rate'], 0.5)
+        self.assertEqual(ev_tutor['trend'], 'improving')
+        self.assertGreater(ev_tutor['evaluation_score'], 0.4)
+        self.assertEqual(ev_debug['total_evaluated_attempts'], 0)
+        self.assertEqual(ev_debug['evaluation_score'], 0.0)
+
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+        res_all = client.get('/api/ai/evaluate/')
+        self.assertEqual(res_all.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(res_all.data['modes']), 5)
+        self.assertEqual(res_all.data['summary']['evaluated_modes_count'], 1)
+
+        res_tutor = client.get('/api/ai/evaluate/tutor/')
+        self.assertEqual(res_tutor.status_code, status.HTTP_200_OK)
+        self.assertEqual(res_tutor.data['trend'], 'improving')

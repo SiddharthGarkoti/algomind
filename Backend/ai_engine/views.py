@@ -282,6 +282,29 @@ class DiagnoseView(APIView):
         return Response(result, status=status.HTTP_200_OK)
 
 
+class LearningEvaluationView(APIView):
+    """
+    GET /api/ai/evaluate/
+    GET /api/ai/evaluate/<mode>/
+    Returns evidence-based learning evaluation per MILO mode for the authenticated user.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, mode=None):
+        from .evaluation import evaluate_all_modes, evaluate_mode_learning
+        from .learner import resolve_mode
+        from .models import LEARNER_MODES
+
+        valid_modes = {m for m, _ in LEARNER_MODES}
+        if mode is not None:
+            resolved = resolve_mode(mode)
+            if mode not in valid_modes and resolved not in valid_modes:
+                return Response({'detail': 'Invalid learner mode.'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(evaluate_mode_learning(request.user, resolved))
+
+        return Response(evaluate_all_modes(request.user))
+
+
 class StrategyView(APIView):
     """
     POST /api/ai/strategy/
@@ -385,3 +408,26 @@ class ActiveLearningSubmitView(APIView):
             return Response({'detail': str(exc)}, status=status.HTTP_404_NOT_FOUND)
 
         return Response(result, status=status.HTTP_200_OK)
+
+
+class LearningEvaluationView(APIView):
+    """
+    GET /api/ai/evaluate/
+    GET /api/ai/evaluate/<mode>/
+    Returns evidence-based learning evaluation per MILO mode for the authenticated user.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, mode=None):
+        from .evaluation import evaluate_all_modes, evaluate_mode_learning
+        from .learner import resolve_mode
+        from .models import LEARNER_MODES
+
+        valid_modes = {m for m, _ in LEARNER_MODES}
+        if mode is not None:
+            resolved = resolve_mode(mode)
+            if mode not in valid_modes and resolved not in valid_modes:
+                return Response({'detail': 'Invalid learner mode.'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(evaluate_mode_learning(request.user, resolved))
+
+        return Response(evaluate_all_modes(request.user))
