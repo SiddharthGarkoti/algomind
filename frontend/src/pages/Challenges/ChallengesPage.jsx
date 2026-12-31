@@ -171,44 +171,46 @@ function ShuffleFilterModal({ isDark, onClose, onShuffle }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={onClose}>
-      <div className="w-full max-w-md mx-4 rounded-3xl overflow-hidden shadow-2xl"
-        style={{ background: isDark ? '#18181b' : '#fff', border: `1px solid rgba(167,139,250,0.2)` }}
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" onClick={onClose}>
+      <div className="w-full max-w-md rounded-2xl overflow-hidden"
+        style={{ background: t.surfSolid, border: `1px solid ${t.border}` }}
         onClick={e => e.stopPropagation()}>
-        <div className="p-6">
-          <div className="flex items-center justify-between mb-5">
-            <div>
-              <h3 className="text-lg font-bold" style={{ color: t.textPri }}>AI Shuffle</h3>
-              <p className="text-xs mt-0.5" style={{ color: t.textSec }}>Filter by topic and difficulty (optional)</p>
-            </div>
-            <button onClick={onClose}><span className="material-symbols-outlined" style={{ color: t.textSec }}>close</span></button>
+        <div className="p-5 space-y-5">
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-semibold" style={{ color: t.textPri }}>Shuffle</h3>
+            <button type="button" onClick={onClose} className="w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer hover:opacity-75" style={{ background: t.surfLow, color: t.textSec }}>
+              <span className="material-symbols-outlined !text-[16px]">close</span>
+            </button>
           </div>
 
-          <div className="mb-4">
-            <p className="text-xs font-bold mb-2 uppercase tracking-wider" style={{ color: t.textSec }}>Topics</p>
+          <div>
+            <p className="text-[11px] font-medium mb-2 uppercase tracking-wider" style={{ color: t.textSec }}>Topics</p>
             <div className="flex flex-wrap gap-1.5">
-              {TOPIC_OPTIONS.map(top => (
-                <button key={top} onClick={() => toggle(setSelTopics, top)}
-                  className="px-2.5 py-1 rounded-lg text-xs font-bold transition-gpu"
-                  style={selTopics.includes(top)
-                    ? { background: '#7C3AED', color: '#fff' }
-                    : { background: t.surfLow, color: t.textSec, border: `1px solid ${t.border}` }}>
-                  {top}
-                </button>
-              ))}
+              {TOPIC_OPTIONS.map(top => {
+                const active = selTopics.includes(top);
+                return (
+                  <button key={top} type="button" onClick={() => toggle(setSelTopics, top)}
+                    className="px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer"
+                    style={active
+                      ? { background: t.btnBg, color: t.btnFg }
+                      : { background: t.surfLow, color: t.textSec, border: `1px solid ${t.border}` }}>
+                    {top}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          <div className="mb-6">
-            <p className="text-xs font-bold mb-2 uppercase tracking-wider" style={{ color: t.textSec }}>Difficulty</p>
+          <div>
+            <p className="text-[11px] font-medium mb-2 uppercase tracking-wider" style={{ color: t.textSec }}>Difficulty</p>
             <div className="flex gap-2">
               {DIFF_OPTIONS.map(d => {
-                const c = DIFF_COLOR[d];
+                const active = selDiffs.includes(d);
                 return (
-                  <button key={d} onClick={() => toggle(setSelDiffs, d)}
-                    className="flex-1 py-2 rounded-xl text-xs font-bold capitalize transition-gpu"
-                    style={selDiffs.includes(d)
-                      ? { background: c, color: '#fff' }
+                  <button key={d} type="button" onClick={() => toggle(setSelDiffs, d)}
+                    className="flex-1 py-2 rounded-lg text-xs font-medium capitalize cursor-pointer"
+                    style={active
+                      ? { background: t.btnBg, color: t.btnFg }
                       : { background: t.surfLow, color: t.textSec, border: `1px solid ${t.border}` }}>
                     {d}
                   </button>
@@ -217,13 +219,11 @@ function ShuffleFilterModal({ isDark, onClose, onShuffle }) {
             </div>
           </div>
 
-          <button onClick={handleShuffle} disabled={busy}
-            className="w-full py-3 rounded-2xl font-bold text-white disabled:opacity-60 flex items-center justify-center gap-2"
-            style={{ background: 'linear-gradient(135deg, #27272A 0%, #1C1C22 52%, #18181B 100%)' }}>
-            {busy
-              ? <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-              : <span className="material-symbols-outlined text-sm">auto_awesome</span>}
-            {selTopics.length === 0 && selDiffs.length === 0 ? 'Shuffle (Any)' : 'Shuffle with Filters'}
+          <button type="button" onClick={handleShuffle} disabled={busy}
+            className="w-full h-10 rounded-lg text-xs font-semibold disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+            style={{ background: t.btnBg, color: t.btnFg }}>
+            {busy && <span className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />}
+            <span>{selTopics.length === 0 && selDiffs.length === 0 ? 'Shuffle' : 'Apply'}</span>
           </button>
         </div>
       </div>
@@ -262,47 +262,50 @@ function InviteFriendsModal({ isDark, partyCode, onClose, onInvite }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={onClose}>
-      <div className="w-full max-w-sm mx-4 rounded-3xl overflow-hidden shadow-2xl"
-        style={{ background: isDark ? '#18181b' : '#fff', border: `1px solid rgba(167,139,250,0.2)` }}
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" onClick={onClose}>
+      <div className="w-full max-w-sm rounded-2xl overflow-hidden"
+        style={{ background: t.surfSolid, border: `1px solid ${t.border}` }}
         onClick={e => e.stopPropagation()}>
-        <div className="p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-bold" style={{ color: t.textPri }}>Invite Friends</h3>
-            <button onClick={onClose}><span className="material-symbols-outlined" style={{ color: t.textSec }}>close</span></button>
+        <div className="p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-semibold" style={{ color: t.textPri }}>Invite</h3>
+            <button type="button" onClick={onClose} className="w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer hover:opacity-75" style={{ background: t.surfLow, color: t.textSec }}>
+              <span className="material-symbols-outlined !text-[16px]">close</span>
+            </button>
           </div>
 
-          {/* Copy link */}
-          <button onClick={copyLink}
-            className="w-full flex items-center justify-between gap-2 px-4 py-3 rounded-2xl mb-4 transition-gpu hover:opacity-90"
+          <button type="button" onClick={copyLink}
+            className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg cursor-pointer hover:opacity-85"
             style={{ background: t.surfLow, border: `1px solid ${t.border}` }}>
             <span className="text-xs font-mono truncate" style={{ color: t.textSec }}>{shareUrl}</span>
-            <span className="material-symbols-outlined text-sm shrink-0" style={{ color: copied ? '#5FA885' : '#A78BFA' }}>
+            <span className="material-symbols-outlined !text-[16px] shrink-0" style={{ color: copied ? '#5FA885' : t.textPri }}>
               {copied ? 'check' : 'content_copy'}
             </span>
           </button>
 
-          {/* Friends list */}
           <div className="space-y-2 max-h-64 overflow-y-auto">
             {friends.length === 0 && (
-              <p className="text-center text-xs py-6" style={{ color: t.textSec }}>No friends yet — share the link above!</p>
+              <p className="text-center text-xs py-6" style={{ color: t.textSec }}>No friends yet</p>
             )}
             {friends.map(f => (
-              <div key={f.id} className="flex items-center justify-between gap-3 p-3 rounded-2xl"
-                style={{ background: t.surfLow }}>
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white"
-                    style={{ background: 'linear-gradient(135deg, #27272A 0%, #1C1C22 52%, #18181B 100%)' }}>
-                    {f.username[0].toUpperCase()}
+              <div key={f.id} className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg"
+                style={{ background: t.surfLow, border: `1px solid ${t.border}` }}>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-semibold shrink-0"
+                    style={{ background: isDark ? '#27272A' : '#E4E4E7', color: t.textPri }}>
+                    {(f.username || '?')[0].toUpperCase()}
                   </div>
-                  <span className="text-sm font-semibold" style={{ color: t.textPri }}>{f.username}</span>
+                  <span className="text-xs font-medium truncate" style={{ color: t.textPri }}>{f.username}</span>
                 </div>
                 <button
+                  type="button"
                   disabled={!!sending || sent.has(f.id)}
                   onClick={() => invite(f.id)}
-                  className="px-3 py-1.5 rounded-xl text-xs font-bold disabled:opacity-50 transition-gpu"
-                  style={{ background: sent.has(f.id) ? 'rgba(34,197,94,0.15)' : '#A78BFA', color: sent.has(f.id) ? '#5FA885' : '#fff' }}>
-                  {sending === f.id ? '…' : sent.has(f.id) ? '✓ Sent' : 'Invite'}
+                  className="px-3 py-1 rounded-md text-[11px] font-semibold disabled:opacity-50 cursor-pointer shrink-0"
+                  style={sent.has(f.id)
+                    ? { background: 'rgba(95,168,133,0.14)', color: isDark ? '#6BBF97' : '#2F855A' }
+                    : { background: t.btnBg, color: t.btnFg }}>
+                  {sending === f.id ? '...' : sent.has(f.id) ? 'Sent' : 'Invite'}
                 </button>
               </div>
             ))}
@@ -1356,48 +1359,42 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
         </div>
       )}
 
-      {/* ─── MODAL: Strike Reasons Audit Log ─── */}
+      {/* ─── MODAL: Strike Log ─── */}
       {auditLogMember && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
           onClick={() => setAuditLogMember(null)}
         >
           <div
-            className="w-full max-w-lg rounded-3xl p-6 shadow-2xl space-y-4"
-            style={{ background: isDark ? '#161719' : '#FFFFFF', border: `1px solid ${t.border}` }}
+            className="w-full max-w-md rounded-2xl p-5 space-y-4"
+            style={{ background: t.surfSolid, border: `1px solid ${t.border}` }}
             onClick={e => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-3 border-b" style={{ borderColor: t.border }}>
-              <div className="flex items-center gap-2.5">
-                <span className="material-symbols-outlined text-amber-500">warning</span>
-                <div>
-                  <h4 className="text-base font-bold" style={{ color: t.textPri }}>
-                    Fair-Play Violation History
-                  </h4>
-                  <p className="text-xs" style={{ color: t.textSec }}>
-                    Participant: <strong>@{auditLogMember.username}</strong> · Total Strikes: {auditLogMember.strikes || 0}/{maxStrikes}
-                  </p>
-                </div>
+              <div>
+                <h4 className="text-sm font-semibold" style={{ color: t.textPri }}>
+                  @{auditLogMember.username} · {auditLogMember.strikes || 0}/{maxStrikes} strikes
+                </h4>
               </div>
-              <button onClick={() => setAuditLogMember(null)} className="opacity-60 hover:opacity-100">
-                <span className="material-symbols-outlined">close</span>
+              <button type="button" onClick={() => setAuditLogMember(null)} className="w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer hover:opacity-75" style={{ background: t.surfLow, color: t.textSec }}>
+                <span className="material-symbols-outlined !text-[16px]">close</span>
               </button>
             </div>
 
-            <div className="max-h-72 overflow-y-auto space-y-2 py-1">
+            <div className="max-h-72 overflow-y-auto space-y-2">
               {(!auditLogMember.strike_logs || auditLogMember.strike_logs.length === 0) ? (
-                <div className="p-4 text-center text-xs" style={{ color: t.textSec }}>
-                  {(auditLogMember.strikes || 0) === 0 ? 'No violations detected. Player is clean!' : `${auditLogMember.strikes} strike(s) registered.`}
-                </div>
+                <p className="py-4 text-center text-xs" style={{ color: t.textSec }}>
+                  {(auditLogMember.strikes || 0) === 0 ? 'No strikes' : `${auditLogMember.strikes} strike(s)`}
+                </p>
               ) : (
                 auditLogMember.strike_logs.map((log, i) => (
-                  <div key={log.id || i} className="p-3 rounded-xl flex items-start gap-3" style={{ background: t.surfLow }}>
-                    <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-red-500/10 text-red-400 shrink-0">
+                  <div key={log.id || i} className="px-3 py-2.5 rounded-lg flex items-start gap-2.5" style={{ background: t.surfLow, border: `1px solid ${t.border}` }}>
+                    <span className="text-[11px] font-mono font-semibold shrink-0" style={{ color: '#D97777' }}>
                       #{log.strike_number || i + 1}
                     </span>
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-semibold" style={{ color: t.textPri }}>{log.reason}</p>
-                      <p className="text-xs mt-0.5 font-mono" style={{ color: t.textSec }}>
+                      <p className="text-xs font-medium" style={{ color: t.textPri }}>{log.reason}</p>
+                      <p className="text-[11px] mt-0.5 font-mono" style={{ color: t.textSec }}>
                         {new Date(log.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                       </p>
                     </div>
@@ -1407,9 +1404,10 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
             </div>
 
             <button
+              type="button"
               onClick={() => setAuditLogMember(null)}
-              className="w-full py-2.5 rounded-xl text-xs font-bold text-white transition-opacity hover:opacity-90"
-              style={{ background: '#A78BFA' }}
+              className="w-full h-9 rounded-lg text-xs font-semibold cursor-pointer"
+              style={{ background: t.btnBg, color: t.btnFg }}
             >
               Done
             </button>
@@ -1417,47 +1415,39 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
         </div>
       )}
 
-      {/* ─── MODAL: Disqualify / Make OUT Confirmation ─── */}
+      {/* ─── MODAL: Disqualify Confirmation ─── */}
       {disqualifyTarget && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
           onClick={() => setDisqualifyTarget(null)}
         >
           <div
-            className="w-full max-w-md rounded-3xl p-6 shadow-2xl space-y-4"
-            style={{ background: isDark ? '#161719' : '#FFFFFF', border: '1px solid rgba(217,119,119,0.3)' }}
+            className="w-full max-w-sm rounded-2xl p-5 space-y-4"
+            style={{ background: t.surfSolid, border: `1px solid ${t.border}` }}
             onClick={e => e.stopPropagation()}
           >
-            <div className="flex items-center gap-3 text-red-500">
-              <span className="material-symbols-outlined text-2xl">gavel</span>
-              <h4 className="text-lg font-bold" style={{ color: t.textPri }}>
-                Disqualify &amp; Make OUT
-              </h4>
-            </div>
-
-            <p className="text-xs leading-relaxed" style={{ color: t.textSec }}>
-              Are you sure you want to make <strong>@{disqualifyTarget.username}</strong> OUT of this challenge?
-              Their status will transition to Disqualified immediately, just like when the strike limit is reached.
-            </p>
+            <h4 className="text-sm font-semibold" style={{ color: t.textPri }}>
+              Disqualify @{disqualifyTarget.username}?
+            </h4>
 
             <div>
-              <label className="text-xs font-semibold block mb-1" style={{ color: t.textSec }}>
-                Disqualification Reason (Host Audit)
+              <label className="text-[11px] font-medium uppercase tracking-wider block mb-1.5" style={{ color: t.textSec }}>
+                Reason
               </label>
               <input
                 type="text"
                 value={disqualifyReason}
                 onChange={e => setDisqualifyReason(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl text-xs outline-none bg-transparent border"
-                style={{ borderColor: t.border, color: t.textPri }}
+                className="w-full px-3 py-2 rounded-lg text-xs outline-none border"
+                style={{ background: t.surfLow, borderColor: t.border, color: t.textPri }}
               />
             </div>
 
-            <div className="flex gap-2.5 pt-2">
+            <div className="flex gap-2">
               <button
                 type="button"
                 onClick={() => setDisqualifyTarget(null)}
-                className="flex-1 py-2.5 rounded-xl text-xs font-bold transition-gpu"
+                className="flex-1 h-9 rounded-lg text-xs font-medium cursor-pointer"
                 style={{ background: t.surfLow, color: t.textPri, border: `1px solid ${t.border}` }}
               >
                 Cancel
@@ -1466,10 +1456,10 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
                 type="button"
                 onClick={confirmDisqualify}
                 disabled={disqualifyBusy}
-                className="flex-1 py-2.5 rounded-xl text-xs font-bold text-white transition-gpu bg-red-600 hover:bg-red-700 disabled:opacity-60 flex items-center justify-center gap-1.5"
+                className="flex-1 h-9 rounded-lg text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
+                style={{ background: '#B83232' }}
               >
-                {disqualifyBusy && <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />}
-                Confirm OUT
+                {disqualifyBusy ? '...' : 'Confirm'}
               </button>
             </div>
           </div>
@@ -2157,332 +2147,203 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
   const accentColor = modalIsRanked ? '#D97777' : '#A78BFA';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-4 overflow-y-auto"
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto"
       onClick={onClose}>
       <div
-        className="w-full max-w-xl rounded-3xl overflow-hidden shadow-2xl transition-gpu my-8"
-        style={{
-          background: isDark ? '#141417' : '#FFFFFF',
-          border: `1px solid ${isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'}`,
-          boxShadow: isDark ? '0 25px 50px -12px rgba(0,0,0,0.7)' : '0 25px 50px -12px rgba(0,0,0,0.15)',
-        }}
+        className="w-full max-w-lg rounded-2xl overflow-hidden my-8"
+        style={{ background: t.surfSolid, border: `1px solid ${t.border}` }}
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-8 pt-8 pb-5 flex items-start justify-between border-b"
-          style={{ borderColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)' }}>
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-xs font-bold tracking-widest uppercase px-2.5 py-0.5 rounded-full"
-                style={{
-                  background: modalIsRanked ? 'rgba(217,119,119,0.12)' : 'rgba(167,139,250,0.12)',
-                  color: accentColor,
-                }}>
-                {modalIsRanked ? 'Ranked Gauntlet' : 'Collaborative Playground'}
-              </span>
-              <span className="text-xs font-medium" style={{ color: t.textSec }}>
-                100+ Player Capacity
-              </span>
-            </div>
-            <h3 className="text-2xl font-bold tracking-tight" style={{ color: t.textPri }}>
-              {modalIsRanked ? 'Configure The Gauntlet' : 'Create Playground Room'}
-            </h3>
-            <p className="text-xs mt-1 leading-relaxed" style={{ color: t.textSec }}>
-              {modalIsRanked
-                ? 'Strict competitive arena with automated extension integrity and host supervision.'
-                : 'Open multi-player practice room. Test algorithms together in real time.'}
-            </p>
-          </div>
+        <div className="px-6 py-4 flex items-center justify-between border-b" style={{ borderColor: t.border }}>
+          <h3 className="text-base font-semibold tracking-tight" style={{ color: t.textPri }}>
+            {modalIsRanked ? 'Create Gauntlet' : 'Create Playground'}
+          </h3>
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full flex items-center justify-center transition-opacity hover:opacity-75"
-            style={{ background: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)', color: t.textSec }}
+            className="w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer hover:opacity-75"
+            style={{ background: t.surfLow, color: t.textSec }}
           >
-            <span className="material-symbols-outlined text-base">close</span>
+            <span className="material-symbols-outlined !text-[16px]">close</span>
           </button>
         </div>
 
         {/* Body */}
-        <div className="px-8 py-6 space-y-6 max-h-[75vh] overflow-y-auto">
-          {/* Section: Room Details */}
-          <div className="space-y-4">
+        <div className="px-6 py-5 space-y-5 max-h-[75vh] overflow-y-auto">
+          <div>
+            <label className="text-[11px] font-medium tracking-wider uppercase block mb-1.5" style={{ color: t.textSec }}>
+              Title
+            </label>
+            <input
+              type="text"
+              value={opts.name}
+              onChange={e => setOpts(o => ({ ...o, name: e.target.value }))}
+              placeholder="Room name"
+              className="w-full px-3 py-2.5 rounded-lg outline-none text-sm font-medium border"
+              style={{ background: t.surfLow, color: t.textPri, borderColor: t.border }}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="text-xs font-bold tracking-wide uppercase block mb-1.5" style={{ color: t.textSec }}>
-                Room Title
+              <label className="text-[11px] font-medium tracking-wider uppercase block mb-1.5" style={{ color: t.textSec }}>
+                Duration (min)
               </label>
               <input
-                type="text"
-                value={opts.name}
-                onChange={e => setOpts(o => ({ ...o, name: e.target.value }))}
-                placeholder="e.g. Weekend DSA Sprint"
-                className="w-full px-4 py-3 rounded-2xl outline-none text-sm transition-gpu font-medium"
+                type="number"
+                min="0"
+                max="360"
+                step="5"
+                value={opts.duration_minutes}
+                onChange={e => {
+                  const raw = e.target.value;
+                  const val = raw === '' ? 0 : parseInt(raw, 10);
+                  setOpts(o => ({ ...o, duration_minutes: isNaN(val) ? 0 : Math.max(0, Math.min(360, val)) }));
+                }}
+                className="w-full px-3 py-2.5 rounded-lg outline-none text-sm font-mono font-semibold border"
                 style={{
-                  background: isDark ? '#1C1D21' : '#EDEDEF',
+                  background: t.surfLow,
                   color: t.textPri,
-                  border: `1px solid ${isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'}`,
+                  borderColor: opts.duration_minutes === 0 ? '#D97777' : t.border,
                 }}
               />
+              <div className="flex gap-1.5 mt-2 flex-wrap">
+                {[30, 45, 60, 90, 120].map(m => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setOpts(o => ({ ...o, duration_minutes: m }))}
+                    className="px-2 py-0.5 rounded-md text-[11px] font-mono font-medium cursor-pointer"
+                    style={opts.duration_minutes === m
+                      ? { background: t.btnBg, color: t.btnFg }
+                      : { background: t.surfLow, color: t.textSec, border: `1px solid ${t.border}` }}
+                  >
+                    {m}m
+                  </button>
+                ))}
+              </div>
             </div>
 
-            {/* Direct Number Input: Duration & Questions */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="text-xs font-bold tracking-wide uppercase block mb-1.5" style={{ color: t.textSec }}>
-                  Duration (Minutes)
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  max="360"
-                  step="5"
-                  value={opts.duration_minutes}
-                  onChange={e => {
-                    const raw = e.target.value;
-                    const val = raw === '' ? 0 : parseInt(raw, 10);
-                    setOpts(o => ({ ...o, duration_minutes: isNaN(val) ? 0 : Math.max(0, Math.min(360, val)) }));
-                  }}
-                  className="w-full px-4 py-3 rounded-2xl outline-none text-sm font-semibold transition-gpu"
-                  style={{
-                    background: isDark ? '#1C1D21' : '#EDEDEF',
-                    color: t.textPri,
-                    border: `1px solid ${opts.duration_minutes === 0 ? 'rgba(217,119,119,0.5)' : isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'}`,
-                  }}
-                />
-                {opts.duration_minutes === 0 ? (
-                  <p className="text-xs text-amber-500 font-medium mt-1.5 flex items-center gap-1">
-                    <span className="material-symbols-outlined text-[13px]">warning</span>
-                    Duration is 0. Match cannot be started until duration is &gt; 0 min.
-                  </p>
-                ) : (
-                  <div className="flex gap-1.5 mt-2 flex-wrap">
-                    {[30, 45, 60, 90, 120].map(m => (
-                      <button
-                        key={m}
-                        type="button"
-                        onClick={() => setOpts(o => ({ ...o, duration_minutes: m }))}
-                        className="px-2.5 py-0.5 rounded-lg text-xs font-semibold transition-gpu cursor-pointer"
-                        style={{
-                          background: opts.duration_minutes === m
-                            ? (modalIsRanked ? 'rgba(217,119,119,0.15)' : 'rgba(167,139,250,0.15)')
-                            : (isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)'),
-                          color: opts.duration_minutes === m ? accentColor : t.textSec,
-                        }}
-                      >
-                        {m}m
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div>
-                <label className="text-xs font-bold tracking-wide uppercase block mb-1.5" style={{ color: t.textSec }}>
-                  Number of Questions
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  max="50"
-                  value={opts.max_questions}
-                  onChange={e => setOpts(o => ({ ...o, max_questions: Math.max(1, Math.min(50, +e.target.value || 1)) }))}
-                  className="w-full px-4 py-3 rounded-2xl outline-none text-sm font-semibold transition-gpu"
-                  style={{
-                    background: isDark ? '#1C1D21' : '#EDEDEF',
-                    color: t.textPri,
-                    border: `1px solid ${isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'}`,
-                  }}
-                />
-                <p className="text-xs mt-1.5" style={{ color: t.textSec }}>
-                  Directly type any question count (1 to 50)
-                </p>
-              </div>
+            <div>
+              <label className="text-[11px] font-medium tracking-wider uppercase block mb-1.5" style={{ color: t.textSec }}>
+                Questions
+              </label>
+              <input
+                type="number"
+                min="1"
+                max="50"
+                value={opts.max_questions}
+                onChange={e => setOpts(o => ({ ...o, max_questions: Math.max(1, Math.min(50, +e.target.value || 1)) }))}
+                className="w-full px-3 py-2.5 rounded-lg outline-none text-sm font-mono font-semibold border"
+                style={{ background: t.surfLow, color: t.textPri, borderColor: t.border }}
+              />
             </div>
           </div>
 
-          {/* Section: Allowed Strikes (Gauntlet only) & Host Role */}
-          <div className="pt-4 border-t space-y-4" style={{ borderColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)' }}>
-            {/* Allowed Strikes — ONLY in The Gauntlet, hidden in Playground */}
-            {modalIsRanked && (
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-bold tracking-wide uppercase" style={{ color: t.textSec }}>
-                    Allowed Strikes (Before Disqualification)
-                  </label>
-                  <span className="text-xs font-bold" style={{ color: opts.max_strikes === 0 ? '#D97777' : '#818CF8' }}>
-                    {opts.max_strikes} Strikes Allowed
-                  </span>
-                </div>
-                <input
-                  type="number"
-                  min="0"
-                  max="20"
-                  value={opts.max_strikes}
-                  onChange={e => {
-                    const raw = e.target.value;
-                    const val = raw === '' ? 0 : parseInt(raw, 10);
-                    setOpts(o => ({ ...o, max_strikes: isNaN(val) ? 0 : Math.max(0, Math.min(20, val)) }));
-                  }}
-                  className="w-full px-4 py-3 rounded-2xl outline-none text-sm font-semibold transition-gpu"
-                  style={{
-                    background: isDark ? '#1C1D21' : '#EDEDEF',
-                    color: t.textPri,
-                    border: `1px solid ${opts.max_strikes === 0 ? 'rgba(217,119,119,0.5)' : isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'}`,
-                  }}
-                />
-                {opts.max_strikes === 0 ? (
-                  <p className="text-xs text-amber-500 font-medium mt-1.5 flex items-center gap-1">
-                    <span className="material-symbols-outlined text-[13px]">warning</span>
-                    Strikes is 0. Note: You cannot start the match until strikes are &gt; 0.
-                  </p>
-                ) : (
-                  <p className="text-xs mt-1.5" style={{ color: t.textSec }}>
-                    When a player accumulates this many strikes (tab switches, devtools, unauthorized clicks), they are automatically marked OUT.
-                  </p>
-                )}
-              </div>
-            )}
-
-            {/* Clear Host Role Selection Cards */}
+          {modalIsRanked && (
             <div>
-              <label className="text-xs font-bold tracking-wide uppercase block mb-2" style={{ color: t.textSec }}>
-                Host Mode (How do you want to participate?)
+              <label className="text-[11px] font-medium tracking-wider uppercase block mb-1.5" style={{ color: t.textSec }}>
+                Max Strikes
               </label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div
-                  onClick={() => setOpts(o => ({ ...o, host_spectator: true }))}
-                  className="p-4 rounded-2xl cursor-pointer transition-gpu border text-left"
-                  style={{
-                    background: opts.host_spectator
-                      ? (isDark ? 'rgba(167,139,250,0.12)' : 'rgba(167,139,250,0.06)')
-                      : (isDark ? '#1C1D21' : '#EDEDEF'),
-                    borderColor: opts.host_spectator ? '#A78BFA' : (isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)'),
-                  }}
-                >
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <span className="material-symbols-outlined text-lg" style={{ color: opts.host_spectator ? '#A78BFA' : t.textSec }}>
-                      shield_person
-                    </span>
-                    <span className="text-sm font-bold" style={{ color: opts.host_spectator ? t.textPri : t.textSec }}>
-                      Host &amp; Supervise
-                    </span>
-                  </div>
-                  <p className="text-xs leading-relaxed" style={{ color: t.textSec }}>
-                    You supervise the match with the Host Admin Panel: view player progress, inspect strike logs, and moderate. You do not solve problems.
-                  </p>
-                </div>
-
-                <div
-                  onClick={() => setOpts(o => ({ ...o, host_spectator: false }))}
-                  className="p-4 rounded-2xl cursor-pointer transition-gpu border text-left"
-                  style={{
-                    background: !opts.host_spectator
-                      ? (isDark ? 'rgba(167,139,250,0.12)' : 'rgba(167,139,250,0.06)')
-                      : (isDark ? '#1C1D21' : '#EDEDEF'),
-                    borderColor: !opts.host_spectator ? '#A78BFA' : (isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)'),
-                  }}
-                >
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <span className="material-symbols-outlined text-lg" style={{ color: !opts.host_spectator ? '#A78BFA' : t.textSec }}>
-                      sports_esports
-                    </span>
-                    <span className="text-sm font-bold" style={{ color: !opts.host_spectator ? t.textPri : t.textSec }}>
-                      Compete as Player
-                    </span>
-                  </div>
-                  <p className="text-xs leading-relaxed" style={{ color: t.textSec }}>
-                    You actively solve problems, submit code, and compete on the leaderboard alongside all participants.
-                  </p>
-                </div>
-              </div>
+              <input
+                type="number"
+                min="0"
+                max="20"
+                value={opts.max_strikes}
+                onChange={e => {
+                  const raw = e.target.value;
+                  const val = raw === '' ? 0 : parseInt(raw, 10);
+                  setOpts(o => ({ ...o, max_strikes: isNaN(val) ? 0 : Math.max(0, Math.min(20, val)) }));
+                }}
+                className="w-full px-3 py-2.5 rounded-lg outline-none text-sm font-mono font-semibold border"
+                style={{
+                  background: t.surfLow,
+                  color: t.textPri,
+                  borderColor: opts.max_strikes === 0 ? '#D97777' : t.border,
+                }}
+              />
             </div>
+          )}
 
-            {/* Clear Question Mode Selection Cards */}
-            <div>
-              <label className="text-xs font-bold tracking-wide uppercase block mb-2" style={{ color: t.textSec }}>
-                Question Pool Selection
-              </label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div
-                  onClick={() => setOpts(o => ({ ...o, question_mode: 'shuffle' }))}
-                  className="p-4 rounded-2xl cursor-pointer transition-gpu border text-left"
-                  style={{
-                    background: opts.question_mode === 'shuffle'
-                      ? (isDark ? 'rgba(168,85,247,0.12)' : 'rgba(168,85,247,0.06)')
-                      : (isDark ? '#1C1D21' : '#EDEDEF'),
-                    borderColor: opts.question_mode === 'shuffle' ? '#7C3AED' : (isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)'),
-                  }}
-                >
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="material-symbols-outlined text-lg" style={{ color: opts.question_mode === 'shuffle' ? '#7C3AED' : t.textSec }}>
-                      auto_awesome
-                    </span>
-                    <span className="text-sm font-bold" style={{ color: opts.question_mode === 'shuffle' ? t.textPri : t.textSec }}>
-                      Curated AI Shuffle
-                    </span>
-                  </div>
-                  <p className="text-xs leading-relaxed" style={{ color: t.textSec }}>
-                    AlgoMind automatically picks fresh, unsolved LeetCode &amp; Codeforces questions suited to the group.
-                  </p>
-                </div>
+          <div>
+            <label className="text-[11px] font-medium tracking-wider uppercase block mb-2" style={{ color: t.textSec }}>
+              Host Mode
+            </label>
+            <div className="grid grid-cols-2 gap-2.5">
+              {[
+                { val: true, icon: 'shield_person', label: 'Supervise' },
+                { val: false, icon: 'sports_esports', label: 'Compete' },
+              ].map(item => {
+                const active = opts.host_spectator === item.val;
+                return (
+                  <button
+                    key={item.label}
+                    type="button"
+                    onClick={() => setOpts(o => ({ ...o, host_spectator: item.val }))}
+                    className="h-11 px-3 rounded-lg border flex items-center justify-center gap-2 text-xs font-medium cursor-pointer"
+                    style={active
+                      ? { background: t.btnBg, color: t.btnFg, borderColor: t.btnBg }
+                      : { background: t.surfLow, color: t.textSec, borderColor: t.border }}
+                  >
+                    <span className="material-symbols-outlined !text-[16px]">{item.icon}</span>
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-                <div
-                  onClick={() => setOpts(o => ({ ...o, question_mode: 'manual' }))}
-                  className="p-4 rounded-2xl cursor-pointer transition-gpu border text-left"
-                  style={{
-                    background: opts.question_mode === 'manual'
-                      ? (isDark ? 'rgba(168,85,247,0.12)' : 'rgba(168,85,247,0.06)')
-                      : (isDark ? '#1C1D21' : '#EDEDEF'),
-                    borderColor: opts.question_mode === 'manual' ? '#7C3AED' : (isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)'),
-                  }}
-                >
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="material-symbols-outlined text-lg" style={{ color: opts.question_mode === 'manual' ? '#7C3AED' : t.textSec }}>
-                      playlist_add
-                    </span>
-                    <span className="text-sm font-bold" style={{ color: opts.question_mode === 'manual' ? t.textPri : t.textSec }}>
-                      Custom Lobby Selection
-                    </span>
-                  </div>
-                  <p className="text-xs leading-relaxed" style={{ color: t.textSec }}>
-                    Pick your own questions in the lobby by typing LeetCode numbers, URLs, or Codeforces problem IDs.
-                  </p>
-                </div>
-              </div>
+          <div>
+            <label className="text-[11px] font-medium tracking-wider uppercase block mb-2" style={{ color: t.textSec }}>
+              Questions Mode
+            </label>
+            <div className="grid grid-cols-2 gap-2.5">
+              {[
+                { val: 'shuffle', icon: 'auto_awesome', label: 'AI Shuffle' },
+                { val: 'manual', icon: 'playlist_add', label: 'Custom' },
+              ].map(item => {
+                const active = opts.question_mode === item.val;
+                return (
+                  <button
+                    key={item.val}
+                    type="button"
+                    onClick={() => setOpts(o => ({ ...o, question_mode: item.val }))}
+                    className="h-11 px-3 rounded-lg border flex items-center justify-center gap-2 text-xs font-medium cursor-pointer"
+                    style={active
+                      ? { background: t.btnBg, color: t.btnFg, borderColor: t.btnBg }
+                      : { background: t.surfLow, color: t.textSec, borderColor: t.border }}
+                  >
+                    <span className="material-symbols-outlined !text-[16px]">{item.icon}</span>
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
 
-        {/* Footer Actions */}
-        <div className="px-8 py-5 border-t flex flex-col sm:flex-row items-center justify-between gap-3"
-          style={{ borderColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)', background: isDark ? '#101013' : '#EDEDEF' }}>
-          <p className="text-xs" style={{ color: t.textSec }}>
-            Code can be shared with up to 100+ competitors.
-          </p>
-          <div className="flex items-center gap-3 w-full sm:w-auto">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2.5 rounded-2xl text-xs font-semibold hover:opacity-75 transition-opacity"
-              style={{ color: t.textSec }}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={() => onCreate(opts)}
-              disabled={busy || !opts.name.trim()}
-              className="px-6 py-2.5 rounded-2xl text-xs font-bold text-white disabled:opacity-50 flex items-center justify-center gap-2 transition-gpu hover:scale-[1.02] cursor-pointer shadow-lg"
-              style={{
-                background: modalIsRanked
-                  ? 'linear-gradient(135deg, #7F1D1D 0%, #6B1A1A 52%, #521414 100%)'
-                  : 'linear-gradient(135deg, #27272A 0%, #1C1C22 52%, #18181B 100%)',
-                boxShadow: modalIsRanked ? '0 8px 24px -6px rgba(217,119,119,0.5)' : '0 8px 24px -6px rgba(167,139,250,0.5)',
-              }}
-            >
-              {busy && <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />}
-              <span>{modalIsRanked ? 'Launch The Gauntlet' : 'Create Room'}</span>
-            </button>
-          </div>
+        {/* Footer */}
+        <div className="px-6 py-4 border-t flex items-center justify-end gap-2"
+          style={{ borderColor: t.border, background: isDark ? '#0E0E10' : '#F4F4F6' }}>
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-9 px-4 rounded-lg text-xs font-medium cursor-pointer hover:opacity-75"
+            style={{ color: t.textSec }}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={() => onCreate(opts)}
+            disabled={busy || !opts.name.trim()}
+            className="h-9 px-5 rounded-lg text-xs font-semibold disabled:opacity-45 flex items-center justify-center gap-2 cursor-pointer"
+            style={{ background: t.btnBg, color: t.btnFg }}
+          >
+            {busy && <span className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />}
+            <span>{modalIsRanked ? 'Create Gauntlet' : 'Create Room'}</span>
+          </button>
         </div>
       </div>
     </div>

@@ -713,182 +713,81 @@ export default function VersusTab({ isDark, onActiveMatchChange, initialJoinedPa
           onClick={() => setShowCreateModal(false)}
         >
           <div
-            className="w-full max-w-3xl rounded-3xl p-6 sm:p-7 space-y-6 shadow-2xl relative my-auto border"
+            className="w-full max-w-2xl rounded-2xl p-5 sm:p-6 space-y-5 relative my-auto border"
             style={{ background: panelBg, borderColor: border }}
             onClick={e => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="flex items-center justify-between pb-4 border-b" style={{ borderColor: border }}>
-              <div>
-                <h3 className="text-lg font-bold tracking-tight" style={{ color: textPri }}>
-                  Configure 1v1 Room
-                </h3>
-                <p className="text-xs mt-0.5" style={{ color: textSec }}>
-                  Set match rules, choose from 190+ DSA topics &amp; patterns, and set time limit
-                </p>
-              </div>
+            <div className="flex items-center justify-between pb-3 border-b" style={{ borderColor: border }}>
+              <h3 className="text-base font-semibold tracking-tight" style={{ color: textPri }}>
+                Create 1v1
+              </h3>
               <button
                 type="button"
                 onClick={() => setShowCreateModal(false)}
-                className="p-1.5 rounded-xl hover:bg-white/10 transition-colors cursor-pointer"
+                className="w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer hover:opacity-75"
+                style={{ background: surfLow, color: textSec }}
               >
-                <span className="material-symbols-outlined text-lg" style={{ color: textSec }}>close</span>
+                <span className="material-symbols-outlined !text-[16px]">close</span>
               </button>
             </div>
 
             {/* Match Rules: Competitive vs Casual */}
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-bold uppercase tracking-wider" style={{ color: textSec }}>
-                  Match Rules
-                </label>
-                <span className="text-xs" style={{ color: textSec }}>
-                  Choose ranked or casual rules
-                </span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <button
-                  type="button"
-                  onClick={() => setFormMode('competitive')}
-                  className="p-4 rounded-2xl border text-left transition-gpu cursor-pointer relative overflow-hidden group"
-                  style={{
-                    background: formMode === 'competitive' ? 'rgba(124, 58, 237, 0.12)' : surfLow,
-                    borderColor: formMode === 'competitive' ? '#7C3AED' : border,
-                  }}
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 font-bold text-xs" style={{ color: formMode === 'competitive' ? '#A78BFA' : textPri }}>
-                      <span className="material-symbols-outlined text-base">shield</span>
-                      <span>Competitive</span>
-                    </div>
-                    <span
-                      className="text-xs font-bold px-2 py-0.5 rounded-md"
-                      style={{
-                        background: formMode === 'competitive' ? 'rgba(124, 58, 237, 0.25)' : 'rgba(255,255,255,0.06)',
-                        color: formMode === 'competitive' ? '#C4B5FD' : textSec,
-                      }}
+            <div className="space-y-2">
+              <label className="text-[11px] font-medium uppercase tracking-wider" style={{ color: textSec }}>
+                Rules
+              </label>
+              <div className="grid grid-cols-2 gap-2.5">
+                {[
+                  { id: 'competitive', icon: 'shield', label: 'Competitive' },
+                  { id: 'casual', icon: 'sports_esports', label: 'Casual' },
+                ].map(item => {
+                  const active = formMode === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setFormMode(item.id)}
+                      className="h-10 px-3 rounded-lg border flex items-center justify-center gap-2 text-xs font-medium cursor-pointer"
+                      style={active
+                        ? { background: isDark ? '#F4F4F5' : '#09090B', color: isDark ? '#09090B' : '#FFFFFF', borderColor: 'transparent' }
+                        : { background: surfLow, color: textSec, borderColor: border }}
                     >
-                      Strict Fair Play
-                    </span>
-                  </div>
-                  <p className="text-xs mt-2 leading-relaxed" style={{ color: textSec }}>
-                    Tab switching or window blur tracked · Ranked
-                  </p>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setFormMode('casual')}
-                  className="p-4 rounded-2xl border text-left transition-gpu cursor-pointer relative overflow-hidden group"
-                  style={{
-                    background: formMode === 'casual' ? 'rgba(167, 139, 250, 0.12)' : surfLow,
-                    borderColor: formMode === 'casual' ? '#A78BFA' : border,
-                  }}
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 font-bold text-xs" style={{ color: formMode === 'casual' ? '#818CF8' : textPri }}>
-                      <span className="material-symbols-outlined text-base">sports_esports</span>
-                      <span>Casual</span>
-                    </div>
-                    <span
-                      className="text-xs font-bold px-2 py-0.5 rounded-md"
-                      style={{
-                        background: formMode === 'casual' ? 'rgba(167, 139, 250, 0.25)' : 'rgba(255,255,255,0.06)',
-                        color: formMode === 'casual' ? '#A5B4FC' : textSec,
-                      }}
-                    >
-                      Relaxed Duel
-                    </span>
-                  </div>
-                  <p className="text-xs mt-2 leading-relaxed" style={{ color: textSec }}>
-                    Window &amp; tab switching freely allowed · Unranked friendly match
-                  </p>
-                </button>
+                      <span className="material-symbols-outlined !text-[16px]">{item.icon}</span>
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             {/* Problem Selection Mode */}
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-bold uppercase tracking-wider" style={{ color: textSec }}>
-                  Problem Selection
-                </label>
-                <span className="text-xs" style={{ color: textSec }}>
-                  {formSelection === 'topic' ? 'Filtered by chosen DSA curriculum' : 'Auto-balanced to player ratings'}
-                </span>
+            <div className="space-y-2">
+              <label className="text-[11px] font-medium uppercase tracking-wider" style={{ color: textSec }}>
+                Questions
+              </label>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                {[
+                  { id: 'topic', label: 'By Topic' },
+                  { id: 'balanced', label: 'Balanced' },
+                ].map(item => {
+                  const active = formSelection === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setFormSelection(item.id)}
+                      className="h-10 px-3 rounded-lg border flex items-center justify-center text-xs font-medium cursor-pointer"
+                      style={active
+                        ? { background: isDark ? '#F4F4F5' : '#09090B', color: isDark ? '#09090B' : '#FFFFFF', borderColor: 'transparent' }
+                        : { background: surfLow, color: textSec, borderColor: border }}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
               </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <button
-                  type="button"
-                  onClick={() => setFormSelection('topic')}
-                  className="p-3.5 rounded-2xl border text-left transition-gpu cursor-pointer relative"
-                  style={{
-                    background: formSelection === 'topic' ? 'rgba(124, 58, 237, 0.14)' : surfLow,
-                    borderColor: formSelection === 'topic' ? '#7C3AED' : border,
-                    boxShadow: formSelection === 'topic' ? '0 0 0 1px #7C3AED' : 'none',
-                  }}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold" style={{ color: formSelection === 'topic' ? '#A78BFA' : textPri }}>
-                      Topic &amp; Pattern Selection
-                    </span>
-                    {formSelection === 'topic' ? (
-                      <span className="material-symbols-outlined text-sm text-purple-400">check_circle</span>
-                    ) : (
-                      <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-400 border border-purple-500/20">
-                        190+ topics
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs mt-1" style={{ color: textSec }}>
-                    Click here to choose specific Data Structures, Algorithms, or Patterns
-                  </p>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setFormSelection('balanced')}
-                  className="p-3.5 rounded-2xl border text-left transition-gpu cursor-pointer relative"
-                  style={{
-                    background: formSelection === 'balanced' ? 'rgba(124, 58, 237, 0.14)' : surfLow,
-                    borderColor: formSelection === 'balanced' ? '#7C3AED' : border,
-                    boxShadow: formSelection === 'balanced' ? '0 0 0 1px #7C3AED' : 'none',
-                  }}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold" style={{ color: formSelection === 'balanced' ? '#A78BFA' : textPri }}>
-                      Balanced Profile Match
-                    </span>
-                    {formSelection === 'balanced' && (
-                      <span className="material-symbols-outlined text-sm text-purple-400">check_circle</span>
-                    )}
-                  </div>
-                  <p className="text-xs mt-1" style={{ color: textSec }}>
-                    Calibrate difficulty automatically to the lower-rated player
-                  </p>
-                </button>
-              </div>
-
-              {/* Informational callout if Balanced is active */}
-              {formSelection === 'balanced' && (
-                <div
-                  className="p-3 rounded-2xl border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition-gpu"
-                  style={{ background: surfLow, borderColor: border }}
-                >
-                  <div className="flex items-center gap-2" style={{ color: textSec }}>
-                    <span className="material-symbols-outlined text-sm text-purple-400 shrink-0">info</span>
-                    <span>Currently auto-balancing question difficulty based on both players&apos; ratings.</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setFormSelection('topic')}
-                    className="text-xs font-bold px-3 py-1.5 rounded-xl bg-purple-600/15 hover:bg-purple-600/25 text-purple-300 border border-purple-500/30 transition-gpu cursor-pointer shrink-0 text-center"
-                  >
-                    Select Topics &amp; Patterns &rarr;
-                  </button>
-                </div>
-              )}
 
               {/* LeetCode-Style Multi-Select Topic Cloud (190+ Topics, Data Structures, Algorithms & Patterns) */}
               {formSelection === 'topic' && (
@@ -1175,31 +1074,25 @@ export default function VersusTab({ isDark, onActiveMatchChange, initialJoinedPa
       {showInviteModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
           onClick={() => setShowInviteModal(false)}>
-          <div className="w-full max-w-md rounded-3xl p-6 space-y-4 shadow-2xl"
-            style={{ background: panelBg, border: `1px solid ${border}` }}
+          <div className="w-full max-w-sm rounded-2xl p-5 space-y-4 border"
+            style={{ background: panelBg, borderColor: border }}
             onClick={e => e.stopPropagation()}>
-            
+
             <div className="flex items-center justify-between pb-3 border-b" style={{ borderColor: border }}>
-              <div>
-                <h3 className="text-base font-bold" style={{ color: textPri }}>Invite Friends to Duel</h3>
-                <p className="text-xs mt-0.5" style={{ color: textSec }}>Send direct in-app invite with room #{party?.code}</p>
-              </div>
+              <h3 className="text-base font-semibold" style={{ color: textPri }}>Invite · #{party?.code}</h3>
               <button
                 type="button"
                 onClick={() => setShowInviteModal(false)}
-                className="p-1 rounded-xl hover:bg-white/10 transition-colors cursor-pointer"
+                className="w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer hover:opacity-75"
+                style={{ background: surfLow, color: textSec }}
               >
-                <span className="material-symbols-outlined text-base" style={{ color: textSec }}>close</span>
+                <span className="material-symbols-outlined !text-[16px]">close</span>
               </button>
             </div>
 
             <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
               {friends.length === 0 ? (
-                <div className="text-center py-8 rounded-2xl" style={{ background: surfLow }}>
-                  <span className="material-symbols-outlined text-3xl block mb-2" style={{ color: textSec, opacity: 0.6 }}>group_off</span>
-                  <p className="text-xs font-semibold" style={{ color: textPri }}>No friends connected yet</p>
-                  <p className="text-xs mt-1" style={{ color: textSec }}>Share room code #{party?.code} directly with your opponent.</p>
-                </div>
+                <p className="text-center py-6 text-xs" style={{ color: textSec }}>No friends yet</p>
               ) : (
                 friends.map(f => {
                   const isSent = sentInvites.has(f.id);
@@ -1207,13 +1100,13 @@ export default function VersusTab({ isDark, onActiveMatchChange, initialJoinedPa
                   return (
                     <div
                       key={f.id}
-                      className="flex items-center justify-between p-3 rounded-2xl transition-gpu"
+                      className="flex items-center justify-between px-3 py-2.5 rounded-lg"
                       style={{ background: surfLow, border: `1px solid ${border}` }}
                     >
-                      <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex items-center gap-2.5 min-w-0">
                         <div
-                          className="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs text-white shrink-0 overflow-hidden shadow-sm"
-                          style={{ background: 'linear-gradient(135deg, #27272A 0%, #1C1C22 52%, #18181B 100%)' }}
+                          className="w-7 h-7 rounded-lg flex items-center justify-center font-semibold text-xs shrink-0 overflow-hidden"
+                          style={{ background: isDark ? '#27272A' : '#E4E4E7', color: textPri }}
                         >
                           {f.avatar ? (
                             <img src={f.avatar} alt={f.username} className="w-full h-full object-cover" />
@@ -1221,24 +1114,17 @@ export default function VersusTab({ isDark, onActiveMatchChange, initialJoinedPa
                             (f.username || '?')[0].toUpperCase()
                           )}
                         </div>
-                        <div className="min-w-0">
-                          <p className="text-xs font-bold truncate" style={{ color: textPri }}>{f.username}</p>
-                          <p className="text-xs truncate" style={{ color: textSec }}>
-                            {f.rating ? `Rating: ${f.rating}` : 'Friend'}
-                          </p>
-                        </div>
+                        <p className="text-xs font-medium truncate" style={{ color: textPri }}>{f.username}</p>
                       </div>
 
                       <button
                         type="button"
                         disabled={isSending || isSent}
                         onClick={() => handleInviteFriend(f.id)}
-                        className="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-gpu disabled:opacity-60 cursor-pointer flex items-center gap-1 shrink-0"
-                        style={{
-                          background: isSent ? 'rgba(34, 197, 94, 0.15)' : '#7C3AED',
-                          color: isSent ? '#5FA885' : '#fff',
-                          border: isSent ? '1px solid rgba(34, 197, 94, 0.3)' : 'none',
-                        }}
+                        className="px-3 py-1 rounded-md text-[11px] font-semibold disabled:opacity-50 cursor-pointer shrink-0"
+                        style={isSent
+                          ? { background: 'rgba(95,168,133,0.14)', color: isDark ? '#6BBF97' : '#2F855A' }
+                          : { background: isDark ? '#F4F4F5' : '#09090B', color: isDark ? '#09090B' : '#FFFFFF' }}
                       >
                         {isSending ? (
                           <span>Sending...</span>
