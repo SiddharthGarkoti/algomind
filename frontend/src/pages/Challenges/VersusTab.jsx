@@ -1048,7 +1048,7 @@ export default function VersusTab({ isDark, onActiveMatchChange, initialJoinedPa
 
               <button
                 type="button"
-                disabled={busy}
+                disabled={busy || formDuration < 1 || formQuestionCount < 1 || formQuestionCount > 5}
                 onClick={() => handleCreateMatch({
                   versus_mode: formMode,
                   versus_selection: formSelection,

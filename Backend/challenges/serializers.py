@@ -95,18 +95,32 @@ class PartySerializer(serializers.ModelSerializer):
 
 
 class CreatePartySerializer(serializers.Serializer):
-    name             = serializers.CharField(max_length=100, default='Code Party')
-    duration_minutes = serializers.IntegerField(min_value=0, max_value=360, default=60)
+    name             = serializers.CharField(max_length=100, min_length=1, default='Code Party')
+    duration_minutes = serializers.IntegerField(min_value=1, max_value=360, default=60)
     max_questions    = serializers.IntegerField(min_value=1, max_value=50, default=4)
     question_mode    = serializers.ChoiceField(choices=['manual', 'shuffle', 'versus'], default='shuffle')
     is_ranked        = serializers.BooleanField(default=False)
-    max_strikes      = serializers.IntegerField(min_value=0, max_value=50, default=3)
+    max_strikes      = serializers.IntegerField(min_value=0, max_value=20, default=3)
     host_spectator   = serializers.BooleanField(default=False)
     match_type       = serializers.CharField(max_length=20, default='standard', required=False)
     versus_mode      = serializers.CharField(max_length=20, default='competitive', required=False)
     versus_topic     = serializers.CharField(max_length=100, default='', required=False, allow_blank=True)
     versus_selection = serializers.CharField(max_length=20, default='topic', required=False)
     versus_q_data    = serializers.JSONField(default=dict, required=False)
+
+    def validate_name(self, value):
+        clean = str(value or '').strip()
+        if not clean:
+            raise serializers.ValidationError('Room name cannot be empty.')
+        return clean
+
+    def validate(self, attrs):
+        is_enforced = attrs.get('is_ranked') or (
+            attrs.get('match_type') == 'versus' and attrs.get('versus_mode') == 'competitive'
+        )
+        if is_enforced and int(attrs.get('max_strikes') or 0) < 1:
+            raise serializers.ValidationError({'max_strikes': 'Allowed strikes must be between 1 and 20.'})
+        return attrs
 
 
 class AddQuestionSerializer(serializers.Serializer):

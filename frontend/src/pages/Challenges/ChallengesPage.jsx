@@ -325,7 +325,7 @@ function PartyLobby({ party, me, isDark, onStart, onShuffleFilter, onAddQuestion
   const isHost = party.host_username === me;
 
   const durationInvalid = (party.duration_minutes ?? 0) <= 0;
-  const strikesInvalid = (party.max_strikes ?? 0) <= 0;
+  const strikesInvalid = Boolean(party.is_ranked) && (party.max_strikes ?? 0) <= 0;
   const questionsInvalid = (party.questions?.length || 0) === 0;
 
   const cannotStartReason = durationInvalid
@@ -2185,7 +2185,10 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
     host_spectator: true, // Default host as supervisor per user requirement
   });
 
-  const accentColor = modalIsRanked ? '#D97777' : '#A78BFA';
+  const durationInvalid = !Number.isFinite(Number(opts.duration_minutes)) || Number(opts.duration_minutes) < 1 || Number(opts.duration_minutes) > 360;
+  const questionsInvalid = !Number.isFinite(Number(opts.max_questions)) || Number(opts.max_questions) < 1 || Number(opts.max_questions) > 50;
+  const strikesInvalid = modalIsRanked && (!Number.isFinite(Number(opts.max_strikes)) || Number(opts.max_strikes) < 1 || Number(opts.max_strikes) > 20);
+  const canCreate = Boolean(opts.name.trim()) && !durationInvalid && !questionsInvalid && !strikesInvalid;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto"
@@ -2233,7 +2236,7 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
               </label>
               <input
                 type="number"
-                min="0"
+                min="1"
                 max="360"
                 step="5"
                 value={opts.duration_minutes}
@@ -2246,9 +2249,12 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
                 style={{
                   background: t.surfLow,
                   color: t.textPri,
-                  borderColor: opts.duration_minutes === 0 ? '#D97777' : t.border,
+                  borderColor: durationInvalid ? '#D97777' : t.border,
                 }}
               />
+              {durationInvalid && (
+                <p className="text-[11px] mt-1" style={{ color: '#D97777' }}>Min 1m</p>
+              )}
               <div className="flex gap-1.5 mt-2 flex-wrap">
                 {[30, 45, 60, 90, 120].map(m => (
                   <button
@@ -2289,7 +2295,7 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
               </label>
               <input
                 type="number"
-                min="0"
+                min="1"
                 max="20"
                 value={opts.max_strikes}
                 onChange={e => {
@@ -2301,9 +2307,12 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
                 style={{
                   background: t.surfLow,
                   color: t.textPri,
-                  borderColor: opts.max_strikes === 0 ? '#D97777' : t.border,
+                  borderColor: strikesInvalid ? '#D97777' : t.border,
                 }}
               />
+              {strikesInvalid && (
+                <p className="text-[11px] mt-1" style={{ color: '#D97777' }}>Min 1 strike</p>
+              )}
             </div>
           )}
 
@@ -2377,9 +2386,9 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
           </button>
           <button
             type="button"
-            onClick={() => onCreate(opts)}
-            disabled={busy || !opts.name.trim()}
-            className="h-9 px-5 rounded-lg text-xs font-semibold disabled:opacity-45 flex items-center justify-center gap-2 cursor-pointer"
+            onClick={() => canCreate && onCreate(opts)}
+            disabled={busy || !canCreate}
+            className="h-9 px-5 rounded-lg text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
             style={{ background: t.btnBg, color: t.btnFg }}
           >
             {busy && <span className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />}

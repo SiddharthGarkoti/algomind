@@ -230,9 +230,12 @@ class StartPartyView(APIView):
             if party.questions.count() == 0:
                 return Response({'detail': 'Add at least one question before starting.'}, status=400)
         if party.duration_minutes <= 0:
-            return Response({'detail': 'Cannot start match: Duration must be greater than 0 minutes.'}, status=400)
-        if party.match_type != 'versus' and party.max_strikes <= 0:
-            return Response({'detail': 'Cannot start match: Allowed strikes must be greater than 0.'}, status=400)
+            return Response({'detail': 'Duration must be at least 1 minute.'}, status=400)
+        if party.max_questions <= 0:
+            return Response({'detail': 'Questions must be at least 1.'}, status=400)
+        is_enforced = party.is_ranked or (party.match_type == 'versus' and party.versus_mode == 'competitive')
+        if is_enforced and party.max_strikes <= 0:
+            return Response({'detail': 'Allowed strikes must be at least 1.'}, status=400)
         now = timezone.now()
         party.status = 'active'
         party.started_at = now
@@ -491,10 +494,24 @@ class RenamePartyView(APIView):
                 party.name = name[:100]
                 update_fields.append('name')
         if 'duration_minutes' in request.data:
-            party.duration_minutes = max(0, min(360, int(request.data['duration_minutes'])))
+            try:
+                dur = int(request.data['duration_minutes'])
+            except (TypeError, ValueError):
+                return Response({'detail': 'Duration must be an integer.'}, status=400)
+            if dur < 1 or dur > 360:
+                return Response({'detail': 'Duration must be between 1 and 360 minutes.'}, status=400)
+            party.duration_minutes = dur
             update_fields.append('duration_minutes')
         if 'max_strikes' in request.data:
-            party.max_strikes = max(0, min(50, int(request.data['max_strikes'])))
+            try:
+                ms = int(request.data['max_strikes'])
+            except (TypeError, ValueError):
+                return Response({'detail': 'Max strikes must be an integer.'}, status=400)
+            is_enforced = party.is_ranked or (party.match_type == 'versus' and party.versus_mode == 'competitive')
+            min_ms = 1 if is_enforced else 0
+            if ms < min_ms or ms > 20:
+                return Response({'detail': f'Max strikes must be between {min_ms} and 20.'}, status=400)
+            party.max_strikes = ms
             update_fields.append('max_strikes')
         if 'versus_q_data' in request.data:
             party.versus_q_data = request.data['versus_q_data']
