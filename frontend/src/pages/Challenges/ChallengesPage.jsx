@@ -759,6 +759,22 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
   const [disqualifyTarget, setDisqualifyTarget] = useState(null);
   const [disqualifyReason, setDisqualifyReason] = useState('Host moderation: fair-play rule violation');
   const [disqualifyBusy, setDisqualifyBusy] = useState(false);
+  const [showEndMenu, setShowEndMenu] = useState(false);
+  const endMenuRef = useRef(null);
+
+  const isHostCompeting = isHost && !party.host_spectator && !myMember?.is_spectator;
+  const hostCanFinishSelf = isHostCompeting && !myMember?.finished_at && !myMember?.is_disqualified && !myMember?.gave_up;
+
+  useEffect(() => {
+    if (!showEndMenu) return;
+    const onOutside = (e) => {
+      if (endMenuRef.current && !endMenuRef.current.contains(e.target)) {
+        setShowEndMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', onOutside);
+    return () => document.removeEventListener('mousedown', onOutside);
+  }, [showEndMenu]);
 
   // All members including spectators for host admin overview
   const memberList = party.all_members && party.all_members.length > 0 ? party.all_members : (party.members || []);
@@ -877,15 +893,67 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
             <Countdown seconds={timeLeft} isDark={isDark} />
 
             {isHost ? (
-              <button
-                type="button"
-                onClick={() => { if (window.confirm('End challenge for all participants?')) onEndParty(); }}
-                className="h-9 px-4 rounded-lg text-xs font-semibold transition-all duration-150 active:scale-[0.97] hover:opacity-90 flex items-center gap-1.5 cursor-pointer"
-                style={{ background: 'rgba(217,119,119,0.12)', color: '#D97777', border: '1px solid rgba(217,119,119,0.28)' }}
-              >
-                <span className="material-symbols-outlined !text-[16px]">power_settings_new</span>
-                <span>End</span>
-              </button>
+              <div className="relative flex items-center gap-2" ref={endMenuRef}>
+                {isHostCompeting && (myMember?.finished_at || myMember?.is_disqualified || myMember?.gave_up) && (
+                  <span className="h-9 px-3 rounded-lg text-xs font-semibold inline-flex items-center"
+                    style={{
+                      background: t.surfLow,
+                      color: (myMember?.is_disqualified || myMember?.gave_up) ? '#D97777' : (isDark ? '#6BBF97' : '#2F855A'),
+                      border: `1px solid ${t.border}`,
+                    }}>
+                    {(myMember?.is_disqualified || myMember?.gave_up) ? 'DNF' : 'Finished'}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (hostCanFinishSelf) {
+                      setShowEndMenu(v => !v);
+                    } else if (window.confirm('End challenge for all participants?')) {
+                      onEndParty();
+                    }
+                  }}
+                  className="h-9 px-4 rounded-lg text-xs font-semibold transition-all duration-150 active:scale-[0.97] hover:opacity-90 flex items-center gap-1.5 cursor-pointer"
+                  style={{ background: 'rgba(217,119,119,0.12)', color: '#D97777', border: '1px solid rgba(217,119,119,0.28)' }}
+                >
+                  <span className="material-symbols-outlined !text-[16px]">power_settings_new</span>
+                  <span>End</span>
+                  {hostCanFinishSelf && (
+                    <span className="material-symbols-outlined !text-[16px]">expand_more</span>
+                  )}
+                </button>
+                {showEndMenu && hostCanFinishSelf && (
+                  <div
+                    className="absolute right-0 top-11 z-40 w-48 p-1.5 rounded-xl border shadow-lg"
+                    style={{ background: t.surfSolid, borderColor: t.border }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowEndMenu(false);
+                        onForfeit('Host finished early');
+                      }}
+                      className="w-full h-9 px-3 rounded-lg text-xs font-medium flex items-center gap-2 text-left cursor-pointer hover:opacity-85 transition-opacity"
+                      style={{ color: t.textPri, background: 'transparent' }}
+                    >
+                      <span className="material-symbols-outlined !text-[16px]" style={{ color: t.textSec }}>logout</span>
+                      <span>Finish for me</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowEndMenu(false);
+                        onEndParty();
+                      }}
+                      className="w-full h-9 px-3 rounded-lg text-xs font-semibold flex items-center gap-2 text-left cursor-pointer hover:opacity-90 transition-opacity mt-0.5"
+                      style={{ color: '#D97777', background: 'rgba(217,119,119,0.10)' }}
+                    >
+                      <span className="material-symbols-outlined !text-[16px]">power_settings_new</span>
+                      <span>End challenge</span>
+                    </button>
+                  </div>
+                )}
+              </div>
             ) : !myMember?.finished_at && !myMember?.is_disqualified && !myMember?.gave_up ? (
               <button
                 type="button"
