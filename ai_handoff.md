@@ -55,6 +55,19 @@ This file tracks every code change, feature implementation, refactor, and archit
 
 ## Change Log
 
+### [2026-12-31 15:32] `ops`: Phase 10 deployment, Gunicorn, CI/CD, readiness & runbook
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/gunicorn.conf.py` — Added Gunicorn config (`gthread`, `WEB_CONCURRENCY=2`, `GUNICORN_THREADS=4`, `timeout=60`, `max_requests=1000` + jitter).
+  - `Backend/build.sh` — Added `python manage.py collectstatic --noinput` before `migrate --noinput`.
+  - `Backend/core/settings.py` & `.env.example` — Added `ENVIRONMENT` (`development`/`staging`/`production`) gating default `DEBUG` (`False` outside development), and documented all production/staging env vars.
+  - `Backend/core/urls.py` — Enhanced `/api/health/` with `db_ok` + `environment` and added `/api/ready/` returning `200`/`503` based on DB connectivity.
+  - `.github/workflows/ci.yml` — Added GitHub Actions CI running backend `manage.py check` + `manage.py test` and frontend `npm ci` + `npm run build`.
+  - `DEPLOYMENT.md` — Documented environments, build/start commands, safe migration & rollback procedures, and PostgreSQL backup/restore verification.
+  - `Backend/users/tests.py` — Added `test_health_and_readiness_endpoints`.
+- **Verification:** `manage.py check` (0 issues) and `manage.py test users -v 2` (4/4 passed).
+- **Next Steps:** Await user approval before starting Phase 11.
+
 ### [2026-12-31 15:29] `feat`: Phase 9 durable BackgroundJob lifecycle, retries, crash recovery & job status API
 - **Branch:** `ninja`
 - **Files Changed:**

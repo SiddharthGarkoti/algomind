@@ -63,3 +63,12 @@ class BackendCoreConsistencyTests(TestCase):
 
         self.assertEqual(FriendRequest.objects.get(id=freq_id).status, 'accepted')
         self.assertEqual(Friendship.objects.count(), 1)
+
+    def test_health_and_readiness_endpoints(self):
+        client = APIClient()
+        h = client.get('/api/health/')
+        r = client.get('/api/ready/')
+        self.assertEqual(h.status_code, status.HTTP_200_OK)
+        self.assertTrue(h.json()['db_ok'])
+        self.assertEqual(r.status_code, status.HTTP_200_OK)
+        self.assertTrue(r.json()['ready'])
