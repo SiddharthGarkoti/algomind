@@ -55,6 +55,14 @@ This file tracks every code change, feature implementation, refactor, and archit
 
 ## Change Log
 
+### [2026-12-31 16:40] `feat`: UI for user-facing adaptive recommendations & MILO intelligence endpoints
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `frontend/src/pages/Analytics/AnalyticsPage.jsx` — Added Adaptive Recommendations & Spaced-Repetition Revisions section consuming `GET /api/analytics/recommendations/`.
+  - `frontend/src/components/chat/MiloIntelligencePanel.jsx` & `frontend/src/pages/Chatbot/ChatbotPage.jsx` — Added "Practice & Insights" mode chip and panel consuming `POST /api/ai/practice/start/`, `POST /api/ai/practice/submit/`, `GET /api/ai/practice/history/`, `GET /api/ai/evaluate/`, `GET /api/ai/misconceptions/my/`, `POST /api/ai/diagnose/`, `POST /api/ai/patterns/`, and `POST /api/ai/verify-code/`.
+  - Kept internal/ops-only endpoints (`/api/ready/`, `/api/analytics/jobs/<pk>/`, `/api/ai/strategy/`, `/api/ai/uncertainty/`, `/api/ai/experiments/`) without unnecessary UI.
+- **Verification:** `frontend` `npm run build` (`vite build`) passed (`112 modules transformed`, `built in 3.42s`).
+
 ### [2026-12-31 16:36] `chore`: resolve remaining technical debt & migration drift
 - **Branch:** `ninja`
 - **Files Changed:**
