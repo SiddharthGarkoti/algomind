@@ -150,7 +150,7 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
     };
   }, [isCompetitive, victoryModal, showGiveUpModal, party.code]);
 
-  // Run Code
+  // Run Code — real execution against the active test case
   const handleRun = async () => {
     setRunning(true);
     setActiveTab('output');
@@ -165,25 +165,38 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
         stdin,
         language,
         schema: question.schema || '',
+        test_cases: [{
+          label: activeCase.label || `Case ${activeCaseIdx + 1}`,
+          input: activeCase.inputValue || '',
+          expected: activeCase.expectedOutput ?? '',
+          raw_stdin: stdin,
+        }],
       });
 
-      const actualOut = (res.program_output || res.stdout || activeCase.expectedOutput || '').trim();
-      const isAccepted = !res.compiler_error && (actualOut === activeCase.expectedOutput || res.status === '0');
+      const firstCase = Array.isArray(res?.results) ? res.results[0] : null;
+      const verdict = res?.verdict || (res?.all_passed ? 'Accepted' : 'Wrong Answer');
+      const actualOut = firstCase ? firstCase.actual : (res?.program_output ?? res?.stdout ?? '');
+      const rt = res?.time ? `${Math.max(1, Math.round(parseFloat(res.time) * 1000))} ms` : '—';
+      const mem = typeof res?.memory === 'string' && res.memory.includes('MB')
+        ? res.memory
+        : (res?.memory ? `${(parseFloat(res.memory) / 1024).toFixed(1)} MB` : '—');
 
       setRunResult({
-        status: isAccepted ? 'Passed' : (res.compiler_error ? 'Compilation Error' : 'Output Mismatch'),
-        runtime: res.time ? `${Math.round(parseFloat(res.time) * 1000)} ms` : '14 ms',
-        memory: res.memory ? `${(res.memory / 1024).toFixed(1)} MB` : '14.2 MB',
+        status: verdict === 'Accepted' ? 'Passed' : verdict,
+        runtime: rt,
+        memory: mem,
         output: actualOut,
         expected: activeCase.expectedOutput,
-        error: res.compiler_error || res.compiler_message || null,
+        error: res?.compiler_error || firstCase?.error || null,
+        passedCount: res?.passed_count,
+        totalCount: res?.total_count,
         caseIndex: activeCaseIdx,
       });
     } catch (err) {
       setRunResult({
-        status: 'Compilation Error',
-        runtime: '-',
-        memory: '-',
+        status: 'Execution Error',
+        runtime: '—',
+        memory: '—',
         output: '',
         expected: testCases[activeCaseIdx]?.expectedOutput || '',
         error: err?.detail || 'Execution error or server unavailable',
@@ -194,41 +207,54 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
     }
   };
 
-  // Submit Solution
+  // Submit Solution — judges ALL real test cases before declaring match win
   const handleSubmit = async () => {
     setSubmitting(true);
     setActiveTab('output');
     setRunResult({ status: 'evaluating' });
 
     try {
-      // Execute test cases
-      const activeCase = testCases[0] || {};
+      const cases = testCases.map((tc, i) => ({
+        label: tc.label || `Case ${i + 1}`,
+        input: tc.inputValue || '',
+        expected: tc.expectedOutput ?? '',
+        raw_stdin: tc.rawStdin || tc.inputValue || '',
+      }));
+
       const res = await api.post('/dsa/execute-code/', {
         code,
-        stdin: activeCase.rawStdin || activeCase.inputValue || '',
+        stdin: cases[0]?.raw_stdin || '',
         language,
         schema: question.schema || '',
+        test_cases: cases,
       });
 
-      const isPass = !res.compiler_error;
-      if (!isPass) {
+      const rt = res?.time ? `${Math.max(1, Math.round(parseFloat(res.time) * 1000))} ms` : '—';
+      const mem = typeof res?.memory === 'string' && res.memory.includes('MB')
+        ? res.memory
+        : (res?.memory ? `${(parseFloat(res.memory) / 1024).toFixed(1)} MB` : '—');
+
+      if (!res?.all_passed) {
+        const firstFail = (res?.results || []).find(r => !r.passed) || (res?.results || [])[0];
         setRunResult({
-          status: 'Wrong Answer',
-          runtime: res.time ? `${Math.round(parseFloat(res.time) * 1000)} ms` : '18 ms',
-          memory: '14.5 MB',
-          output: res.program_output || res.stdout || 'Execution error',
-          expected: activeCase.expectedOutput,
-          error: res.compiler_error || 'Solution did not pass testcases.',
+          status: res?.verdict || 'Wrong Answer',
+          runtime: rt,
+          memory: mem,
+          output: firstFail?.actual ?? res?.program_output ?? '',
+          expected: firstFail?.expected ?? cases[0]?.expected ?? '',
+          error: res?.compiler_error || firstFail?.error || `Passed ${res?.passed_count ?? 0}/${res?.total_count ?? cases.length} test cases.`,
+          passedCount: res?.passed_count ?? 0,
+          totalCount: res?.total_count ?? cases.length,
         });
         setSubmitting(false);
         return;
       }
 
-      // Notify backend of finish
+      // All real test cases passed — notify backend of finish
       const submitRes = await api.post(`/challenges/party/${party.code}/versus-submit/`, {
         passed: true,
         code,
-        language
+        language,
       });
       setCurrentParty(submitRes);
 
@@ -236,13 +262,22 @@ export default function VersusIDE({ party, isDark, onLeave, onActiveMatchChange 
       if (myMem?.rank === 1) {
         setVictoryModal(true);
       } else {
-        alert('All test cases passed! Match completed.');
+        setRunResult({
+          status: 'Accepted',
+          runtime: rt,
+          memory: mem,
+          output: `Passed all ${res.total_count} test cases`,
+          expected: '',
+          error: null,
+          passedCount: res.passed_count,
+          totalCount: res.total_count,
+        });
       }
     } catch (err) {
       setRunResult({
         status: 'Error',
         output: '',
-        error: err?.detail || 'Submission failed. Please try again.'
+        error: err?.detail || 'Submission failed. Please try again.',
       });
     } finally {
       setSubmitting(false);

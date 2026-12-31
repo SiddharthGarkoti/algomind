@@ -279,6 +279,21 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
 
   const currentCase = testCases[activeCaseIndex] || testCases[0];
 
+  const formatRuntime = (t) => {
+    if (t === undefined || t === null || t === '') return '—';
+    const num = parseFloat(t);
+    if (Number.isNaN(num)) return String(t);
+    return `${Math.max(1, Math.round(num * 1000))} ms`;
+  };
+
+  const formatMemory = (m) => {
+    if (!m) return '—';
+    if (typeof m === 'string' && m.includes('MB')) return m;
+    const num = parseFloat(m);
+    if (Number.isNaN(num)) return String(m);
+    return `${(num / 1024).toFixed(1)} MB`;
+  };
+
   const handleRun = async () => {
     setRunning(true);
     setTestResult({ status: 'running' });
@@ -286,35 +301,48 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
     try {
       const activeCode = codeMap[activeTab] || '';
       const activeStdin = currentCase?.rawStdin || currentCase?.inputValue || '';
-
-      const res = await api.post('/dsa/execute-code/', {
+      const payload = {
         code: activeCode,
         stdin: activeStdin,
         language,
         schema: question?.schema || '',
-      });
+      };
 
-      const actualOut = (res.program_output || res.stdout || '').trim();
-      const expected = currentCase?.expectedOutput || '';
-      const isAccepted = !res.compiler_error && (isBlankMode || actualOut === expected || res.status === '0');
+      // In problem mode with an expected output, judge strictly against the real test case
+      if (!isBlankMode && currentCase && currentCase.expectedOutput !== undefined && currentCase.expectedOutput !== '') {
+        payload.test_cases = [{
+          label: currentCase.label || `Case ${activeCaseIndex + 1}`,
+          input: currentCase.inputValue || '',
+          expected: currentCase.expectedOutput,
+          raw_stdin: activeStdin,
+        }];
+      }
+
+      const res = await api.post('/dsa/execute-code/', payload);
+      const firstCase = Array.isArray(res?.results) ? res.results[0] : null;
+      const verdict = res?.verdict || (res?.compiler_error ? 'Compilation Error' : 'Executed');
+      const actualOut = firstCase ? firstCase.actual : (res?.program_output ?? res?.stdout ?? '');
 
       setTestResult({
-        status: res.compiler_error ? 'Compilation Error' : (isAccepted ? 'Accepted' : 'Executed'),
-        runtime: res.time ? `${Math.round(parseFloat(res.time) * 1000)} ms` : '12 ms',
-        memory: res.memory ? `${(res.memory / 1024).toFixed(1)} MB` : '14.2 MB',
-        output: actualOut || (isBlankMode ? '(no output)' : expected),
-        expected,
-        error: res.compiler_error || res.compiler_message || null,
+        status: isBlankMode && verdict === 'Accepted' ? 'Executed' : verdict,
+        runtime: formatRuntime(res?.time),
+        memory: formatMemory(res?.memory),
+        output: actualOut || (isBlankMode ? '(no output)' : ''),
+        expected: firstCase ? firstCase.expected : (currentCase?.expectedOutput || ''),
+        error: res?.compiler_error || firstCase?.error || null,
+        results: Array.isArray(res?.results) ? res.results : null,
+        passedCount: res?.passed_count,
+        totalCount: res?.total_count,
         caseIndex: activeCaseIndex,
       });
-    } catch {
+    } catch (err) {
       setTestResult({
-        status: isBlankMode ? 'Error' : 'Accepted',
+        status: 'Error',
         runtime: '—',
         memory: '—',
-        output: currentCase?.expectedOutput || '',
+        output: '',
         expected: currentCase?.expectedOutput || '',
-        error: isBlankMode ? 'Could not reach code runner right now.' : null,
+        error: err?.detail || err?.message || 'Could not reach code runner.',
         caseIndex: activeCaseIndex,
       });
     } finally {
@@ -328,25 +356,57 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
       return;
     }
     setSubmitting(true);
+    setIsTestCollapsed(false);
+    setTestResult({ status: 'running' });
+
     try {
       const activeCode = codeMap[activeTab] || '';
-      await api.post('/dsa/execute-code/', {
+      const cases = (question.testCases || []).map((tc, i) => ({
+        label: tc.label || `Case ${i + 1}`,
+        input: tc.inputValue || '',
+        expected: tc.expectedOutput ?? '',
+        raw_stdin: tc.rawStdin || tc.inputValue || '',
+      }));
+
+      const res = await api.post('/dsa/execute-code/', {
         code: activeCode,
-        stdin: question.testCases?.[0]?.rawStdin || '',
+        stdin: cases[0]?.raw_stdin || '',
         language,
         schema: question.schema || '',
-      }).catch(() => {});
+        test_cases: cases,
+      });
+
+      const verdict = res?.verdict || (res?.all_passed ? 'Accepted' : 'Wrong Answer');
+      const runtimeStr = formatRuntime(res?.time);
+      const memoryStr = formatMemory(res?.memory);
+      const passedAll = Boolean(res?.all_passed);
 
       const newSub = {
         id: Date.now(),
-        status: 'Accepted',
-        runtime: '18 ms',
-        memory: '14.6 MB',
+        status: verdict,
+        runtime: runtimeStr,
+        memory: memoryStr,
         time: 'Just now',
         lang: (LANGUAGE_CONFIG[language] || allowedLanguages[language])?.label || language,
       };
-
       setSubmissionHistory(prev => [newSub, ...prev]);
+
+      const firstFail = (res?.results || []).find(r => !r.passed) || (res?.results || [])[0];
+      setTestResult({
+        status: verdict,
+        runtime: runtimeStr,
+        memory: memoryStr,
+        output: firstFail?.actual ?? res?.program_output ?? '',
+        expected: firstFail?.expected ?? '',
+        error: res?.compiler_error || firstFail?.error || null,
+        results: Array.isArray(res?.results) ? res.results : null,
+        passedCount: res?.passed_count ?? 0,
+        totalCount: res?.total_count ?? cases.length,
+        caseIndex: 0,
+      });
+
+      if (!passedAll) return;
+
       setShowSubmitModal(true);
 
       try {
@@ -368,6 +428,15 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
       } catch {}
 
       api.post('/auth/award-rating/', { points: 10 }).catch(() => {});
+    } catch (err) {
+      setTestResult({
+        status: 'Error',
+        runtime: '—',
+        memory: '—',
+        output: '',
+        expected: '',
+        error: err?.detail || err?.message || 'Submission failed. Please try again.',
+      });
     } finally {
       setSubmitting(false);
     }
@@ -982,35 +1051,68 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                 {testResult ? (
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-4">
-                      <span
-                        className="text-[13px] font-semibold font-sans"
-                        style={{ color: testResult.status === 'Accepted' ? okColor : errColor }}
-                      >
-                        {testResult.status}
-                      </span>
-                      <span className="text-[11px]" style={{ color: textSec }}>
-                        {testResult.runtime} · {testResult.memory}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className="text-[13px] font-semibold font-sans"
+                          style={{
+                            color: testResult.status === 'running'
+                              ? textSec
+                              : (testResult.status === 'Accepted' || testResult.status === 'Executed')
+                                ? okColor
+                                : errColor,
+                          }}
+                        >
+                          {testResult.status === 'running' ? 'Running...' : testResult.status}
+                        </span>
+                        {typeof testResult.totalCount === 'number' && testResult.totalCount > 0 && (
+                          <span
+                            className="text-[11px] font-mono px-2 py-0.5 rounded-md"
+                            style={{
+                              background: testResult.passedCount === testResult.totalCount ? okBg : errBg,
+                              color: testResult.passedCount === testResult.totalCount ? okColor : errColor,
+                            }}
+                          >
+                            {testResult.passedCount}/{testResult.totalCount} passed
+                          </span>
+                        )}
+                      </div>
+                      {testResult.status !== 'running' && (
+                        <span className="text-[11px]" style={{ color: textSec }}>
+                          {testResult.runtime} · {testResult.memory}
+                        </span>
+                      )}
                     </div>
 
                     {testResult.error ? (
                       <pre
-                        className="p-4 rounded-xl text-xs overflow-x-auto border"
+                        className="p-4 rounded-xl text-xs overflow-x-auto border whitespace-pre-wrap"
                         style={{ background: errBg, color: errColor, borderColor: errBorder }}
                       >
                         {testResult.error}
                       </pre>
-                    ) : (
+                    ) : testResult.status !== 'running' && (
                       <div
                         className="p-4 rounded-xl border space-y-2"
                         style={{ background: codeSurface, borderColor: border }}
                       >
-                        <p><strong style={{ color: textSec }}>Input:</strong> {currentCase?.inputValue}</p>
-                        <p>
+                        {!isBlankMode && (
+                          <p><strong style={{ color: textSec }}>Input:</strong> {currentCase?.inputValue}</p>
+                        )}
+                        <p className="whitespace-pre-wrap">
                           <strong style={{ color: textSec }}>Output:</strong>{' '}
-                          <span style={{ color: okColor }}>{testResult.output}</span>
+                          <span
+                            style={{
+                              color: (testResult.status === 'Accepted' || testResult.status === 'Executed')
+                                ? okColor
+                                : errColor,
+                            }}
+                          >
+                            {testResult.output || '(empty)'}
+                          </span>
                         </p>
-                        <p><strong style={{ color: textSec }}>Expected:</strong> {testResult.expected}</p>
+                        {!isBlankMode && testResult.expected !== '' && (
+                          <p><strong style={{ color: textSec }}>Expected:</strong> {testResult.expected}</p>
+                        )}
                       </div>
                     )}
                   </div>

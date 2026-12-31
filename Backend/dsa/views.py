@@ -154,11 +154,18 @@ class ExecuteCodeView(APIView):
 
         code = serializer.validated_data['code']
         stdin = serializer.validated_data.get('stdin', '')
-        language = serializer.validated_data.get('language', 'cpp')
+        language = serializer.validated_data.get('language', 'python')
         schema = serializer.validated_data.get('schema', '')
+        test_cases = serializer.validated_data.get('test_cases') or None
 
-        # In-Place multi-language execution engine (C++, Python, Java, JS, SQL, LLD)
-        result = execute_code(language=language, code=code, stdin=stdin, schema=schema)
+        # Multi-language execution & real test-case judging engine
+        result = execute_code(
+            language=language,
+            code=code,
+            stdin=stdin,
+            schema=schema,
+            test_cases=test_cases,
+        )
         return Response(result)
 
 

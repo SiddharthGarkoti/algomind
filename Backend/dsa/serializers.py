@@ -51,5 +51,11 @@ class SubmissionCreateSerializer(serializers.ModelSerializer):
 class CodeExecutionSerializer(serializers.Serializer):
     code = serializers.CharField()
     stdin = serializers.CharField(required=False, allow_blank=True, default='')
-    language = serializers.CharField(required=False, allow_blank=True, default='cpp')
+    language = serializers.CharField(required=False, allow_blank=True, default='python')
     schema = serializers.CharField(required=False, allow_blank=True, default='')
+    test_cases = serializers.ListField(
+        child=serializers.DictField(),
+        required=False,
+        allow_empty=True,
+        default=list,
+    )
