@@ -637,3 +637,20 @@ class RecordSolvedBatchView(APIView):
                     cache.set(cache_key, merged, timeout=600)
 
         return Response({'recorded': len(new_slugs), 'total': len(clean_slugs)})
+
+
+class AdaptiveRecommendationsView(APIView):
+    """
+    GET /api/analytics/recommendations/?limit=6
+    Returns explainable adaptive topic & problem recommendations driven by
+    TopicMastery, spaced-repetition due dates, and recurring mistakes.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        from .adaptive import build_adaptive_recommendations
+        try:
+            limit = max(1, min(int(request.query_params.get('limit', 6)), 20))
+        except (TypeError, ValueError):
+            limit = 6
+        return Response(build_adaptive_recommendations(request.user, limit=limit))

@@ -109,8 +109,9 @@ class SubmitView(APIView):
 
         with transaction.atomic():
             submission = serializer.save(user=request.user)
+            passed = submission.status == 'accepted'
 
-            if submission.status == 'accepted':
+            if passed:
                 # Check for resubmission of an already accepted problem
                 prior_accepted = Submission.objects.filter(
                     user=request.user,
@@ -122,6 +123,17 @@ class SubmitView(APIView):
                     # 3 points for easy, 4 for medium, 5 for hard
                     difficulty = (submission.problem.difficulty or 'easy').lower()
                     request.user.award_question_rating(difficulty, from_platform=False)
+
+            if submission.status in ('accepted', 'wrong', 'error'):
+                from analytics.adaptive import update_topic_mastery_on_submission
+                from django.utils.text import slugify
+                for tag in submission.problem.tags.all():
+                    update_topic_mastery_on_submission(
+                        request.user,
+                        slugify(tag.name),
+                        tag.name,
+                        passed=passed,
+                    )
 
         return Response(
             SubmissionSerializer(submission).data,

@@ -82,3 +82,32 @@ class CompletedPlan(models.Model):
 
     def __str__(self):
         return f"{self.user.username} | {self.topic_id}"
+
+
+class TopicMastery(models.Model):
+    DIFFICULTY_CHOICES = [('easy', 'Easy'), ('medium', 'Medium'), ('hard', 'Hard')]
+
+    user                   = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='topic_masteries')
+    topic_slug             = models.CharField(max_length=100)
+    topic_name             = models.CharField(max_length=100)
+    solved_count           = models.PositiveIntegerField(default=0)
+    attempt_count          = models.PositiveIntegerField(default=0)
+    failed_count           = models.PositiveIntegerField(default=0)
+    recent_fail_streak     = models.PositiveIntegerField(default=0)
+    mastery_score          = models.FloatField(default=0.0)
+    recommended_difficulty = models.CharField(max_length=10, choices=DIFFICULTY_CHOICES, default='easy')
+    interval_days          = models.PositiveIntegerField(default=1)
+    next_review_at         = models.DateTimeField(null=True, blank=True)
+    last_practiced_at      = models.DateTimeField(null=True, blank=True)
+    updated_at             = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ['user', 'topic_slug']
+        ordering = ['mastery_score', '-failed_count']
+        indexes = [
+            models.Index(fields=['user', 'next_review_at'], name='ana_tm_user_review_idx'),
+            models.Index(fields=['user', 'mastery_score'], name='ana_tm_user_mastery_idx'),
+        ]
+
+    def __str__(self):
+        return f"{self.user.username} | {self.topic_name} ({self.mastery_score:.2f})"

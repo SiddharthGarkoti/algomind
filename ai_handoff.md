@@ -55,6 +55,18 @@ This file tracks every code change, feature implementation, refactor, and archit
 
 ## Change Log
 
+### [2026-12-31 15:25] `feat`: Phase 8 adaptive learning, TopicMastery, spaced repetition & MILO integration
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/analytics/models.py` & `migrations/0007_topicmastery_and_more.py` — Added `TopicMastery` model (`solved_count`, `attempt_count`, `failed_count`, `recent_fail_streak`, `mastery_score`, `recommended_difficulty`, `interval_days`, `next_review_at`) with indexes `ana_tm_user_review_idx` and `ana_tm_user_mastery_idx`.
+  - `Backend/analytics/adaptive.py` — Added rule-based mastery scoring (`compute_mastery_score`), difficulty adjustment (`recommend_difficulty`), SM-2-inspired spaced repetition (`next_interval_days`), atomic `update_topic_mastery_on_submission()`, `sync_topic_mastery_from_platforms()`, and `build_adaptive_recommendations()` (prioritizing due revisions, persistent gaps, and developing topics while excluding solved problems).
+  - `Backend/dsa/views.py` — Wired `SubmitView.post` to update `TopicMastery` atomically per problem tag.
+  - `Backend/analytics/views.py` & `urls.py` — Added `GET /api/analytics/recommendations/` (`AdaptiveRecommendationsView`).
+  - `Backend/ai_engine/context.py` — Enriched `_format_learner_summary()` with the user's top 2 weak/due `TopicMastery` focus topics for MILO.
+  - `Backend/analytics/tests.py` — Added 3 adaptive learning scenario & integration tests.
+- **Verification:** `manage.py test analytics dsa ai_engine -v 2` (15/15 passed).
+- **Next Steps:** Await user approval before starting Phase 9.
+
 ### [2026-12-31 15:22] `feat`: Phase 7 MILO tutoring quality, guardrails, context & eval suite
 - **Branch:** `ninja`
 - **Files Changed:**

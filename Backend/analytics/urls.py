@@ -11,6 +11,7 @@ from .views import (
     SolvedSlugsView,
     SyncPlatformsView,
     RecordSolvedBatchView,
+    AdaptiveRecommendationsView,
 )
 
 urlpatterns = [
@@ -25,4 +26,5 @@ urlpatterns = [
     path('verify-solved/',                  VerifySolvedView.as_view(),       name='verify_solved'),
     path('solved-slugs/',                   SolvedSlugsView.as_view(),        name='solved_slugs'),
     path('record-solved-batch/',            RecordSolvedBatchView.as_view(),  name='record_solved_batch'),
+    path('recommendations/',                AdaptiveRecommendationsView.as_view(), name='adaptive_recommendations'),
 ]

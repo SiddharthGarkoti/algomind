@@ -19,7 +19,21 @@ def _format_learner_summary(user) -> str:
         return ''
     rating = getattr(user, 'rating', 1000)
     level = getattr(user, 'level', 1)
-    return f"Rating {rating}, Level {level}"
+    summary = f"Rating {rating}, Level {level}"
+    try:
+        from analytics.models import TopicMastery
+        weak = list(
+            TopicMastery.objects.filter(user=user)
+            .order_by('mastery_score', '-failed_count')[:2]
+        )
+        if weak:
+            topics_str = ', '.join(
+                f"{w.topic_name} ({w.recommended_difficulty})" for w in weak
+            )
+            summary += f"; Focus topics: {topics_str}"
+    except Exception:
+        pass
+    return summary
 
 
 def build_messages(
