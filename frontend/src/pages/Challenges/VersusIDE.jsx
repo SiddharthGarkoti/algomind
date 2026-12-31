@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import Editor from '@monaco-editor/react';
 import api from '../../utils/api.js';
+import { parseTestCaseParams } from '../../utils/testCaseParams.js';
 import {
   useAlgoMindExtension,
   useExtensionPulse,
@@ -699,9 +700,21 @@ export default function VersusIDE({ party, isDark, onLeave }) {
                       </button>
                     ))}
                   </div>
-                  <div className="p-2.5 rounded-xl border space-y-1" style={{ background: bg, borderColor: border }}>
-                    <div><span style={{ color: textSec }}>Input: </span>{testCases[activeCaseIdx]?.inputValue}</div>
-                    <div><span style={{ color: textSec }}>Expected: </span>{testCases[activeCaseIdx]?.expectedOutput}</div>
+                  <div className="space-y-1.5">
+                    {parseTestCaseParams(testCases[activeCaseIdx]).map((p, pi) => (
+                      <div key={`${activeCaseIdx}-${p.name}-${pi}`} className="px-3 py-2 rounded-lg border space-y-0.5"
+                        style={{ background: bg, borderColor: border }}>
+                        <div className="text-[11px] font-mono" style={{ color: textSec }}>{p.name} =</div>
+                        <div className="text-xs font-mono break-all" style={{ color: textPri }}>{p.value}</div>
+                      </div>
+                    ))}
+                    {testCases[activeCaseIdx]?.expectedOutput !== undefined && testCases[activeCaseIdx]?.expectedOutput !== '' && (
+                      <div className="px-3 py-2 rounded-lg border space-y-0.5"
+                        style={{ background: bg, borderColor: border }}>
+                        <div className="text-[11px] font-mono" style={{ color: textSec }}>expected =</div>
+                        <div className="text-xs font-mono break-all" style={{ color: okColor }}>{testCases[activeCaseIdx]?.expectedOutput}</div>
+                      </div>
+                    )}
                   </div>
                 </div>
               ) : !runResult ? (

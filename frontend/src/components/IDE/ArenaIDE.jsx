@@ -4,6 +4,7 @@ import Editor from '@monaco-editor/react';
 import api from '../../utils/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { ARENA_QUESTIONS } from '../../data/arenaQuestions.js';
+import { parseTestCaseParams, serializeTestCaseParams } from '../../utils/testCaseParams.js';
 
 export const SQL_LANGUAGES = {
   mysql: { label: 'MySQL', monacoLang: 'sql', extension: 'sql' },
@@ -327,7 +328,13 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
 
     try {
       const activeCode = codeMap[activeTab] || '';
-      const activeStdin = currentCase?.rawStdin || currentCase?.inputValue || '';
+      const activeParams = currentCase ? parseTestCaseParams(currentCase) : [];
+      const activeSerialized = currentCase?.params
+        ? serializeTestCaseParams(currentCase.params)
+        : null;
+      const activeStdin = activeSerialized
+        ? activeSerialized.rawStdin
+        : (currentCase?.rawStdin || (activeParams.length > 0 ? serializeTestCaseParams(activeParams).rawStdin : '') || currentCase?.inputValue || '');
       const payload = {
         code: activeCode,
         stdin: activeStdin,
@@ -1082,15 +1089,17 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                     <button
                       type="button"
                       onClick={() => {
+                        const baseParams = parseTestCaseParams(currentCase).map(p => ({ name: p.name, value: p.value }));
+                        const serialized = serializeTestCaseParams(baseParams);
                         const newCase = {
-                          id: testCases.length + 1,
+                          id: Date.now(),
                           label: `Case ${testCases.length + 1}`,
-                          paramName: currentCase?.paramName || 'nums',
-                          inputValue: '[1, 2, 1]',
-                          expectedOutput: '1',
+                          ...serialized,
+                          expectedOutput: '',
                         };
                         setTestCases(prev => [...prev, newCase]);
                         setActiveCaseIndex(testCases.length);
+                        setTestResult(null);
                       }}
                       className="h-6 px-2 rounded-md text-xs cursor-pointer shrink-0"
                       style={{ color: textSec }}
@@ -1181,20 +1190,34 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                     )}
                   </div>
                 ) : (
-                  <div className="p-4 rounded-xl border space-y-2" style={{ background: codeSurface, borderColor: border }}>
-                    <p className="text-[11px] font-sans font-medium" style={{ color: textSec }}>
-                      {currentCase?.paramName || 'nums'}
-                    </p>
-                    <input
-                      type="text"
-                      value={currentCase?.inputValue || ''}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setTestCases(prev => prev.map((tc, idx) => idx === activeCaseIndex ? { ...tc, inputValue: val } : tc));
-                      }}
-                      className="w-full bg-transparent font-mono text-[13px] outline-none"
-                      style={{ color: textPri }}
-                    />
+                  <div className="space-y-2">
+                    {parseTestCaseParams(currentCase).map((param, pIdx, arr) => (
+                      <div
+                        key={`${currentCase?.id ?? activeCaseIndex}-${param.name}-${pIdx}`}
+                        className="px-3 py-2 rounded-lg border space-y-1"
+                        style={{ background: codeSurface, borderColor: border }}
+                      >
+                        <label
+                          className="block text-[11px] font-mono font-medium"
+                          style={{ color: textSec }}
+                        >
+                          {param.name} =
+                        </label>
+                        <input
+                          type="text"
+                          value={param.value}
+                          onChange={(e) => {
+                            const nextVal = e.target.value;
+                            const updated = arr.map((item, i) => (i === pIdx ? { ...item, value: nextVal } : item));
+                            const serialized = serializeTestCaseParams(updated);
+                            setTestCases(prev => prev.map((tc, idx) => (idx === activeCaseIndex ? { ...tc, ...serialized } : tc)));
+                          }}
+                          className="w-full bg-transparent font-mono text-[13px] outline-none"
+                          style={{ color: textPri }}
+                          spellCheck={false}
+                        />
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>
