@@ -1,6 +1,8 @@
 """
 Challenges views — Friends Code Party.
 """
+import hmac
+import secrets
 import time
 import requests
 from django.db import transaction
@@ -406,6 +408,11 @@ class CheckCompletionView(APIView):
                             review_notes.append('Flag: No typing or paste activity recorded')
                         elif paste_cnt > 0 and typing_cnt < 10:
                             review_notes.append(f'Flag: Paste-heavy submit ({paste_cnt} pastes, {typing_cnt} edits)')
+
+                if party.is_ranked and party.started_at and (timezone.now() - party.started_at).total_seconds() > 20:
+                    from django.core.cache import cache
+                    if not cache.get(f'algomind_pulse_ext_verified_{party.code}_{request.user.id}'):
+                        review_notes.append('Flag: Unverified or missing extension heartbeat on submit')
 
             with transaction.atomic():
                 _, created = QuestionCompletion.objects.get_or_create(
@@ -1022,26 +1029,22 @@ class ReportActiveQuestionView(APIView):
 
 
 class ExtensionPulseView(APIView):
-
     """
     POST /challenges/party/<code>/pulse/
 
-    Called by the React frontend every 5 seconds when a ranked challenge
-    is active and the AlgoMind extension is running.  Marks the member's
-    last_pulse timestamp in memory (stored on PartyMember via cache-key).
-
-    If the backend does NOT receive a pulse for > 15 seconds it means the
-    extension was disabled mid-challenge → register a violation strike.
-
-    Response:
-      { "alive": true }       — pulse accepted, challenge still active
-      { "alive": false }      — challenge ended or member already finished
+    Authenticated heartbeat sent directly from the official AlgoMind FP
+    extension service worker (externally_connectable + rotating nonce).
+    Rejects spoofed chrome-extension:// origins and mismatched extension IDs.
     """
     permission_classes = [permissions.IsAuthenticated]
 
-    PULSE_TTL_SECONDS = 15   # If no pulse in 15 s → extension is off
+    PULSE_TTL_SECONDS = 15
+    NONCE_TTL_SECONDS = 30
+    OFFICIAL_EXTENSION_ID = 'lfpemlimminiefikoofinbldcjoalbib'
+    OFFICIAL_EXTENSION_ORIGIN = f'chrome-extension://{OFFICIAL_EXTENSION_ID}'
 
     def post(self, request, code):
+        from django.conf import settings
         from django.core.cache import cache
 
         party, err = _get_party_or_404(code)
@@ -1058,17 +1061,44 @@ class ExtensionPulseView(APIView):
         if member.finished_at:
             return Response({'alive': False})
 
+        origin = str(request.META.get('HTTP_ORIGIN') or '').strip()
+        ext_id = str(request.data.get('extension_id') or '').strip()
+        client_nonce = str(request.data.get('nonce') or '').strip()
+
+        # Block any spoofed / cloned chrome-extension:// origin or fake extension ID
+        if not settings.DEBUG:
+            if origin.startswith('chrome-extension://') and origin != self.OFFICIAL_EXTENSION_ORIGIN:
+                return Response({'alive': False, 'reason': 'unverified_extension'}, status=403)
+            if ext_id and ext_id != self.OFFICIAL_EXTENSION_ID:
+                return Response({'alive': False, 'reason': 'unverified_extension'}, status=403)
+
+        is_official_ext = (origin == self.OFFICIAL_EXTENSION_ORIGIN) or (ext_id == self.OFFICIAL_EXTENSION_ID)
+
+        nonce_key = f'algomind_pulse_nonce_{party.code}_{request.user.id}'
+        expected_nonce = cache.get(nonce_key)
+        if expected_nonce and client_nonce and not hmac.compare_digest(expected_nonce, client_nonce):
+            return Response({'alive': False, 'reason': 'invalid_nonce'}, status=409)
+
+        next_nonce = secrets.token_urlsafe(16)
+        cache.set(nonce_key, next_nonce, timeout=self.NONCE_TTL_SECONDS)
+
         cache_key = f'algomind_pulse_{party.code}_{request.user.id}'
         cache.set(cache_key, timezone.now().isoformat(), timeout=self.PULSE_TTL_SECONDS)
 
-        return Response({'alive': True})
+        verified_key = f'algomind_pulse_ext_verified_{party.code}_{request.user.id}'
+        if is_official_ext:
+            cache.set(verified_key, True, timeout=self.PULSE_TTL_SECONDS)
+
+        return Response({
+            'alive': True,
+            'nonce': next_nonce,
+            'verified_extension': bool(is_official_ext),
+        })
 
     def get(self, request, code):
         """
         GET /challenges/party/<code>/pulse/
-        Called by background monitoring to check if a member's extension
-        has gone silent.  Returns is_alive per member.
-        Host-only.  Used for server-side enforcement in the future.
+        Host-only liveness & verified-extension status per active member.
         """
         from django.core.cache import cache
 
@@ -1081,10 +1111,12 @@ class ExtensionPulseView(APIView):
         results = []
         for member in party.members.filter(finished_at__isnull=True):
             cache_key = f'algomind_pulse_{party.code}_{member.user_id}'
+            verified_key = f'algomind_pulse_ext_verified_{party.code}_{member.user_id}'
             last = cache.get(cache_key)
             results.append({
                 'username': member.user.username,
                 'is_alive': last is not None,
+                'ext_verified': bool(cache.get(verified_key)),
                 'last_pulse': last,
             })
 

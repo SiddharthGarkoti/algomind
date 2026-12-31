@@ -18,6 +18,13 @@
     "*://127.0.0.1/*",
     "*://*.onrender.com/*"
   ],
+  "externally_connectable": {
+    "matches": [
+      "https://algomind-frontend-dvfp.onrender.com/*",
+      "http://localhost:*/*",
+      "http://127.0.0.1:*/*"
+    ]
+  },
   "background": {
     "service_worker": "background.js",
     "type": "module"

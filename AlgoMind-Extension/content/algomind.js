@@ -50,8 +50,25 @@ window.addEventListener('message', (event) => {
   switch (type) {
     case 'ALGOMIND_CHALLENGE_START':
       safeSendToBackground(
-        { type: 'ALGOMIND_CHALLENGE_START', partyCode: event.data.partyCode, maxStrikes: event.data.maxStrikes },
+        {
+          type: 'ALGOMIND_CHALLENGE_START',
+          partyCode: event.data.partyCode,
+          maxStrikes: event.data.maxStrikes,
+          apiBase: event.data.apiBase || '',
+          token: event.data.token || '',
+        },
         'start'
+      );
+      break;
+
+    case 'ALGOMIND_SET_PULSE_AUTH':
+      safeSendToBackground(
+        {
+          type: 'ALGOMIND_SET_PULSE_AUTH',
+          apiBase: event.data.apiBase || '',
+          token: event.data.token || '',
+        },
+        'pulse-auth'
       );
       break;
 
@@ -60,8 +77,18 @@ window.addEventListener('message', (event) => {
       break;
 
     case 'ALGOMIND_PING':
-      // React app is checking if the extension is installed — respond immediately via postMessage
-      window.postMessage({ type: 'ALGOMIND_PONG', installed: true }, '*');
+      // React app is checking if the extension is installed — respond with runtime ID
+      try {
+        chrome.runtime.sendMessage({ type: 'ALGOMIND_PING' }, (resp) => {
+          if (chrome.runtime.lastError) return;
+          window.postMessage({
+            type: 'ALGOMIND_PONG',
+            installed: true,
+            id: resp?.id || chrome.runtime.id,
+            version: resp?.version || '1.1.0',
+          }, '*');
+        });
+      } catch {}
       break;
 
     case 'ALGOMIND_TRACK_SOLVE':

@@ -1,15 +1,59 @@
 /**
  * hooks/useAlgoMindExtension.js
  *
- * Extension detection, challenge lifecycle dispatchers, and the backend
- * pulse/strike hooks.
+ * Anti-spoof extension detection (externally_connectable pinned to the official
+ * Chrome Web Store ID in production), challenge lifecycle dispatchers, and
+ * real-time heartbeat / backend pulse monitoring.
  */
 
 import { useState, useEffect, useRef } from 'react';
-import api from '../utils/api';
+import api, { getToken } from '../utils/api';
+import { API_BASE_URL } from '../config.js';
+
+export const OFFICIAL_EXTENSION_ID = 'lfpemlimminiefikoofinbldcjoalbib';
 
 const PING_TIMEOUT_MS   = 1500;
 const PULSE_INTERVAL_MS = 5000;
+
+function isLocalDevHost() {
+  if (typeof window === 'undefined') return false;
+  const h = (window.location.hostname || '').toLowerCase();
+  return h === 'localhost' || h === '127.0.0.1';
+}
+
+function getCleanApiBase() {
+  return (API_BASE_URL || '').replace(/\/api\/?$/, '').replace(/\/$/, '');
+}
+
+/**
+ * Send a message directly to the signed Chrome Web Store extension via
+ * externally_connectable. Unpacked clones / DevTools spoofs CANNOT match this ID.
+ */
+function sendToOfficialExtension(payload, timeoutMs = 1000) {
+  return new Promise((resolve) => {
+    const rt = typeof window !== 'undefined' ? window.chrome?.runtime : null;
+    if (!rt || typeof rt.sendMessage !== 'function') {
+      resolve(null);
+      return;
+    }
+    let settled = false;
+    const finish = (val) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(val);
+    };
+    const timer = setTimeout(() => finish(null), timeoutMs);
+    try {
+      rt.sendMessage(OFFICIAL_EXTENSION_ID, payload, (response) => {
+        if (rt.lastError) { finish(null); return; }
+        finish(response || null);
+      });
+    } catch {
+      finish(null);
+    }
+  });
+}
 
 // ── Extension detection ───────────────────────────────────────────────────────
 export function useAlgoMindExtension() {
@@ -18,48 +62,70 @@ export function useAlgoMindExtension() {
   const [extensionInvalidated, setExtensionInvalidated] = useState(false);
 
   useEffect(() => {
-    let resolved = false;
-    let timer;
+    let active = true;
 
-    function resolve(installed) {
-      if (resolved) return;
-      resolved = true;
-      clearTimeout(timer);
-      setExtensionInstalled(installed);
-      setChecking(false);
-      window.removeEventListener('message', onMessage);
+    async function verify() {
+      // 1. Primary anti-spoof verification: direct externally_connectable ping
+      //    pinned strictly to OFFICIAL_EXTENSION_ID.
+      const resp = await sendToOfficialExtension({ type: 'ALGOMIND_PING' }, PING_TIMEOUT_MS);
+      if (!active) return;
+
+      if (resp?.installed === true && resp?.verified === true && resp?.id === OFFICIAL_EXTENSION_ID) {
+        setExtensionInstalled(true);
+        setChecking(false);
+        return;
+      }
+
+      // 2. Production NEVER trusts DOM sentinels or window.postMessage spoofs.
+      if (!isLocalDevHost()) {
+        setExtensionInstalled(false);
+        setChecking(false);
+        return;
+      }
+
+      // 3. Local dev fallback ONLY (allows testing unpacked AlgoMind-Extension on localhost).
+      if (document.getElementById('__algomind_extension_installed__')) {
+        setExtensionInstalled(true);
+        setChecking(false);
+        return;
+      }
+
+      let resolved = false;
+      const timer = setTimeout(() => {
+        if (resolved || !active) return;
+        resolved = true;
+        window.removeEventListener('message', onMessage);
+        setExtensionInstalled(false);
+        setChecking(false);
+      }, PING_TIMEOUT_MS);
+
+      function onMessage(event) {
+        if (event.source !== window) return;
+        if (event.data?.type === 'ALGOMIND_PONG') {
+          if (resolved || !active) return;
+          resolved = true;
+          clearTimeout(timer);
+          window.removeEventListener('message', onMessage);
+          setExtensionInstalled(true);
+          setChecking(false);
+        }
+      }
+
+      window.addEventListener('message', onMessage);
+      window.postMessage({ type: 'ALGOMIND_PING' }, '*');
     }
 
-    // Method 1: DOM sentinel (instant if content script already ran)
-    if (document.getElementById('__algomind_extension_installed__')) {
-      resolve(true);
-      return;
-    }
-
-    // Method 2: postMessage ping
-    function onMessage(event) {
-      if (event.source !== window) return;
-      if (event.data?.type === 'ALGOMIND_PONG') resolve(true);
-    }
-
-    window.addEventListener('message', onMessage);
-    window.postMessage({ type: 'ALGOMIND_PING' }, '*');
-    timer = setTimeout(() => resolve(false), PING_TIMEOUT_MS);
-
-    return () => {
-      window.removeEventListener('message', onMessage);
-      clearTimeout(timer);
-    };
+    verify();
+    return () => { active = false; };
   }, []);
 
   // Detect when the extension context is invalidated (toggled OFF then ON mid-session)
-  // The content script fires ALGOMIND_EXTENSION_INVALIDATED when sendMessage fails.
   useEffect(() => {
     function onInvalidated(event) {
       if (event.source !== window) return;
       if (event.data?.type === 'ALGOMIND_EXTENSION_INVALIDATED') {
         setExtensionInvalidated(true);
-        setExtensionInstalled(false); // treat as gone until page is reloaded
+        setExtensionInstalled(false);
       }
     }
     window.addEventListener('message', onInvalidated);
@@ -71,18 +137,41 @@ export function useAlgoMindExtension() {
 
 // ── Lifecycle dispatchers ──────────────────────────────────────────────────────
 export function dispatchChallengeStart(partyCode, maxStrikes = 3) {
-  window.postMessage({ type: 'ALGOMIND_CHALLENGE_START', partyCode, maxStrikes }, '*');
+  const payload = {
+    type: 'ALGOMIND_CHALLENGE_START',
+    partyCode,
+    maxStrikes,
+    apiBase: getCleanApiBase(),
+    token: getToken() || '',
+  };
+  sendToOfficialExtension(payload, 1000).then((resp) => {
+    if (!resp?.ok && isLocalDevHost()) {
+      window.postMessage(payload, '*');
+    }
+  });
 }
 
 export function dispatchChallengeEnd(partyCode = null) {
-  window.postMessage({ type: 'ALGOMIND_CHALLENGE_END', partyCode }, '*');
+  const payload = { type: 'ALGOMIND_CHALLENGE_END', partyCode };
+  sendToOfficialExtension(payload, 1000).then((resp) => {
+    if (!resp?.ok && isLocalDevHost()) {
+      window.postMessage(payload, '*');
+    }
+  });
 }
 
 // Request privacy-safe challenge telemetry counters (no key values) for a problem slug.
-// Resolves to null within 300ms if extension is absent so verification never blocks.
-export function requestChallengeTelemetry(slug) {
+export async function requestChallengeTelemetry(slug) {
+  if (!slug) return null;
+
+  // 1. Direct externally_connectable query (cannot be forged by page postMessage)
+  const extResp = await sendToOfficialExtension({ type: 'ALGOMIND_GET_CHALLENGE_TELEMETRY', slug }, 400);
+  if (extResp?.ok) return extResp.telemetry || null;
+
+  // 2. Local dev fallback only
+  if (!isLocalDevHost()) return null;
+
   return new Promise((resolve) => {
-    if (!slug) { resolve(null); return; }
     const requestId = `tel_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     let done = false;
     const finish = (val) => {
@@ -120,45 +209,61 @@ export function listenToExtension(callback) {
   return () => window.removeEventListener('message', handler);
 }
 
-// ── Backend pulse (extension alive check) ─────────────────────────────────────
-// Sends POST /party/<code>/pulse/ every 5s while in ranked room.
-// ALSO listens for ALGOMIND_HEARTBEAT from the extension (every 2s) — if it goes
-// silent for more than 5 seconds, extension was disabled/killed → call onExtensionOff.
+// ── Backend pulse & official extension liveness check ─────────────────────────
+// In production, the OFFICIAL extension's background.js sends authenticated
+// nonce pulses directly to POST /party/<code>/pulse/ (Origin: chrome-extension://...).
+// This hook refreshes the token for background.js and verifies live state directly
+// via externally_connectable — if the extension is killed/disabled/spoofed for >5s,
+// calls onExtensionOff.
 export function useExtensionPulse(partyCode, enabled, onExtensionOff) {
   const intervalRef      = useRef(null);
-  const missedRef        = useRef(0);
   const lastHeartbeatRef = useRef(Date.now());
   const heartbeatWatcher = useRef(null);
-  const MAX_MISSED           = 2;    // 2 × 5s = 10s backend fallback
-  const HEARTBEAT_TIMEOUT_MS = 5000; // 5s without extension heartbeat = disabled/closed
+  const HEARTBEAT_TIMEOUT_MS = 5000;
 
   useEffect(() => {
     if (!enabled || !partyCode) return;
 
-    // 1. Backend pulse — POST every 5s
-    async function sendPulse() {
-      try {
-        const res = await api.post(`/challenges/party/${partyCode}/pulse/`, {});
-        if (res.alive === false) { clearInterval(intervalRef.current); return; }
-        missedRef.current = 0;
-      } catch {
-        missedRef.current++;
-        if (missedRef.current >= MAX_MISSED && onExtensionOff) {
-          clearInterval(intervalRef.current);
-          clearInterval(heartbeatWatcher.current);
-          onExtensionOff('Extension disconnected — pulse timeout');
+    const localDev = isLocalDevHost();
+    lastHeartbeatRef.current = Date.now();
+
+    async function verifyAndRefresh() {
+      const apiBase = getCleanApiBase();
+      const token = getToken() || '';
+
+      // 1. Verify official extension directly via externally_connectable
+      const stateResp = await sendToOfficialExtension({ type: 'ALGOMIND_STATE_REQUEST' }, 1200);
+      if (stateResp?.ok && stateResp?.id === OFFICIAL_EXTENSION_ID && stateResp?.state?.active) {
+        lastHeartbeatRef.current = Date.now();
+        // Keep background.js pulse JWT fresh if rotated
+        if (token && apiBase) {
+          sendToOfficialExtension({ type: 'ALGOMIND_SET_PULSE_AUTH', apiBase, token }, 600);
         }
+        return;
+      }
+
+      // 2. Local dev fallback (unpacked extension on localhost)
+      if (localDev) {
+        try {
+          const res = await api.post(`/challenges/party/${partyCode}/pulse/`, { source: 'dev_web' });
+          if (res.alive === false) { clearInterval(intervalRef.current); return; }
+        } catch {}
+        return;
+      }
+
+      // 3. In production, failure to respond from OFFICIAL_EXTENSION_ID = missing/disabled/spoofed
+      if (Date.now() - lastHeartbeatRef.current > HEARTBEAT_TIMEOUT_MS && onExtensionOff) {
+        clearInterval(intervalRef.current);
+        clearInterval(heartbeatWatcher.current);
+        onExtensionOff('Official AlgoMind FP extension disconnected or unverified');
       }
     }
 
-    sendPulse();
-    intervalRef.current = setInterval(sendPulse, PULSE_INTERVAL_MS);
-
-    // 2. Extension heartbeat watcher — checks every 1s if we got a heartbeat
-    //    within the last 5s. If not, extension was disabled/killed mid-game.
-    lastHeartbeatRef.current = Date.now(); // assume alive at start
+    verifyAndRefresh();
+    intervalRef.current = setInterval(verifyAndRefresh, PULSE_INTERVAL_MS);
 
     function onHeartbeat(event) {
+      if (!localDev) return; // production trusts only externally_connectable, never postMessage
       if (event.source !== window) return;
       if (event.data?.type === 'ALGOMIND_HEARTBEAT') {
         lastHeartbeatRef.current = Date.now();
@@ -185,9 +290,6 @@ export function useExtensionPulse(partyCode, enabled, onExtensionOff) {
 }
 
 // ── Backend strike reporter ────────────────────────────────────────────────────
-// Called by ChallengesPage when it receives ALGOMIND_VIOLATION from the extension.
-// Posts the strike to the backend so all participants see it in real-time.
-// Returns { forfeited: bool, strikes: number }.
 export async function reportStrikeToBackend(partyCode, reason) {
   try {
     return await api.post(`/challenges/party/${partyCode}/strike/`, { reason });

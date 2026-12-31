@@ -41,7 +41,59 @@ const ALGOMIND_HOST_EXACT = new Set([
   '127.0.0.1',
   'algomind-frontend-dvfp.onrender.com',
   'algomind-backend-vl2n.onrender.com',
+  'algomind-docker.onrender.com',
 ]);
+
+// Active-challenge direct backend pulse credentials (in-memory only, wiped on stopChallenge)
+let pulseAuth = {
+  apiBase: '',
+  token: '',
+  nonce: '',
+  lastPulseAt: 0,
+};
+
+function isAllowedApiBase(rawBase) {
+  const u = parseUrlSafe(rawBase);
+  if (!u) return false;
+  if (!['http:', 'https:'].includes(u.protocol)) return false;
+  return ALGOMIND_HOST_EXACT.has((u.hostname || '').toLowerCase());
+}
+
+async function sendDirectBackendPulse() {
+  if (!state.active || !state.partyCode || !pulseAuth.apiBase || !pulseAuth.token) return;
+  const now = Date.now();
+  if (now - pulseAuth.lastPulseAt < 4500) return; // pulse every ~5s
+  pulseAuth.lastPulseAt = now;
+
+  try {
+    const cleanBase = pulseAuth.apiBase.replace(/\/+$/, '');
+    const apiRoot = cleanBase.endsWith('/api') ? cleanBase : `${cleanBase}/api`;
+    const res = await fetch(`${apiRoot}/challenges/party/${encodeURIComponent(state.partyCode)}/pulse/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${pulseAuth.token}`,
+      },
+      body: JSON.stringify({
+        nonce: pulseAuth.nonce || '',
+        extension_id: chrome.runtime.id,
+        source: 'extension_sw',
+      }),
+    });
+    if (!res.ok) {
+      log('Direct pulse HTTP error:', res.status);
+      return;
+    }
+    const data = await res.json().catch(() => ({}));
+    if (data && data.nonce) pulseAuth.nonce = String(data.nonce);
+    if (data && data.alive === false) {
+      log('Server reports challenge inactive — stopping extension monitoring.');
+      await stopChallenge(state.partyCode, { force: true });
+    }
+  } catch (e) {
+    log('Direct pulse failed:', e?.message || e);
+  }
+}
 
 function parseUrlSafe(url) {
   if (!url || typeof url !== 'string') return null;
@@ -297,6 +349,7 @@ async function stopChallenge(partyCode, { force = false } = {}) {
   state.windowBlurred = false;
   state.pendingTabIds = new Set();
   state.lastViolationAt = 0;
+  pulseAuth = { apiBase: '', token: '', nonce: '', lastPulseAt: 0 };
   challengeTelemetry = {};
   await chrome.storage.local.remove('algomind_challenge_telemetry').catch(() => {});
   chrome.alarms.clear(HEARTBEAT_ALARM);
@@ -325,6 +378,7 @@ function runHeartbeatLoop() {
   heartbeatMissCount = 0;   // reset: we are running, not dead
   saveState();
   notifyAlgomindTab({ type: 'ALGOMIND_HEARTBEAT', timestamp: state.lastHeartbeat });
+  sendDirectBackendPulse();
   log('Heartbeat:', state.lastHeartbeat);
 
   heartbeatTimer = setTimeout(runHeartbeatLoop, HEARTBEAT_INTERVAL_MS);
@@ -660,12 +714,23 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
   switch (msg.type) {
     case 'ALGOMIND_CHALLENGE_START':
+      if (msg.apiBase && isAllowedApiBase(msg.apiBase) && msg.token) {
+        pulseAuth = { apiBase: String(msg.apiBase), token: String(msg.token), nonce: '', lastPulseAt: 0 };
+      }
       startChallenge(
         msg.partyCode,
         msg.maxStrikes || 10,
         sender.tab?.id,
         sender.tab?.url || '',
       );
+      sendResponse({ status: 'ok', id: chrome.runtime.id });
+      break;
+
+    case 'ALGOMIND_SET_PULSE_AUTH':
+      if (msg.apiBase && isAllowedApiBase(msg.apiBase) && msg.token) {
+        pulseAuth.apiBase = String(msg.apiBase);
+        pulseAuth.token = String(msg.token);
+      }
       sendResponse({ status: 'ok' });
       break;
 
@@ -674,7 +739,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       return true;
 
     case 'ALGOMIND_PING':
-      sendResponse({ type: 'ALGOMIND_PONG', installed: true });
+      sendResponse({ type: 'ALGOMIND_PONG', installed: true, id: chrome.runtime.id, version: '1.1.0', verified: true });
       break;
 
     case 'ALGOMIND_STATE_REQUEST':
@@ -802,6 +867,74 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       break;
   }
   return true;
+});
+
+// ─── External Message Listener (externally_connectable — anti-spoof channel) ──
+chrome.runtime.onMessageExternal.addListener((msg, sender, sendResponse) => {
+  if (!sender?.url || !isAlgomindUrl(sender.url)) {
+    sendResponse({ ok: false, error: 'unauthorized_origin' });
+    return false;
+  }
+  const type = msg?.type || '';
+  switch (type) {
+    case 'ALGOMIND_PING':
+      sendResponse({
+        type: 'ALGOMIND_PONG',
+        installed: true,
+        verified: true,
+        id: chrome.runtime.id,
+        version: '1.1.0',
+      });
+      return false;
+
+    case 'ALGOMIND_CHALLENGE_START':
+      if (msg.apiBase && isAllowedApiBase(msg.apiBase) && msg.token) {
+        pulseAuth = { apiBase: String(msg.apiBase), token: String(msg.token), nonce: '', lastPulseAt: 0 };
+      }
+      startChallenge(msg.partyCode, msg.maxStrikes || 10, sender.tab?.id, sender.url);
+      sendResponse({ ok: true, id: chrome.runtime.id });
+      return false;
+
+    case 'ALGOMIND_SET_PULSE_AUTH':
+      if (msg.apiBase && isAllowedApiBase(msg.apiBase) && msg.token) {
+        pulseAuth.apiBase = String(msg.apiBase);
+        pulseAuth.token = String(msg.token);
+      }
+      sendResponse({ ok: true });
+      return false;
+
+    case 'ALGOMIND_CHALLENGE_END':
+      stopChallenge(msg.partyCode || null).then((ok) => sendResponse({ ok }));
+      return true;
+
+    case 'ALGOMIND_STATE_REQUEST':
+      sendResponse({
+        ok: true,
+        id: chrome.runtime.id,
+        state: {
+          active: state.active,
+          partyCode: state.partyCode,
+          strikes: state.strikes,
+          maxStrikes: state.maxStrikes,
+          lastHeartbeat: state.lastHeartbeat,
+        },
+      });
+      return false;
+
+    case 'ALGOMIND_GET_CHALLENGE_TELEMETRY': {
+      const slug = String(msg.slug || '').trim().toLowerCase();
+      chrome.storage.local.get('algomind_challenge_telemetry').then((data) => {
+        const stored = data?.algomind_challenge_telemetry || {};
+        const entry = challengeTelemetry[slug] || stored[slug] || null;
+        sendResponse({ ok: true, slug, telemetry: entry });
+      }).catch(() => sendResponse({ ok: true, slug, telemetry: challengeTelemetry[slug] || null }));
+      return true;
+    }
+
+    default:
+      sendResponse({ ok: false, error: 'unknown_message' });
+      return false;
+  }
 });
 
 // Auto-clear stale challenge if all AlgoMind tabs were closed
