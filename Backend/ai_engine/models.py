@@ -247,3 +247,64 @@ class LearnerMisconception(models.Model):
 
     def __str__(self):
         return f"{self.user.username} | {self.mode} | {self.misconception.slug} [{self.status}]"
+
+
+class TeachingExperiment(models.Model):
+    slug               = models.SlugField(max_length=100, unique=True)
+    version            = models.CharField(max_length=20, default='v1')
+    title              = models.CharField(max_length=180)
+    hypothesis         = models.TextField()
+    mode               = models.CharField(max_length=20, choices=LEARNER_MODES, default='tutor')
+    target_weakness    = models.CharField(max_length=80, blank=True, default='')
+    target_difficulty  = models.CharField(max_length=10, blank=True, default='')
+    control_strategy   = models.CharField(max_length=40)
+    treatment_strategy = models.CharField(max_length=40)
+    success_metric     = models.CharField(max_length=60, default='independent_pass_rate')
+    is_active          = models.BooleanField(default=True)
+    created_at         = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.slug}@{self.version} ({self.mode})"
+
+
+class ExperimentExposure(models.Model):
+    VARIANT_CHOICES = [('control', 'Control'), ('treatment', 'Treatment')]
+
+    experiment        = models.ForeignKey(TeachingExperiment, on_delete=models.CASCADE, related_name='exposures')
+    user              = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='experiment_exposures')
+    mode              = models.CharField(max_length=20, choices=LEARNER_MODES)
+    variant           = models.CharField(max_length=16, choices=VARIANT_CHOICES)
+    strategy_assigned = models.CharField(max_length=40)
+    difficulty        = models.CharField(max_length=10, default='easy')
+    weakness_category = models.CharField(max_length=40, blank=True, default='')
+    baseline_score    = models.FloatField(default=0.0)
+    assigned_at       = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ['experiment', 'user', 'mode']
+        indexes = [
+            models.Index(fields=['experiment', 'variant'], name='ai_exp_var_idx'),
+        ]
+
+
+class ExperimentOutcome(models.Model):
+    exposure               = models.ForeignKey(ExperimentExposure, on_delete=models.CASCADE, related_name='outcomes')
+    user                   = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='experiment_outcomes')
+    mode                   = models.CharField(max_length=20, choices=LEARNER_MODES)
+    passed_independently   = models.BooleanField(default=False)
+    retention_passed       = models.BooleanField(null=True, blank=True)
+    unseen_transfer_passed = models.BooleanField(null=True, blank=True)
+    reasoning_score        = models.FloatField(default=0.0)
+    hints_used             = models.PositiveIntegerField(default=0)
+    difficulty             = models.CharField(max_length=10, default='easy')
+    idempotency_key        = models.CharField(max_length=120, unique=True, null=True, blank=True)
+    recorded_at            = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-recorded_at']
+        indexes = [
+            models.Index(fields=['exposure', '-recorded_at'], name='ai_exp_out_idx'),
+        ]

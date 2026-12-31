@@ -137,6 +137,15 @@ def select_teaching_strategy(
         strategy = 'progressive_hint'
         reason = f'Default progressive guidance at hint level {hint_level}.'
 
+    experiment_validated = False
+    if not needs_clarification and sufficient:
+        from .experiments import get_validated_strategy_for_weakness
+        validated_strat = get_validated_strategy_for_weakness(resolved_mode, category)
+        if validated_strat in STRATEGY_DIRECTIVES and validated_strat != strategy:
+            strategy = validated_strat
+            experiment_validated = True
+            reason = f'Adopted validated experiment winner ({validated_strat}) for {resolved_mode}.'
+
     # Cap token budget by strategy and depth to prevent verbose/repetitive answers
     max_tokens = 450 if strategy in ('socratic_question', 'counterexample', 'progressive_hint') else 750
     if depth == 'advanced' and max_tokens > 450:
@@ -183,6 +192,7 @@ def select_teaching_strategy(
         'diagnosis_category': category or 'none',
         'uncertainty_level': uncertainty_level,
         'needs_clarification': needs_clarification,
+        'experiment_validated': experiment_validated,
         'remediation_guidance': remediation_guidance,
         'directive': directive,
         'reason': reason,

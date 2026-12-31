@@ -479,6 +479,75 @@ class CodeVerificationView(APIView):
         return Response(report, status=status.HTTP_200_OK)
 
 
+class ExperimentListCreateView(APIView):
+    """
+    GET  /api/ai/experiments/
+    POST /api/ai/experiments/ (admin/staff only)
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        from .models import TeachingExperiment
+        exps = TeachingExperiment.objects.all()[:50]
+        return Response({
+            'experiments': [
+                {
+                    'slug': e.slug,
+                    'version': e.version,
+                    'title': e.title,
+                    'hypothesis': e.hypothesis,
+                    'mode': e.mode,
+                    'control_strategy': e.control_strategy,
+                    'treatment_strategy': e.treatment_strategy,
+                    'is_active': e.is_active,
+                }
+                for e in exps
+            ]
+        })
+
+    def post(self, request):
+        if not (request.user.is_staff or request.user.is_superuser or getattr(request.user, 'is_admin', False)):
+            return Response({'detail': 'Admin permission required.'}, status=status.HTTP_403_FORBIDDEN)
+
+        from .models import TeachingExperiment
+        from .strategy import TEACHING_STRATEGIES
+        slug = str(request.data.get('slug', '') or '').strip().lower()
+        title = str(request.data.get('title', '') or '').strip()
+        hypothesis = str(request.data.get('hypothesis', '') or '').strip()
+        ctrl = str(request.data.get('control_strategy', '') or '').strip()
+        trt = str(request.data.get('treatment_strategy', '') or '').strip()
+        if not all([slug, title, hypothesis]) or ctrl not in TEACHING_STRATEGIES or trt not in TEACHING_STRATEGIES:
+            return Response({'detail': 'Invalid experiment payload or strategy.'}, status=status.HTTP_400_BAD_REQUEST)
+        if TeachingExperiment.objects.filter(slug=slug).exists():
+            return Response({'detail': 'Experiment slug already exists.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        exp = TeachingExperiment.objects.create(
+            slug=slug,
+            version=str(request.data.get('version', 'v1') or 'v1'),
+            title=title,
+            hypothesis=hypothesis,
+            mode=str(request.data.get('mode', 'tutor') or 'tutor'),
+            target_weakness=str(request.data.get('target_weakness', '') or ''),
+            target_difficulty=str(request.data.get('target_difficulty', '') or ''),
+            control_strategy=ctrl,
+            treatment_strategy=trt,
+        )
+        return Response({'slug': exp.slug, 'version': exp.version}, status=status.HTTP_201_CREATED)
+
+
+class ExperimentAnalyzeView(APIView):
+    """GET /api/ai/experiments/<slug>/analyze/"""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, slug):
+        from .experiments import analyze_experiment
+        from .models import TeachingExperiment
+        exp = TeachingExperiment.objects.filter(slug=slug).first()
+        if not exp:
+            return Response({'detail': 'Experiment not found.'}, status=status.HTTP_404_NOT_FOUND)
+        return Response(analyze_experiment(exp))
+
+
 class DeliberatePracticeStartView(APIView):
     """POST /api/ai/practice/start/"""
     permission_classes = [permissions.IsAuthenticated]
@@ -558,6 +627,75 @@ class UncertaintyCheckView(APIView):
             problem=problem,
         )
         return Response(report, status=status.HTTP_200_OK)
+
+
+class ExperimentListCreateView(APIView):
+    """
+    GET  /api/ai/experiments/
+    POST /api/ai/experiments/ (admin/staff only)
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        from .models import TeachingExperiment
+        exps = TeachingExperiment.objects.all()[:50]
+        return Response({
+            'experiments': [
+                {
+                    'slug': e.slug,
+                    'version': e.version,
+                    'title': e.title,
+                    'hypothesis': e.hypothesis,
+                    'mode': e.mode,
+                    'control_strategy': e.control_strategy,
+                    'treatment_strategy': e.treatment_strategy,
+                    'is_active': e.is_active,
+                }
+                for e in exps
+            ]
+        })
+
+    def post(self, request):
+        if not (request.user.is_staff or request.user.is_superuser or getattr(request.user, 'is_admin', False)):
+            return Response({'detail': 'Admin permission required.'}, status=status.HTTP_403_FORBIDDEN)
+
+        from .models import TeachingExperiment
+        from .strategy import TEACHING_STRATEGIES
+        slug = str(request.data.get('slug', '') or '').strip().lower()
+        title = str(request.data.get('title', '') or '').strip()
+        hypothesis = str(request.data.get('hypothesis', '') or '').strip()
+        ctrl = str(request.data.get('control_strategy', '') or '').strip()
+        trt = str(request.data.get('treatment_strategy', '') or '').strip()
+        if not all([slug, title, hypothesis]) or ctrl not in TEACHING_STRATEGIES or trt not in TEACHING_STRATEGIES:
+            return Response({'detail': 'Invalid experiment payload or strategy.'}, status=status.HTTP_400_BAD_REQUEST)
+        if TeachingExperiment.objects.filter(slug=slug).exists():
+            return Response({'detail': 'Experiment slug already exists.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        exp = TeachingExperiment.objects.create(
+            slug=slug,
+            version=str(request.data.get('version', 'v1') or 'v1'),
+            title=title,
+            hypothesis=hypothesis,
+            mode=str(request.data.get('mode', 'tutor') or 'tutor'),
+            target_weakness=str(request.data.get('target_weakness', '') or ''),
+            target_difficulty=str(request.data.get('target_difficulty', '') or ''),
+            control_strategy=ctrl,
+            treatment_strategy=trt,
+        )
+        return Response({'slug': exp.slug, 'version': exp.version}, status=status.HTTP_201_CREATED)
+
+
+class ExperimentAnalyzeView(APIView):
+    """GET /api/ai/experiments/<slug>/analyze/"""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, slug):
+        from .experiments import analyze_experiment
+        from .models import TeachingExperiment
+        exp = TeachingExperiment.objects.filter(slug=slug).first()
+        if not exp:
+            return Response({'detail': 'Experiment not found.'}, status=status.HTTP_404_NOT_FOUND)
+        return Response(analyze_experiment(exp))
 
 
 class StrategyView(APIView):
@@ -862,6 +1000,75 @@ class CodeVerificationView(APIView):
         return Response(report, status=status.HTTP_200_OK)
 
 
+class ExperimentListCreateView(APIView):
+    """
+    GET  /api/ai/experiments/
+    POST /api/ai/experiments/ (admin/staff only)
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        from .models import TeachingExperiment
+        exps = TeachingExperiment.objects.all()[:50]
+        return Response({
+            'experiments': [
+                {
+                    'slug': e.slug,
+                    'version': e.version,
+                    'title': e.title,
+                    'hypothesis': e.hypothesis,
+                    'mode': e.mode,
+                    'control_strategy': e.control_strategy,
+                    'treatment_strategy': e.treatment_strategy,
+                    'is_active': e.is_active,
+                }
+                for e in exps
+            ]
+        })
+
+    def post(self, request):
+        if not (request.user.is_staff or request.user.is_superuser or getattr(request.user, 'is_admin', False)):
+            return Response({'detail': 'Admin permission required.'}, status=status.HTTP_403_FORBIDDEN)
+
+        from .models import TeachingExperiment
+        from .strategy import TEACHING_STRATEGIES
+        slug = str(request.data.get('slug', '') or '').strip().lower()
+        title = str(request.data.get('title', '') or '').strip()
+        hypothesis = str(request.data.get('hypothesis', '') or '').strip()
+        ctrl = str(request.data.get('control_strategy', '') or '').strip()
+        trt = str(request.data.get('treatment_strategy', '') or '').strip()
+        if not all([slug, title, hypothesis]) or ctrl not in TEACHING_STRATEGIES or trt not in TEACHING_STRATEGIES:
+            return Response({'detail': 'Invalid experiment payload or strategy.'}, status=status.HTTP_400_BAD_REQUEST)
+        if TeachingExperiment.objects.filter(slug=slug).exists():
+            return Response({'detail': 'Experiment slug already exists.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        exp = TeachingExperiment.objects.create(
+            slug=slug,
+            version=str(request.data.get('version', 'v1') or 'v1'),
+            title=title,
+            hypothesis=hypothesis,
+            mode=str(request.data.get('mode', 'tutor') or 'tutor'),
+            target_weakness=str(request.data.get('target_weakness', '') or ''),
+            target_difficulty=str(request.data.get('target_difficulty', '') or ''),
+            control_strategy=ctrl,
+            treatment_strategy=trt,
+        )
+        return Response({'slug': exp.slug, 'version': exp.version}, status=status.HTTP_201_CREATED)
+
+
+class ExperimentAnalyzeView(APIView):
+    """GET /api/ai/experiments/<slug>/analyze/"""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, slug):
+        from .experiments import analyze_experiment
+        from .models import TeachingExperiment
+        exp = TeachingExperiment.objects.filter(slug=slug).first()
+        if not exp:
+            return Response({'detail': 'Experiment not found.'}, status=status.HTTP_404_NOT_FOUND)
+        return Response(analyze_experiment(exp))
+
+
 class DeliberatePracticeStartView(APIView):
     """POST /api/ai/practice/start/"""
     permission_classes = [permissions.IsAuthenticated]
@@ -941,3 +1148,72 @@ class UncertaintyCheckView(APIView):
             problem=problem,
         )
         return Response(report, status=status.HTTP_200_OK)
+
+
+class ExperimentListCreateView(APIView):
+    """
+    GET  /api/ai/experiments/
+    POST /api/ai/experiments/ (admin/staff only)
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        from .models import TeachingExperiment
+        exps = TeachingExperiment.objects.all()[:50]
+        return Response({
+            'experiments': [
+                {
+                    'slug': e.slug,
+                    'version': e.version,
+                    'title': e.title,
+                    'hypothesis': e.hypothesis,
+                    'mode': e.mode,
+                    'control_strategy': e.control_strategy,
+                    'treatment_strategy': e.treatment_strategy,
+                    'is_active': e.is_active,
+                }
+                for e in exps
+            ]
+        })
+
+    def post(self, request):
+        if not (request.user.is_staff or request.user.is_superuser or getattr(request.user, 'is_admin', False)):
+            return Response({'detail': 'Admin permission required.'}, status=status.HTTP_403_FORBIDDEN)
+
+        from .models import TeachingExperiment
+        from .strategy import TEACHING_STRATEGIES
+        slug = str(request.data.get('slug', '') or '').strip().lower()
+        title = str(request.data.get('title', '') or '').strip()
+        hypothesis = str(request.data.get('hypothesis', '') or '').strip()
+        ctrl = str(request.data.get('control_strategy', '') or '').strip()
+        trt = str(request.data.get('treatment_strategy', '') or '').strip()
+        if not all([slug, title, hypothesis]) or ctrl not in TEACHING_STRATEGIES or trt not in TEACHING_STRATEGIES:
+            return Response({'detail': 'Invalid experiment payload or strategy.'}, status=status.HTTP_400_BAD_REQUEST)
+        if TeachingExperiment.objects.filter(slug=slug).exists():
+            return Response({'detail': 'Experiment slug already exists.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        exp = TeachingExperiment.objects.create(
+            slug=slug,
+            version=str(request.data.get('version', 'v1') or 'v1'),
+            title=title,
+            hypothesis=hypothesis,
+            mode=str(request.data.get('mode', 'tutor') or 'tutor'),
+            target_weakness=str(request.data.get('target_weakness', '') or ''),
+            target_difficulty=str(request.data.get('target_difficulty', '') or ''),
+            control_strategy=ctrl,
+            treatment_strategy=trt,
+        )
+        return Response({'slug': exp.slug, 'version': exp.version}, status=status.HTTP_201_CREATED)
+
+
+class ExperimentAnalyzeView(APIView):
+    """GET /api/ai/experiments/<slug>/analyze/"""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, slug):
+        from .experiments import analyze_experiment
+        from .models import TeachingExperiment
+        exp = TeachingExperiment.objects.filter(slug=slug).first()
+        if not exp:
+            return Response({'detail': 'Experiment not found.'}, status=status.HTTP_404_NOT_FOUND)
+        return Response(analyze_experiment(exp))

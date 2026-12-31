@@ -55,6 +55,17 @@ This file tracks every code change, feature implementation, refactor, and archit
 
 ## Change Log
 
+### [2026-12-31 16:31] `feat`: MILO Learning Effectiveness Experimentation
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/ai_engine/models.py` & `migrations/0006_teachingexperiment_experimentexposure_and_more.py` — Added `TeachingExperiment` (versioned `slug`/`version`, `hypothesis`, `control_strategy`, `treatment_strategy`, `success_metric`), `ExperimentExposure` (`unique_together = ['experiment', 'user', 'mode']`, `baseline_score`), and `ExperimentOutcome` (`passed_independently`, `retention_passed`, `unseen_transfer_passed`, `reasoning_score`, `difficulty`, unique `idempotency_key`).
+  - `Backend/ai_engine/experiments.py` — Added deterministic SHA-256 `assign_experiment_variant()`, idempotent `record_experiment_outcome()`, `analyze_experiment()` (control vs. treatment lift, standard error, 95% CI, difficulty stratification, explicit `limitations`, `MIN_SAMPLE_PER_ARM=10`), and `get_validated_strategy_for_weakness()`.
+  - `Backend/ai_engine/strategy.py` — Integrated `get_validated_strategy_for_weakness()` into `select_teaching_strategy()` so only statistically meaningful winning strategies are adopted (`experiment_validated=True`).
+  - `Backend/ai_engine/views.py` & `urls.py` — Added `GET/POST /api/ai/experiments/` (`ExperimentListCreateView`, `POST` admin-only) and `GET /api/ai/experiments/<slug>/analyze/` (`ExperimentAnalyzeView`).
+  - `Backend/ai_engine/tests.py` — Added 2 `LearningExperimentationTests` covering deterministic assignment, underpowered experiment protection, statistical significance, difficulty stratification, and strategy adoption.
+- **Verification:** `manage.py check` (0 issues) and `manage.py test ai_engine -v 2` (35/35 passed).
+- **Next Steps:** Await user approval before proceeding.
+
 ### [2026-12-31 16:26] `feat`: MILO Confidence & Uncertainty Intelligence
 - **Branch:** `ninja`
 - **Files Changed:**

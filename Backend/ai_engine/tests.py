@@ -1011,3 +1011,97 @@ class ConfidenceAndUncertaintyTests(TestCase):
         )
         # No code and no error_output -> evidence_confidence is 0.50 (0.15 base + 0.15 problem + 0.20 message)
         self.assertLessEqual(diag['confidence'], 0.55)
+
+
+class LearningExperimentationTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user(
+            username='exp_user', email='exp@example.com', password='Password123!'
+        )
+
+    def test_deterministic_assignment_and_underpowered_experiment_does_not_override_strategy(self):
+        from .experiments import analyze_experiment, assign_experiment_variant, record_experiment_outcome
+        from .models import TeachingExperiment
+        from .strategy import select_teaching_strategy
+
+        exp = TeachingExperiment.objects.create(
+            slug='counterexample-vs-hint',
+            version='v1',
+            title='Counterexample vs Progressive Hint for Edge Cases',
+            hypothesis='Counterexamples improve independent pass rate over progressive hints.',
+            mode='tutor',
+            target_weakness='pattern_recognition',
+            control_strategy='progressive_hint',
+            treatment_strategy='counterexample',
+        )
+        e1 = assign_experiment_variant(exp, self.user, 'tutor')
+        e2 = assign_experiment_variant(exp, self.user, 'tutor')
+        self.assertEqual(e1.id, e2.id)
+        self.assertEqual(e1.variant, e2.variant)
+
+        # Record only 2 outcomes -> underpowered
+        _, c1 = record_experiment_outcome(e1, passed_independently=True, idempotency_key='o-1')
+        _, c2 = record_experiment_outcome(e1, passed_independently=True, idempotency_key='o-1')
+        self.assertTrue(c1)
+        self.assertFalse(c2)
+
+        report = analyze_experiment(exp)
+        self.assertFalse(report['is_statistically_meaningful'])
+        self.assertTrue(any('Underpowered' in lim for lim in report['limitations']))
+
+        strat = select_teaching_strategy(
+            self.user, 'tutor', diagnosis={'category': 'pattern_recognition', 'sufficient_evidence': True}
+        )
+        self.assertFalse(strat['experiment_validated'])
+        self.assertEqual(strat['strategy'], 'progressive_hint')
+
+    def test_statistically_meaningful_experiment_updates_strategy_and_api(self):
+        from .experiments import analyze_experiment, record_experiment_outcome
+        from .models import ExperimentExposure, TeachingExperiment
+        from .strategy import select_teaching_strategy
+
+        exp = TeachingExperiment.objects.create(
+            slug='walkthrough-vs-hint',
+            version='v1',
+            title='Walkthrough vs Hint for Pattern Recognition',
+            hypothesis='Algorithm walkthroughs yield higher independent pass rates.',
+            mode='tutor',
+            target_weakness='pattern_recognition',
+            control_strategy='progressive_hint',
+            treatment_strategy='algorithm_walkthrough',
+        )
+        # 12 control (2/12 pass) vs 12 treatment (11/12 pass) -> statistically significant lift
+        for i in range(12):
+            u_c = User.objects.create_user(username=f'ctrl_{i}', email=f'ctrl_{i}@ex.com', password='P!')
+            exp_c = ExperimentExposure.objects.create(
+                experiment=exp, user=u_c, mode='tutor', variant='control', strategy_assigned='progressive_hint'
+            )
+            record_experiment_outcome(
+                exp_c, passed_independently=(i < 2), retention_passed=(i < 2),
+                unseen_transfer_passed=(i < 1), reasoning_score=0.4, difficulty='medium'
+            )
+
+            u_t = User.objects.create_user(username=f'trt_{i}', email=f'trt_{i}@ex.com', password='P!')
+            exp_t = ExperimentExposure.objects.create(
+                experiment=exp, user=u_t, mode='tutor', variant='treatment', strategy_assigned='algorithm_walkthrough'
+            )
+            record_experiment_outcome(
+                exp_t, passed_independently=(i < 11), retention_passed=(i < 10),
+                unseen_transfer_passed=(i < 9), reasoning_score=0.9, difficulty='medium'
+            )
+
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+        res = client.get(f'/api/ai/experiments/{exp.slug}/analyze/')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertTrue(res.data['is_statistically_meaningful'])
+        self.assertEqual(res.data['winning_strategy'], 'algorithm_walkthrough')
+        self.assertGreater(res.data['lift'], 0.5)
+        self.assertIn('medium', res.data['by_difficulty'])
+
+        strat = select_teaching_strategy(
+            self.user, 'tutor', diagnosis={'category': 'pattern_recognition', 'sufficient_evidence': True}
+        )
+        self.assertTrue(strat['experiment_validated'])
+        self.assertEqual(strat['strategy'], 'algorithm_walkthrough')
