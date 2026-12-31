@@ -1101,7 +1101,7 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
                     </button>
                   </div>
 
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3.5 last:pb-0">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3.5">
                     <div>
                       <p className="text-[13px] font-medium" style={{ color: textPri }}>Clear local cache</p>
                       <p className="text-xs mt-0.5" style={{ color: textSec }}>
@@ -1116,6 +1116,24 @@ export default function SettingsPage({ theme, toggleTheme, embedded = false }) {
                     >
                       <span className="material-symbols-outlined !text-[15px]">cleaning_services</span>
                       <span>Clear Cache</span>
+                    </button>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3.5 last:pb-0">
+                    <div>
+                      <p className="text-[13px] font-medium" style={{ color: textPri }}>Log out</p>
+                      <p className="text-xs mt-0.5" style={{ color: textSec }}>
+                        Sign out of this device and return to the login screen.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => { logout(); navigate('/'); }}
+                      className="plan-btn-flow px-3.5 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer shrink-0"
+                      style={idleTabBtn}
+                    >
+                      <span className="material-symbols-outlined !text-[15px]">logout</span>
+                      <span>Log out</span>
                     </button>
                   </div>
                 </div>
