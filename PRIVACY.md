@@ -12,9 +12,11 @@ To provide its core functionality, the extension collects and processes the foll
 - **Practice Sync (Paused During Challenges):** Outside active challenges, the extension may locally detect solved problem slugs on LeetCode/Codeforces to sync progress to your own AlgoMind account. This is automatically paused whenever a challenge is active.
 
 ## 2. How We Use the Information
-The collected information is used **solely** for the extension's stated single purpose: to facilitate live, ranked coding challenges. 
-- The authentication token is used to authenticate requests to the `algomind.io` backend.
-- The tab focus activity is used to issue "strikes" or automatically forfeit a user from a live, voluntary competition if they violate the fair play rules.
+The collected information is used to operate the AlgoMind FP extension's core features:
+- The authentication token is used to authenticate requests to the AlgoMind backend (`*.onrender.com`).
+- Tab focus, window state, and restricted-path checks are used to issue strikes or disqualify participants from live, voluntary challenges when fair play rules are violated.
+- Aggregate challenge telemetry counters (no key values or clipboard text) are shown only as host review flags to help spot suspicious submissions.
+- Outside active challenges, optional practice sync records solved problem slugs to your own signed-in AlgoMind account.
 
 ## 3. Data Sharing and Transfer
 We do **not** sell, rent, or transfer your personal data to any third parties for any reason. 

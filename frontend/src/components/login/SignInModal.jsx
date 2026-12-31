@@ -778,7 +778,16 @@ function SignInModal({ isOpen, onClose, onSuccess }) {
                                 rel="noopener noreferrer"
                                 className="underline text-gray-900 dark:text-white hover:opacity-80"
                               >
-                                Privacy Policy &amp; Terms
+                                Privacy Policy
+                              </a>
+                              {' '}&amp;{' '}
+                              <a
+                                href="/terms"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="underline text-gray-900 dark:text-white hover:opacity-80"
+                              >
+                                Terms
                               </a>
                               .
                             </span>

@@ -28,6 +28,7 @@ const ProfilePage         = lazy(() => import('../pages/Profile/ProfilePage.jsx'
 const PublicProfilePage   = lazy(() => import('../pages/Profile/PublicProfilePage.jsx'));
 const SupportPage         = lazy(() => import('../pages/Support/SupportPage.jsx'));
 const PrivacyPage         = lazy(() => import('../pages/Privacy/PrivacyPage.jsx'));
+const TermsPage           = lazy(() => import('../pages/Terms/TermsPage.jsx'));
 const PlansPage           = lazy(() => import('../pages/Plans/PlansPage.jsx'));
 const PaymentPage         = lazy(() => import('../pages/Payment/PaymentPage.jsx'));
 const OAuthCallbackPage   = lazy(() => import('../pages/OAuthCallback/OAuthCallbackPage.jsx'));
@@ -195,6 +196,7 @@ function AppRoutes() {
           <Route path="/"          element={<SmartRoot {...thin} />} />
           <Route path="/support"   element={<SupportPage {...thin} />} />
           <Route path="/privacy"   element={<PrivacyPage {...thin} />} />
+          <Route path="/terms"     element={<TermsPage   {...thin} />} />
           <Route path="/plans"     element={<PlansPage   {...thin} />} />
           <Route path="/payment"   element={<PaymentPage {...thin} />} />
           {/* OAuth callback — must be public, outside GuestOrAuthRoute */}

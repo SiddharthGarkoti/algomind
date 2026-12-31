@@ -163,6 +163,8 @@ function LoginPage({ isDark, toggleTheme }) {
               onClick={() => navigate('/support')}>Support</button>
             <button className="font-inter text-[12px] uppercase tracking-widest text-gray-500 dark:text-gray-400 hover:text-purple-600 dark:hover:text-purple-400 transition-colors font-medium"
               onClick={() => navigate('/privacy')}>Privacy</button>
+            <button className="font-inter text-[12px] uppercase tracking-widest text-gray-500 dark:text-gray-400 hover:text-purple-600 dark:hover:text-purple-400 transition-colors font-medium"
+              onClick={() => navigate('/terms')}>Terms</button>
           </div>
         </div>
       </footer>
