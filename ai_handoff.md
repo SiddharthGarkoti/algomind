@@ -55,6 +55,19 @@ This file tracks every code change, feature implementation, refactor, and archit
 
 ## Change Log
 
+### [2026-12-31 15:36] `test`: Phase 11 failure-scenario, E2E journey & production-readiness validation
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/users/tests.py` — Added DB/Redis outage simulation tests (`/api/ready/` -> 503, `/api/health/` -> degraded) and full JWT auth/logout/blacklist lifecycle test.
+  - `Backend/dsa/tests.py` — Added E2E journey test (`SubmitView` wrong+accepted -> `TopicMastery` -> `AdaptiveRecommendationsView` excluding solved problem).
+  - `Backend/ai_engine/tests.py` — Added 503 + `AIRequest(status='error')` persistence test on provider failure.
+- **Verification:**
+  - `manage.py check` — 0 issues.
+  - `manage.py test users dsa ai_engine analytics challenges friends community chat -v 2` — **33/33 passed** (`42.780s`).
+  - `Backend/ai_engine/evals/evaluator.py` — **8/8 passed** (`pass_rate: 1.0`).
+  - `frontend` `npm run build` — **Passed** (`110 modules`, `3.16s`).
+- **Next Steps:** All Phases 1–11 complete on `ninja`; review remaining unresolved risks (e.g. `dsa/runner.py` container sandboxing) before merging to `main`.
+
 ### [2026-12-31 15:32] `ops`: Phase 10 deployment, Gunicorn, CI/CD, readiness & runbook
 - **Branch:** `ninja`
 - **Files Changed:**

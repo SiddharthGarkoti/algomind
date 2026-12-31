@@ -162,3 +162,16 @@ class AIEngineTests(TestCase):
         last_msg = msgs[-1]['content']
         self.assertIn('print(nums[len(nums)])', last_msg)
         self.assertIn('IndexError', last_msg)
+
+    @patch('ai_engine.views.call_ai_structured', side_effect=RuntimeError('provider timeout'))
+    def test_hint_view_returns_503_and_records_error_status_on_provider_failure(self, _mock_fail):
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+        res = client.post(
+            '/api/ai/hint/',
+            {'problem_id': self.problem.id, 'message': 'Help'},
+            format='json',
+        )
+        self.assertEqual(res.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+        err_req = AIRequest.objects.filter(user=self.user, status='error').first()
+        self.assertIsNotNone(err_req)

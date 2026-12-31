@@ -72,3 +72,37 @@ class DSASubmitTests(TestCase):
             res2 = self.client.get('/api/dsa/tags/')
         self.assertEqual(res2.status_code, status.HTTP_200_OK)
         self.assertEqual(res1.data, res2.data)
+
+    def test_end_to_end_submit_updates_mastery_and_recommendations(self):
+        from .models import Tag
+        tag = Tag.objects.create(name='Arrays')
+        self.problem.tags.add(tag)
+        p2 = Problem.objects.create(
+            title='Best Time to Buy Stock',
+            slug='best-time-stock',
+            description='Maximize profit.',
+            difficulty='easy',
+            is_active=True,
+        )
+        p2.tags.add(tag)
+
+        # Submit wrong answer first -> sets easy difficulty & failed_count=1
+        r_fail = self.client.post(
+            '/api/dsa/submit/',
+            {'problem': self.problem.id, 'code': 'pass', 'language': 'python', 'status': 'wrong'},
+            format='json',
+        )
+        self.assertEqual(r_fail.status_code, status.HTTP_201_CREATED)
+
+        # Submit accepted -> updates mastery & rating
+        r_pass = self.client.post(
+            '/api/dsa/submit/',
+            {'problem': self.problem.id, 'code': 'return 1', 'language': 'python', 'status': 'accepted'},
+            format='json',
+        )
+        self.assertEqual(r_pass.status_code, status.HTTP_201_CREATED)
+
+        rec_res = self.client.get('/api/analytics/recommendations/')
+        self.assertEqual(rec_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(rec_res.data['total_tracked_topics'], 1)
+        self.assertEqual(rec_res.data['recommendations'][0]['suggested_problem']['slug'], 'best-time-stock')

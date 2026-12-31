@@ -72,3 +72,42 @@ class BackendCoreConsistencyTests(TestCase):
         self.assertTrue(h.json()['db_ok'])
         self.assertEqual(r.status_code, status.HTTP_200_OK)
         self.assertTrue(r.json()['ready'])
+
+    def test_readiness_returns_503_on_db_outage_and_health_degrades_on_cache_outage(self):
+        from unittest.mock import patch
+        client = APIClient()
+
+        with patch('core.urls.connection.cursor', side_effect=RuntimeError('db down')):
+            r = client.get('/api/ready/')
+            self.assertEqual(r.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+            self.assertFalse(r.json()['ready'])
+            self.assertFalse(r.json()['db_ok'])
+
+        with patch('core.urls.cache.set', side_effect=RuntimeError('redis down')):
+            h = client.get('/api/health/')
+            self.assertEqual(h.status_code, status.HTTP_200_OK)
+            self.assertEqual(h.json()['status'], 'degraded')
+            self.assertFalse(h.json()['cache_ok'])
+
+    def test_auth_login_profile_logout_blacklists_refresh_token(self):
+        client = APIClient()
+        login_res = client.post(
+            '/api/auth/login/',
+            {'email': 'alex@example.com', 'password': 'Password123!'},
+            format='json',
+        )
+        self.assertEqual(login_res.status_code, status.HTTP_200_OK)
+        access = login_res.data['access']
+        refresh = login_res.data['refresh']
+
+        client.credentials(HTTP_AUTHORIZATION=f'Bearer {access}')
+        prof_res = client.get('/api/auth/profile/')
+        self.assertEqual(prof_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(prof_res.data['email'], 'alex@example.com')
+
+        out_res = client.post('/api/auth/logout/', {'refresh': refresh}, format='json')
+        self.assertEqual(out_res.status_code, status.HTTP_200_OK)
+
+        # Blacklisted refresh token must be rejected
+        ref_res = client.post('/api/auth/token/refresh/', {'refresh': refresh}, format='json')
+        self.assertEqual(ref_res.status_code, status.HTTP_401_UNAUTHORIZED)
