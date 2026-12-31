@@ -1486,7 +1486,6 @@ function Dashboard({ theme, toggleTheme }) {
                       <h3 className="font-semibold" style={{ color: textPri }}>Current Plan</h3>
                       <p className="text-xs mt-0.5 truncate" style={{ color: textSec }}>
                         {planTasks[0]?.category ? `Active topic: ${planTasks[0].category}` : 'Next 3 problems from your practice plan'}
-                        {verifyingCheck ? ' · Checking status...' : ''}
                       </p>
                     </div>
                     <div className="flex items-center gap-3 shrink-0">

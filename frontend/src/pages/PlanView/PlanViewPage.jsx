@@ -1737,7 +1737,6 @@ function PlanViewPage({ theme, toggleTheme }) {
           setVerified((prev) => new Set([...prev, match.id]));
           setDone((prev) => new Set([...prev, match.id]));
           triggerQuestionSlide(match.id);
-          setToast({ msg: `${match.title} accepted — synced automatically!`, ok: true });
           if (isAuthenticated && !verified.has(match.id) && !extVerifySentRef.current.has(acceptedSlug)) {
             extVerifySentRef.current.add(acceptedSlug);
             setTimeout(() => {

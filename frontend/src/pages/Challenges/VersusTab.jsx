@@ -704,7 +704,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                   Match Rules
                 </label>
                 <span className="text-xs" style={{ color: textSec }}>
-                  Controls anti-cheat &amp; tab foul enforcement
+                  Choose ranked or casual rules
                 </span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -733,7 +733,7 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
                     </span>
                   </div>
                   <p className="text-xs mt-2 leading-relaxed" style={{ color: textSec }}>
-                    Tab switching or window blur logged as anti-cheat fouls · Ranked
+                    Tab switching or window blur tracked · Ranked
                   </p>
                 </button>
 

@@ -186,10 +186,6 @@ function getLeetCodeTitle(slug) {
     .join(' ');
 }
 
-function showSyncBanner(_text) {
-  // Silent background sync — do not show any toast/banner to the user
-}
-
 // ─── Silent Solved-Badge Detector (when opening an already-solved LC problem) ──
 const seenSolvedOnPage = new Set();
 
@@ -290,11 +286,8 @@ function checkLeetCodeAccepted() {
       slug,
       title,
       url: `https://leetcode.com/problems/${slug}/`,
-    }, (res) => {
+    }, () => {
       if (chrome.runtime.lastError) return;
-      if (res?.recorded) {
-        showSyncBanner(`AlgoMind: ${title} accepted — syncing progress`);
-      }
     });
   } catch { }
 }
@@ -424,10 +417,8 @@ function checkCodeforcesAccepted() {
           title: pending.title,
           url: pending.url,
           source: 'dashboard',
-        }, (res) => {
-          if (!chrome.runtime.lastError && res?.recorded) {
-            showSyncBanner(`AlgoMind: ${pending.title} accepted — syncing progress`);
-          }
+        }, () => {
+          if (chrome.runtime.lastError) return;
         });
         break;
       }

@@ -822,11 +822,6 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
               <span className="text-xs px-2 py-0.5 rounded-md font-mono" style={{ background: t.surfLow, color: t.textSec }}>
                 ROOM #{party.code}
               </span>
-              {isRanked && (
-                <span className="text-xs font-bold px-2 py-0.5 rounded-md" style={{ background: 'rgba(217,119,119,0.12)', color: '#D97777' }}>
-                  Anti-Cheat Active · Max {maxStrikes} Strikes
-                </span>
-              )}
               {isHost && (
                 <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
                   Host Administrator
