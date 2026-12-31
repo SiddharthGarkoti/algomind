@@ -55,6 +55,12 @@ This file tracks every code change, feature implementation, refactor, and archit
 
 ## Change Log
 
+### [2026-12-31 15:48] `fix`: update CI Python version to 3.12 for Django 6.0.1
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `.github/workflows/ci.yml` — Updated `python-version` from `'3.11'` to `'3.12'` (`Django==6.0.1` requires `Python >=3.12`).
+- **Verification:** Confirmed `Django==6.0.1` metadata `Requires-Python: >=3.12`.
+
 ### [2026-12-31 15:36] `test`: Phase 11 failure-scenario, E2E journey & production-readiness validation
 - **Branch:** `ninja`
 - **Files Changed:**
