@@ -49,6 +49,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'core.middleware.QueryMonitoringMiddleware',
 ]
 
 ROOT_URLCONF = 'core.urls'
@@ -288,6 +289,11 @@ LOGGING = {
         'challenges': {
             'handlers': ['console'],
             'level': 'INFO',
+            'propagate': False,
+        },
+        'core.perf': {
+            'handlers': ['console'],
+            'level': 'WARNING',
             'propagate': False,
         },
     },

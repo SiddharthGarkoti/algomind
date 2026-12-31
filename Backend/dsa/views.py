@@ -67,9 +67,19 @@ def _format_execution_result(result: dict) -> dict:
 
 
 class TagListView(generics.ListAPIView):
-    queryset = Tag.objects.all()
+    queryset = Tag.objects.all().order_by('name')
     serializer_class = TagSerializer
     permission_classes = [permissions.IsAuthenticated]
+
+    def list(self, request, *args, **kwargs):
+        from django.core.cache import cache
+        cache_key = 'dsa_tags_list_v1'
+        cached = cache.get(cache_key)
+        if cached is not None:
+            return Response(cached)
+        response = super().list(request, *args, **kwargs)
+        cache.set(cache_key, response.data, timeout=300)
+        return response
 
 
 class ProblemListView(generics.ListAPIView):

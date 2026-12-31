@@ -64,6 +64,9 @@ class VerifiedProblem(models.Model):
 
     class Meta:
         unique_together = ['user', 'platform', 'slug']
+        indexes = [
+            models.Index(fields=['user', 'is_plan'], name='ana_vp_user_isplan_idx'),
+        ]
 
     def __str__(self):
         return f"{self.user.username} | {self.platform}:{self.slug}"

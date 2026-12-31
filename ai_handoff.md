@@ -55,6 +55,19 @@ This file tracks every code change, feature implementation, refactor, and archit
 
 ## Change Log
 
+### [2026-12-31 15:04] `perf`: Phase 3 backend & database performance optimization
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/challenges/serializers.py` & `Backend/challenges/models.py` — Eliminated N+1 queries in `PartySerializer` (`get_members`, `get_member_count`), `PartyMemberSerializer` (`get_total_questions`), and `PartyMember.completed_count` by iterating prefetched `.all()` relations instead of issuing `.filter()` / `.count()` per member.
+  - `Backend/users/views.py` — Avoided redundant `COUNT(*)` in `LeaderboardView` when `len(top_users) < limit`; throttled `ProfileView.get_object()` `last_active` writes to >=60s intervals and restricted `recalculate_rating()` on `GET` to new-day transitions.
+  - `Backend/dsa/views.py` — Added 300s cache on `TagListView` (`dsa_tags_list_v1`).
+  - `Backend/analytics/views.py` — Invalidated `analytics_dash:<uid>`, `analytics_weak:<uid>`, and `leaderboard_base:{50,200}` caches on `VerifySolvedView` rating updates.
+  - `Backend/users/models.py`, `Backend/dsa/models.py`, `Backend/challenges/models.py`, `Backend/analytics/models.py` — Added composite/ordering indexes (`users_user_rating_desc_idx`, `users_user_last_active_idx`, `dsa_sub_user_prob_status_idx`, `dsa_sub_user_created_idx`, `chal_party_status_ends_idx`, `chal_member_party_spec_idx`, `chal_member_party_fin_idx`, `ana_vp_user_isplan_idx`) + corresponding migrations (`users/0010`, `dsa/0002`, `challenges/0005`, `analytics/0006`).
+  - `Backend/core/middleware.py` & `Backend/core/settings.py` — Added `QueryMonitoringMiddleware` (`SLOW_REQUEST_MS=500`, `HIGH_QUERY_COUNT=25`) and `core.perf` logger.
+  - `Backend/challenges/tests.py` & `Backend/dsa/tests.py` — Added `assertNumQueries(8)` N+1 regression test for `PartyDetailView` and `assertNumQueries(0)` cache-hit test for `TagListView`.
+- **Verification:** `manage.py check` (0 issues) and `manage.py test challenges dsa analytics users -v 2` (14/14 passed).
+- **Next Steps:** Await user approval before starting Phase 4.
+
 ### [2026-12-31 14:58] `feat`: Phase 2 backend correctness, transactions, logging & tests
 - **Branch:** `ninja`
 - **Files Changed:**

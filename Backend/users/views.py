@@ -482,10 +482,13 @@ class ProfileView(generics.RetrieveUpdateAPIView):
         if user.streak > 100:
             user.streak = 1
 
-        # Always write exact datetime so online-presence polling works
-        user.last_active = now
-        user.save(update_fields=['streak', 'last_active'])
-        user.recalculate_rating()
+        # Only update last_active if >= 60s old to avoid redundant writes on rapid requests
+        should_save = last_date != today or not user.last_active or (now - user.last_active).total_seconds() >= 60
+        if should_save:
+            user.last_active = now
+            user.save(update_fields=['streak', 'last_active'])
+        if self.request.method == 'GET' and last_date != today:
+            user.recalculate_rating()
         return user
 
     def update(self, request, *args, **kwargs):
@@ -682,7 +685,7 @@ class LeaderboardView(APIView):
                 .exclude(username__iexact='godninja')
             )
             top_users = list(base_qs.order_by('-rating')[:limit])
-            total_count = base_qs.count()
+            total_count = len(top_users) if len(top_users) < limit else base_qs.count()
             rows = []
             for rank, u in enumerate(top_users, start=1):
                 rows.append({

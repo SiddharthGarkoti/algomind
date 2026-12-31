@@ -56,3 +56,19 @@ class DSASubmitTests(TestCase):
             format='json',
         )
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_tag_list_caches_repeated_reads(self):
+        from django.core.cache import cache
+        from .models import Tag
+        cache.clear()
+        Tag.objects.create(name='arrays')
+        Tag.objects.create(name='dp')
+
+        res1 = self.client.get('/api/dsa/tags/')
+        self.assertEqual(res1.status_code, status.HTTP_200_OK)
+
+        # Second request served from cache with 0 DB queries
+        with self.assertNumQueries(0):
+            res2 = self.client.get('/api/dsa/tags/')
+        self.assertEqual(res2.status_code, status.HTTP_200_OK)
+        self.assertEqual(res1.data, res2.data)

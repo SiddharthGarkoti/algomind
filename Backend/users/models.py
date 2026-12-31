@@ -33,6 +33,12 @@ class User(AbstractUser):
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = ['username']
 
+    class Meta:
+        indexes = [
+            models.Index(fields=['-rating'], name='users_user_rating_desc_idx'),
+            models.Index(fields=['last_active'], name='users_user_last_active_idx'),
+        ]
+
     def __str__(self):
         return self.email
 

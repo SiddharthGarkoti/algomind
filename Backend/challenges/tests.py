@@ -131,3 +131,26 @@ class VersusChallengesTests(TestCase):
         )
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(res.data, {'status': 'ok'})
+
+    def test_party_detail_avoids_n_plus_one_queries(self):
+        from .models import PartyQuestion, QuestionCompletion
+        q1 = PartyQuestion.objects.create(
+            party=self.party, title='Q1', platform='leetcode',
+            url='https://leetcode.com/problems/q1/', slug='q1', difficulty='easy', order=0
+        )
+        q2 = PartyQuestion.objects.create(
+            party=self.party, title='Q2', platform='leetcode',
+            url='https://leetcode.com/problems/q2/', slug='q2', difficulty='medium', order=1
+        )
+        m2 = PartyMember.objects.create(party=self.party, user=self.opponent)
+        m3 = PartyMember.objects.create(party=self.party, user=self.third)
+        QuestionCompletion.objects.create(member=m2, question=q1, verified=True)
+        QuestionCompletion.objects.create(member=m3, question=q2, verified=True)
+
+        client = APIClient()
+        client.force_authenticate(user=self.host)
+        # Constant 8 queries (1 party + 7 prefetches) regardless of member/question count
+        with self.assertNumQueries(8):
+            res = client.get(f'/api/challenges/party/{self.party.code}/')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data['member_count'], 3)

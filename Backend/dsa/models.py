@@ -54,6 +54,10 @@ class Submission(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['user', 'problem', 'status'], name='dsa_sub_user_prob_status_idx'),
+            models.Index(fields=['user', '-created_at'], name='dsa_sub_user_created_idx'),
+        ]
 
     def __str__(self):
         return f"{self.user.username} | {self.problem.title} | {self.status}"

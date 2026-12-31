@@ -505,6 +505,12 @@ class VerifySolvedView(APIView):
 
                 # Solves receive 3 for easy, 4 for medium, 5 for hard (no extra bonus)
                 points = request.user.award_question_rating(difficulty)
+                cache.delete_many([
+                    f'analytics_dash:{request.user.id}',
+                    f'analytics_weak:{request.user.id}',
+                    'leaderboard_base:50',
+                    'leaderboard_base:200',
+                ])
 
             # Immediately update Redis accepted-slugs cache so solved-slugs/ reflects this instantaneously
             if platform == 'leetcode' and profile.handle:
