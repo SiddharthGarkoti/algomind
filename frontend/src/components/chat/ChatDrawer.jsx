@@ -43,11 +43,14 @@ function ChatDrawer({ friend, onClose, isDark }) {
   const [input,      setInput]      = useState('');
   const [showEmoji,  setShowEmoji]  = useState(false);
   const [loading,    setLoading]    = useState(true);
-  const [sending,    setSending]    = useState(false);
+  const [inFlight,   setInFlight]   = useState(0);
+  const [sendError,  setSendError]  = useState('');
 
   const messagesEndRef = useRef(null);
   const inputRef       = useRef(null);
   const pollRef        = useRef(null);
+  const fetchSeqRef    = useRef(0);
+  const activeFriendId = useRef(friend?.id);
 
   const surface  = isDark ? '#141416' : '#FFFFFF';
   const surfLow  = isDark ? '#1E1E22' : '#EDEDEF';
@@ -57,18 +60,39 @@ function ChatDrawer({ friend, onClose, isDark }) {
 
   const lastCountRef = useRef(0);
 
-  /* Fetch messages from backend */
+  /* Merge server messages with still-pending or failed optimistic messages so polling never wipes them */
+  const mergeWithLocal = useCallback((serverMsgs, prevMsgs) => {
+    const serverIds = new Set(serverMsgs.map(m => m.id));
+    const localOnly = prevMsgs.filter(m =>
+      (m.status === 'sending' || m.status === 'failed') &&
+      !serverIds.has(m.id) &&
+      // If a pending optimistic message matches a freshly saved server message from me with same text/timestamp window, drop the temp duplicate
+      !(m.status === 'sending' && serverMsgs.some(s =>
+        s.from === 'me' && s.text === m.text &&
+        Math.abs((s.rawTs || 0) - (m.rawTs || 0)) < 15000
+      ))
+    );
+    return [...serverMsgs, ...localOnly];
+  }, []);
+
+  /* Fetch messages from backend (always bypasses cache) */
   const fetchMessages = useCallback(async (silent = false) => {
-    if (!friend?.id) return;
+    const fid = friend?.id;
+    if (!fid) return;
+    const seq = ++fetchSeqRef.current;
     if (!silent) setLoading(true);
     try {
-      const data = await api.get(`/chat/${friend.id}/`);
+      const data = await api.get(`/chat/${fid}/`, { noCache: true });
+      // Ignore stale responses if friend changed or a newer fetch started
+      if (activeFriendId.current !== fid || seq < fetchSeqRef.current) return;
       if (Array.isArray(data)) {
         const mapped = data.map(m => ({
-          id:   m.id,
-          from: m.sender === user?.id ? 'me' : 'them',
-          text: m.text,
-          time: fmt(m.created_at),
+          id:     m.id,
+          from:   m.sender === user?.id ? 'me' : 'them',
+          text:   m.text,
+          time:   fmt(m.created_at),
+          rawTs:  new Date(m.created_at).getTime(),
+          status: 'sent',
         }));
         // Play sound + fire popup event if new messages arrived from the other person
         if (silent && mapped.length > lastCountRef.current) {
@@ -76,56 +100,127 @@ function ChatDrawer({ friend, onClose, isDark }) {
           const newFromThem = newMsgs.filter(m => m.from === 'them');
           if (newFromThem.length > 0) {
             if (isChatSoundOn()) playNotifSound();
-            // Notify Header to show popup
             window.dispatchEvent(new CustomEvent('algomind:chatmessage', {
-              detail: { sender: friend?.username ?? friend?.name ?? 'Friend', text: newFromThem[newFromThem.length - 1].text },
+              detail: {
+                senderId: fid,
+                sender: friend?.username ?? friend?.name ?? 'Friend',
+                text: newFromThem[newFromThem.length - 1].text,
+              },
             }));
           }
         }
         lastCountRef.current = mapped.length;
-        setMessages(mapped);
+        setMessages(prev => mergeWithLocal(mapped, prev));
+        // Clear any bell notification for this friend since we've opened & read the chat
+        if (!silent) {
+          window.dispatchEvent(new CustomEvent('algomind:chat-read', { detail: { friendId: fid } }));
+        }
       }
-    } catch { /* silently ignore polling errors */ }
-    finally { if (!silent) setLoading(false); }
-  }, [friend?.id, user?.id]);
+    } catch { /* keep existing messages on polling jitter */ }
+    finally {
+      if (!silent && activeFriendId.current === fid) setLoading(false);
+    }
+  }, [friend?.id, friend?.username, friend?.name, user?.id, mergeWithLocal]);
 
-  /* On open: fetch + start poll every 3s */
+  /* On open / friend switch: reset buffers, fetch immediately, start 3s poll */
   useEffect(() => {
-    fetchMessages();
+    activeFriendId.current = friend?.id;
+    lastCountRef.current = 0;
+    fetchSeqRef.current = 0;
+    setMessages([]);
+    setSendError('');
+    setInput('');
+    setShowEmoji(false);
+    fetchMessages(false);
     inputRef.current?.focus();
-    pollRef.current = setInterval(() => fetchMessages(true), 3000);
+    clearInterval(pollRef.current);
+    pollRef.current = setInterval(() => {
+      if (document.visibilityState === 'visible') fetchMessages(true);
+    }, 3000);
     return () => clearInterval(pollRef.current);
-  }, [fetchMessages]);
+  }, [friend?.id, fetchMessages]);
 
   /* Scroll to bottom when messages change */
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const handleSend = async () => {
-    if (!input.trim() || sending) return;
-    const text = input.trim();
-    setInput('');
-    setShowEmoji(false);
+  const sendMessageText = async (text, existingOptId = null) => {
+    const fid = friend?.id;
+    if (!fid || !text.trim()) return;
+    const cleanText = text.trim();
+    const nowMs = Date.now();
+    const optId = existingOptId || `opt-${nowMs}-${Math.random().toString(36).slice(2, 6)}`;
 
-    /* Optimistic */
-    const optimistic = { id: `opt-${Date.now()}`, from: 'me', text, time: fmt(new Date()) };
-    setMessages(prev => [...prev, optimistic]);
-    setSending(true);
-    try {
-      const saved = await api.post(`/chat/${friend.id}/`, { text });
-      /* Replace optimistic with real message */
+    setSendError('');
+    if (existingOptId) {
       setMessages(prev => prev.map(m =>
-        m.id === optimistic.id
-          ? { id: saved.id, from: 'me', text: saved.text, time: fmt(saved.created_at) }
-          : m
+        m.id === existingOptId ? { ...m, status: 'sending', error: null, rawTs: nowMs } : m
       ));
-    } catch {
-      /* Keep optimistic on failure — message still visible */
+    } else {
+      const optimistic = {
+        id: optId,
+        from: 'me',
+        text: cleanText,
+        time: fmt(nowMs),
+        rawTs: nowMs,
+        status: 'sending',
+      };
+      setMessages(prev => [...prev, optimistic]);
+    }
+
+    // Bump fetchSeq so any in-flight poll that started before this POST cannot overwrite it
+    fetchSeqRef.current += 1;
+    setInFlight(c => c + 1);
+    try {
+      const saved = await api.post(
+        `/chat/${fid}/`,
+        { text: cleanText },
+        { invalidatePrefixes: ['/chat/', '/auth/notifications'] }
+      );
+      if (activeFriendId.current !== fid) return;
+      if (saved && saved.id) {
+        setMessages(prev => {
+          const alreadyHasSaved = prev.some(m => m.id === saved.id);
+          if (alreadyHasSaved) return prev.filter(m => m.id !== optId);
+          return prev.map(m =>
+            m.id === optId
+              ? {
+                  id: saved.id,
+                  from: 'me',
+                  text: saved.text,
+                  time: fmt(saved.created_at),
+                  rawTs: new Date(saved.created_at).getTime(),
+                  status: 'sent',
+                }
+              : m
+          );
+        });
+        lastCountRef.current += 1;
+      } else {
+        throw new Error('Empty response from server.');
+      }
+    } catch (err) {
+      if (activeFriendId.current !== fid) return;
+      const errMsg = err?.detail || err?.message || 'Message failed to send.';
+      setSendError(errMsg);
+      setMessages(prev => prev.map(m =>
+        m.id === optId ? { ...m, status: 'failed', error: errMsg } : m
+      ));
     } finally {
-      setSending(false);
+      setInFlight(c => Math.max(0, c - 1));
     }
   };
+
+  const handleSend = () => {
+    if (!input.trim()) return;
+    const text = input;
+    setInput('');
+    setShowEmoji(false);
+    sendMessageText(text);
+  };
+
+  const sending = inFlight > 0;
 
   const handleKey = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
@@ -190,11 +285,35 @@ function ChatDrawer({ friend, onClose, isDark }) {
                   </div>
                 )}
                 <div className="max-w-[75%]">
-                  <div className={`px-3.5 py-2.5 text-sm leading-relaxed ${isMe ? 'chat-bubble-user' : 'chat-bubble-other'}`}
-                    style={!isMe ? { background: surfLow, border: `1px solid ${border}`, color: textPri } : {}}>
+                  <div
+                    className={`px-3.5 py-2.5 text-sm leading-relaxed ${isMe ? 'chat-bubble-user' : 'chat-bubble-other'}`}
+                    style={
+                      !isMe
+                        ? { background: surfLow, border: `1px solid ${border}`, color: textPri }
+                        : msg.status === 'failed'
+                        ? { background: '#B91C1C', opacity: 0.92 }
+                        : msg.status === 'sending'
+                        ? { opacity: 0.78 }
+                        : {}
+                    }
+                  >
                     {msg.text}
                   </div>
-                  <p className="text-xs mt-0.5 px-1" style={{ color: textSec }}>{msg.time}</p>
+                  <div className={`flex items-center gap-2 mt-0.5 px-1 ${isMe ? 'justify-end' : 'justify-start'}`}>
+                    <p className="text-[11px]" style={{ color: msg.status === 'failed' ? '#EF4444' : textSec }}>
+                      {msg.status === 'sending' ? 'Sending…' : msg.status === 'failed' ? 'Not sent' : msg.time}
+                    </p>
+                    {msg.status === 'failed' && (
+                      <button
+                        type="button"
+                        onClick={() => sendMessageText(msg.text, msg.id)}
+                        className="text-[11px] font-semibold underline cursor-pointer"
+                        style={{ color: '#EF4444' }}
+                      >
+                        Retry
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             );
@@ -213,6 +332,11 @@ function ChatDrawer({ friend, onClose, isDark }) {
                 onClick={() => setInput(p => p + e)}>{e}</button>
             ))}
           </div>
+        )}
+        {sendError && (
+          <p className="text-[11px] mb-1.5 px-1 truncate" style={{ color: '#EF4444' }}>
+            {sendError}
+          </p>
         )}
         <div className="flex gap-2 items-end">
           <div className="flex-grow rounded-2xl flex items-end gap-2 px-4 py-3"
@@ -235,7 +359,7 @@ function ChatDrawer({ friend, onClose, isDark }) {
           </div>
           <button
             onClick={handleSend}
-            disabled={!input.trim() || sending}
+            disabled={!input.trim()}
             className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 transition-gpu active:scale-90 disabled:opacity-50"
             style={{ background: input.trim() ? '#6366F1' : surfLow, color: input.trim() ? '#fff' : textSec }}>
             <span className="material-symbols-outlined">send</span>

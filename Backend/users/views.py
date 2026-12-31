@@ -773,6 +773,27 @@ class NotificationListView(generics.ListAPIView):
 
     def list(self, request, *args, **kwargs):
         limit   = min(int(request.query_params.get('limit', 30)), 100)
+        # Auto-expire party_invite notifications for parties that are finished or deleted
+        invite_ids = list(
+            Notification.objects.filter(
+                recipient=request.user,
+                notif_type='party_invite',
+                related_id__isnull=False,
+            ).values_list('related_id', flat=True)
+        )
+        if invite_ids:
+            from challenges.models import Party
+            active_party_ids = set(
+                Party.objects.filter(id__in=invite_ids, status='waiting').values_list('id', flat=True)
+            )
+            stale_ids = [pid for pid in invite_ids if pid not in active_party_ids]
+            if stale_ids:
+                Notification.objects.filter(
+                    recipient=request.user,
+                    notif_type='party_invite',
+                    related_id__in=stale_ids,
+                ).delete()
+
         base_qs = Notification.objects.filter(recipient=request.user).order_by('-created_at')
         unread  = base_qs.filter(read=False).count()   # count BEFORE slicing
         qs      = base_qs[:limit]

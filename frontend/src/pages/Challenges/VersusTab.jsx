@@ -51,7 +51,7 @@ function pickQuestion(selectionType, topics, lowerRating = 1000) {
   return chosen;
 }
 
-export default function VersusTab({ isDark, onActiveMatchChange }) {
+export default function VersusTab({ isDark, onActiveMatchChange, initialJoinedParty = null }) {
   // Theme styling
   const panelBg = isDark ? '#111113' : '#F5F5F7';
   const surfLow = isDark ? '#18181B' : '#EAEAEF';
@@ -59,8 +59,17 @@ export default function VersusTab({ isDark, onActiveMatchChange }) {
   const textPri = isDark ? '#F4F4F5' : '#09090B';
   const textSec = isDark ? '#A1A1AA' : '#52525B';
 
-  const [view, setView] = useState('landing'); // 'landing' | 'lobby' | 'match'
-  const [party, setParty] = useState(null);
+  const [view, setView] = useState(() =>
+    initialJoinedParty?.code ? (initialJoinedParty.status === 'active' ? 'match' : 'lobby') : 'landing'
+  ); // 'landing' | 'lobby' | 'match'
+  const [party, setParty] = useState(() => initialJoinedParty || null);
+
+  useEffect(() => {
+    if (initialJoinedParty?.code) {
+      setParty(initialJoinedParty);
+      setView(initialJoinedParty.status === 'active' ? 'match' : 'lobby');
+    }
+  }, [initialJoinedParty?.code]); // eslint-disable-line react-hooks/exhaustive-deps
   const [joinCode, setJoinCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

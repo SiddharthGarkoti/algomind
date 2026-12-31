@@ -157,14 +157,35 @@ class JoinPartyView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request, code):
+        from users.models import Notification
         with transaction.atomic():
             party_row = Party.objects.select_for_update().filter(code=code.upper()).first()
             if not party_row:
-                return Response({'detail': 'Party not found.'}, status=status.HTTP_404_NOT_FOUND)
-            if party_row.status != 'waiting':
+                # Expire any stale invite notification for this missing party code
+                Notification.objects.filter(
+                    recipient=request.user,
+                    notif_type__in=['party_invite', 'system'],
+                    body__icontains=f'code: {code.upper()}',
+                ).delete()
+                return Response({'detail': 'Party not found or expired.'}, status=status.HTTP_404_NOT_FOUND)
+            # Always expire invite notifications for this party once user attempts to join
+            Notification.objects.filter(
+                recipient=request.user,
+                notif_type='party_invite',
+                related_id=party_row.id,
+            ).delete()
+            Notification.objects.filter(
+                recipient=request.user,
+                notif_type__in=['party_invite', 'system'],
+                body__icontains=f'code: {party_row.code}',
+            ).delete()
+            is_member = party_row.members.filter(user=request.user).exists()
+            if party_row.status == 'finished':
+                return Response({'detail': 'This challenge has already finished.'}, status=400)
+            if party_row.status != 'waiting' and not is_member:
                 return Response({'detail': 'Party already started or finished.'}, status=400)
             if party_row.match_type == 'versus':
-                if party_row.members.count() >= 2 and not party_row.members.filter(user=request.user).exists():
+                if party_row.members.count() >= 2 and not is_member:
                     return Response({'detail': 'This 1v1 Versus room is already full (2/2 players).'}, status=400)
             _, created = PartyMember.objects.get_or_create(party=party_row, user=request.user)
         party, _ = _get_party_or_404(code)
@@ -480,8 +501,13 @@ class InviteFriendView(APIView):
             receiver = User.objects.get(id=receiver_id)
         except User.DoesNotExist:
             return Response({'detail': 'User not found.'}, status=404)
-        # Create invite notification
+        # Create or refresh invite notification (avoid duplicate unread spam for same party)
         join_url = f"/challenges?join={party.code}"
+        Notification.objects.filter(
+            recipient=receiver,
+            notif_type='party_invite',
+            related_id=party.id,
+        ).delete()
         Notification.objects.create(
             recipient=receiver,
             notif_type='party_invite',

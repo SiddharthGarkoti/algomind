@@ -252,7 +252,7 @@ const inflightGets = new Map();
 
 const api = {
   get: async (path, options = {}) => {
-    const isVolatile = path.includes('/auth/profile') || path.includes('/auth/notifications') || path.includes('refresh=1');
+    const isVolatile = path.includes('/auth/profile') || path.includes('/auth/notifications') || path.includes('/chat/') || path.includes('refresh=1');
     const noCache = options?.noCache || isVolatile || false;
     const persistentTtl = getPersistentTtl(path);
     const ttl = options?.ttl || persistentTtl || DEFAULT_TTL_MS;

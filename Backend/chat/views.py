@@ -23,14 +23,24 @@ class ConversationView(APIView):
         except User.DoesNotExist:
             return Response({'detail': 'User not found.'}, status=status.HTTP_404_NOT_FOUND)
 
-        msgs = ChatMessage.objects.filter(
+        from users.models import Notification
+
+        msgs_qs = ChatMessage.objects.filter(
             Q(sender=request.user, receiver=other) |
             Q(sender=other, receiver=request.user)
         ).order_by('created_at')
 
-        # Mark unread messages as read
-        msgs.filter(receiver=request.user, read=False).update(read=True)
+        # Mark unread messages as read & expire chat notifications from this friend
+        msgs_qs.filter(receiver=request.user, read=False).update(read=True)
+        Notification.objects.filter(
+            recipient=request.user,
+            notif_type='message',
+            related_id=other.id,
+        ).delete()
 
+        # Return latest 200 messages in chronological order
+        total = msgs_qs.count()
+        msgs = msgs_qs[max(0, total - 200):]
         return Response(ChatMessageSerializer(msgs, many=True).data)
 
     def post(self, request, user_id):
@@ -45,22 +55,31 @@ class ConversationView(APIView):
         if len(text) > 2000:
             return Response({'detail': 'Message must be 2000 characters or fewer.'}, status=status.HTTP_400_BAD_REQUEST)
 
+        if receiver.id == request.user.id:
+            return Response({'detail': 'You cannot message yourself.'}, status=status.HTTP_400_BAD_REQUEST)
+
         from django.db import transaction
+        from django.utils import timezone
         from users.models import Notification
 
         with transaction.atomic():
             msg = ChatMessage.objects.create(sender=request.user, receiver=receiver, text=text)
 
-            # Create a bell notification for the receiver so they see it in the notification dropdown
-            # Deduplicate by sender user id (related_id) rather than 2-letter initials
-            already_notified = Notification.objects.filter(
+            # Create or refresh the bell notification for this sender so the latest preview shows
+            preview = text if len(text) <= 60 else text[:57] + '...'
+            existing = Notification.objects.filter(
                 recipient=receiver,
                 notif_type='message',
-                read=False,
                 related_id=request.user.id,
-            ).exists()
-            if not already_notified:
-                preview = text if len(text) <= 60 else text[:57] + '...'
+            ).order_by('-created_at').first()
+            if existing:
+                existing.title = f'New message from {request.user.username}'
+                existing.body = preview
+                existing.read = False
+                existing.avatar_text = request.user.username[:2].upper()
+                existing.created_at = timezone.now()
+                existing.save(update_fields=['title', 'body', 'read', 'avatar_text', 'created_at'])
+            else:
                 Notification.objects.create(
                     recipient=receiver,
                     notif_type='message',

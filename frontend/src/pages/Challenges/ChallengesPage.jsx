@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import DashboardLayout from '../../components/layout/DashboardLayout.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import api from '../../utils/api.js';
@@ -1483,15 +1484,17 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
 ══════════════════════════════════════════════════════════════════ */
 const PARTY_SESSION_KEY = 'algomind_party_session';
 
-function PartyTab({ isDark, isRankedView = false, onActiveMatchChange }) {
+function PartyTab({ isDark, isRankedView = false, onActiveMatchChange, initialJoinedParty = null }) {
   const t = useTheme(isDark);
   const { user } = useAuth();
 
   // Restore party state from sessionStorage so page navigation doesn't kill the session
   const [view, setView] = useState(() => {
+    if (initialJoinedParty?.code) return initialJoinedParty.status === 'active' ? 'room' : 'lobby';
     try { return JSON.parse(sessionStorage.getItem(PARTY_SESSION_KEY) || '{}').view ?? 'home'; } catch { return 'home'; }
   });
   const [party, setParty] = useState(() => {
+    if (initialJoinedParty?.code) return initialJoinedParty;
     try { return JSON.parse(sessionStorage.getItem(PARTY_SESSION_KEY) || '{}').party ?? null; } catch { return null; }
   });
   const [createOpen, setCreateOpen] = useState(false);
@@ -1572,12 +1575,26 @@ function PartyTab({ isDark, isRankedView = false, onActiveMatchChange }) {
     return () => clearInterval(tick);
   }, [view]);
 
-  // Auto-join from URL ?join=CODE
+  // Sync when joining directly from a notification click
   useEffect(() => {
+    if (initialJoinedParty?.code) {
+      setParty(initialJoinedParty);
+      setTimeLeft(initialJoinedParty.time_remaining ?? 0);
+      setView(initialJoinedParty.status === 'active' ? 'room' : 'lobby');
+      if (initialJoinedParty.is_ranked) {
+        setIsRanked(true);
+        setIsRankedFlow(true);
+      }
+    }
+  }, [initialJoinedParty?.code]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Auto-join from URL ?join=CODE if user lands here directly without state
+  useEffect(() => {
+    if (initialJoinedParty?.code) return;
     const params = new URLSearchParams(window.location.search);
     const code = params.get('join');
     if (code) setJoinCode(code.toUpperCase());
-  }, []);
+  }, [initialJoinedParty?.code]);
 
   const me = user?.username ?? '';
 
@@ -2476,8 +2493,48 @@ function CreateModal({ isDark, onClose, onCreate, busy, isRanked: modalIsRanked 
 function ChallengesPage({ theme, toggleTheme }) {
   const isDark = theme === 'dark';
   const t = useTheme(isDark);
+  const location = useLocation();
+  const navigate = useNavigate();
   const [tab, setTab] = useState('casual');
   const [activeMatch, setActiveMatch] = useState(null); // { mode, code }
+  const [joinedParty, setJoinedParty] = useState(null);
+  const handledJoinRef = useRef('');
+
+  // Handle direct challenge join from notification click OR ?join=CODE URL
+  useEffect(() => {
+    const stateParty = location.state?.joinedParty;
+    if (stateParty?.code && handledJoinRef.current !== stateParty.code) {
+      handledJoinRef.current = stateParty.code;
+      setJoinedParty(stateParty);
+      if (stateParty.match_type === 'versus') setTab('versus');
+      else if (stateParty.is_ranked) setTab('ranked');
+      else setTab('casual');
+      navigate('/challenges', { replace: true, state: null });
+      return;
+    }
+
+    const params = new URLSearchParams(location.search);
+    const code = params.get('join')?.trim().toUpperCase();
+    const tabParam = params.get('tab');
+    if (tabParam && ['casual', 'ranked', 'versus', 'contest'].includes(tabParam)) {
+      setTab(tabParam);
+    }
+    if (!code || handledJoinRef.current === code) return;
+    handledJoinRef.current = code;
+
+    api.post(`/challenges/party/${code}/join/`, {})
+      .then((p) => {
+        if (!p?.code) return;
+        setJoinedParty(p);
+        if (p.match_type === 'versus') setTab('versus');
+        else if (p.is_ranked) setTab('ranked');
+        else setTab('casual');
+        navigate('/challenges', { replace: true });
+      })
+      .catch(() => {
+        navigate('/challenges', { replace: true });
+      });
+  }, [location.search, location.state, navigate]);
 
   const TABS = [
     { id: 'casual',  label: 'Playground',   icon: 'sports_esports' },
@@ -2558,9 +2615,9 @@ function ChallengesPage({ theme, toggleTheme }) {
         </div>
 
         {/* Tab content */}
-        {tab === 'casual'  && <PartyTab isDark={isDark} isRankedView={false} onActiveMatchChange={setActiveMatch} />}
-        {tab === 'ranked'  && <PartyTab isDark={isDark} isRankedView={true} onActiveMatchChange={setActiveMatch} />}
-        {tab === 'versus'  && <VersusTab isDark={isDark} onActiveMatchChange={setActiveMatch} />}
+        {tab === 'casual'  && <PartyTab isDark={isDark} isRankedView={false} onActiveMatchChange={setActiveMatch} initialJoinedParty={joinedParty && joinedParty.match_type !== 'versus' && !joinedParty.is_ranked ? joinedParty : null} />}
+        {tab === 'ranked'  && <PartyTab isDark={isDark} isRankedView={true} onActiveMatchChange={setActiveMatch} initialJoinedParty={joinedParty && joinedParty.match_type !== 'versus' && joinedParty.is_ranked ? joinedParty : null} />}
+        {tab === 'versus'  && <VersusTab isDark={isDark} onActiveMatchChange={setActiveMatch} initialJoinedParty={joinedParty && joinedParty.match_type === 'versus' ? joinedParty : null} />}
         {tab === 'contest' && <ContestTab isDark={isDark} />}
       </div>
     </DashboardLayout>

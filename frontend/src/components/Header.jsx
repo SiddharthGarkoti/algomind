@@ -148,14 +148,26 @@ function Header({ theme, toggleTheme, onOpenChat }) {
     fetchNotifications();
     fetchOnlineFriends();
     fetchAiInsight();
-    const notifId   = setInterval(() => { if (document.visibilityState === 'visible') fetchNotifications(); }, 60_000);
+    const notifId   = setInterval(() => { if (document.visibilityState === 'visible') fetchNotifications(); }, 15_000);
     const onlineId  = setInterval(() => { if (document.visibilityState === 'visible') fetchOnlineFriends(); }, 30_000);
     const insightId = setInterval(() => { if (document.visibilityState === 'visible') fetchAiInsight(); }, 600_000);
+    const onChatRead = (e) => {
+      const fid = e?.detail?.friendId;
+      if (!fid) return;
+      setNotifications(prev => {
+        const target = prev.filter(n => n.notif_type === 'message' && Number(n.related_id) === Number(fid));
+        const unreadDrop = target.filter(n => !n.read).length;
+        if (unreadDrop > 0) setUnread(u => Math.max(0, u - unreadDrop));
+        return prev.filter(n => !(n.notif_type === 'message' && Number(n.related_id) === Number(fid)));
+      });
+    };
+    window.addEventListener('algomind:chat-read', onChatRead);
     return () => {
       clearInterval(notifId);
       clearInterval(onlineId);
       clearInterval(insightId);
       clearTimeout(friendToastTimer.current);
+      window.removeEventListener('algomind:chat-read', onChatRead);
     };
   }, [fetchNotifications, fetchOnlineFriends, fetchAiInsight]);
 
@@ -288,14 +300,74 @@ function Header({ theme, toggleTheme, onOpenChat }) {
     deleteNotif(e, notif.id, notif.read);
   };
 
-  const handleAcceptPartyInvite = async (e, notif, code) => {
-    e.stopPropagation();
-    markRead(notif.id);
+  const openFriendChat = (friendObj) => {
+    if (!friendObj?.id) return;
+    if (typeof onOpenChat === 'function') {
+      onOpenChat(friendObj);
+    } else {
+      window.dispatchEvent(new CustomEvent('algomind:openchat', { detail: friendObj }));
+    }
+  };
+
+  const getPartyCodeFromNotif = (notif) => {
+    if (!notif) return null;
+    if (notif.notif_type === 'party_invite' || (notif.notif_type === 'system' && (notif.body || '').includes('code: '))) {
+      const match = (notif.body || '').match(/code:\s*([A-Za-z0-9]+)/i);
+      return (match ? match[1] : (notif.body || '').split('code: ')[1]?.trim())?.toUpperCase() || null;
+    }
+    return null;
+  };
+
+  const handleOpenMessageNotif = async (notif) => {
     setShowNotifDrop(false);
+    // Expire immediately locally + backend
+    deleteNotif(null, notif.id, notif.read);
+    const senderId = notif.related_id;
+    const rawName = (notif.title || '').replace(/^New message from\s+/i, '').trim() || notif.avatar_text || 'Friend';
+    const matched = onlineFriends.find(f => Number(f.id) === Number(senderId));
+    if (senderId) {
+      openFriendChat({
+        id: Number(senderId),
+        username: matched?.username || rawName,
+        avatar: matched?.avatar || null,
+      });
+    }
+  };
+
+  const handleAcceptPartyInvite = async (e, notif, code) => {
+    if (e) e.stopPropagation();
+    setShowNotifDrop(false);
+    // Expire invite immediately locally + backend so it cannot reappear after joining
+    deleteNotif(null, notif.id, notif.read);
+    let targetTab = 'casual';
+    let joinedParty = null;
     try {
-      await api.post(`/challenges/party/${code}/join/`, {});
-    } catch {}
-    navigate(`/challenges?join=${code}`);
+      joinedParty = await api.post(`/challenges/party/${code}/join/`, {});
+      if (joinedParty?.match_type === 'versus') targetTab = 'versus';
+      else if (joinedParty?.is_ranked) targetTab = 'ranked';
+    } catch (err) {
+      const msg = err?.detail || 'Could not join challenge (it may have expired or filled up).';
+      setChatPopup({ sender: 'Challenge', text: msg });
+      clearTimeout(chatPopupTimer.current);
+      chatPopupTimer.current = setTimeout(() => setChatPopup(null), 4000);
+      return;
+    }
+    navigate(`/challenges?join=${encodeURIComponent(code)}&tab=${targetTab}`, {
+      state: { joinedParty },
+    });
+  };
+
+  const handleNotifClick = (notif) => {
+    if (notif.notif_type === 'message') {
+      handleOpenMessageNotif(notif);
+      return;
+    }
+    const code = getPartyCodeFromNotif(notif);
+    if (code) {
+      handleAcceptPartyInvite(null, notif, code);
+      return;
+    }
+    if (!notif.read) markRead(notif.id);
   };
 
   const handleDeclinePartyInvite = async (e, notif) => {
@@ -353,7 +425,15 @@ function Header({ theme, toggleTheme, onOpenChat }) {
     {/* Chat message popup toast */}
     {chatPopup && (
       <div
-        className="fixed bottom-6 right-6 z-[400] flex items-start gap-3 px-4 py-3 rounded-2xl notification-fade-in"
+        className="fixed bottom-6 right-6 z-[400] flex items-start gap-3 px-4 py-3 rounded-2xl notification-fade-in cursor-pointer"
+        onClick={() => {
+          const popup = chatPopup;
+          setChatPopup(null);
+          clearTimeout(chatPopupTimer.current);
+          if (popup?.senderId) {
+            openFriendChat({ id: Number(popup.senderId), username: popup.sender || 'Friend' });
+          }
+        }}
         style={{
           background: isDark ? '#141416' : '#F5F5F7',
           border: `1px solid ${border}`,
@@ -505,7 +585,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
                           background: notif.read ? 'transparent' : (isDark ? 'rgba(99,102,241,0.06)' : 'rgba(99,102,241,0.04)'),
                           borderBottom: `1px solid ${border}`,
                         }}
-                        onClick={() => !notif.read && markRead(notif.id)}
+                        onClick={() => handleNotifClick(notif)}
                       >
                         <div className="flex items-start gap-3 relative group">
                           <div
@@ -555,7 +635,7 @@ function Header({ theme, toggleTheme, onOpenChat }) {
                                     className="text-xs font-bold px-3 py-1 rounded-lg transition-gpu hover:opacity-90 shadow-sm cursor-pointer"
                                     style={{ background: '#7C3AED', color: '#fff' }}
                                   >
-                                    Accept Duel
+                                    Join
                                   </button>
                                   <button
                                     type="button"
