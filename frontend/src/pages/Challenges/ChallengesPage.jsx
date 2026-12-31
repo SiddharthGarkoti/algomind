@@ -320,7 +320,7 @@ function InviteFriendsModal({ isDark, partyCode, onClose, onInvite }) {
 /* ══════════════════════════════════════════════════════════════════
    Party Lobby — waiting for host to start
 ══════════════════════════════════════════════════════════════════ */
-function PartyLobby({ party, me, isDark, onStart, onShuffleFilter, onAddQuestion, onRemoveQuestion, onKick, onRename, onUpdateSettings, onInvite }) {
+function PartyLobby({ party, me, isDark, onStart, onShuffleFilter, onAddQuestion, onRemoveQuestion, onKick, onRename, onUpdateSettings, onInvite, onLeave }) {
   const t = useTheme(isDark);
   const isHost = party.host_username === me;
 
@@ -480,6 +480,14 @@ function PartyLobby({ party, me, isDark, onStart, onShuffleFilter, onAddQuestion
             </div>
           </div>
           <div className="flex gap-2 flex-wrap items-center">
+            {onLeave && (
+              <button type="button" onClick={onLeave}
+                className="h-9 px-4 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-all duration-150 active:scale-[0.97] hover:opacity-85"
+                style={{ background: t.surfLow, color: '#D97777', border: `1px solid ${t.border}` }}>
+                <span className="material-symbols-outlined !text-[16px]">logout</span>
+                <span>Leave</span>
+              </button>
+            )}
             <button type="button" onClick={() => setShowInvite(true)}
               className="h-9 px-4 rounded-lg text-xs font-medium flex items-center gap-2 cursor-pointer transition-all duration-150 active:scale-[0.97] hover:opacity-85"
               style={{ background: t.surfLow, color: t.textPri, border: `1px solid ${t.border}` }}>
@@ -733,7 +741,7 @@ function PartyLobby({ party, me, isDark, onStart, onShuffleFilter, onAddQuestion
 /* ══════════════════════════════════════════════════════════════════
    Active Party Room
 ══════════════════════════════════════════════════════════════════ */
-function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit, onDisqualify, timeLeft, isRanked }) {
+function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit, onDisqualify, onReadmit, timeLeft, isRanked }) {
   const t = useTheme(isDark);
 
   const isHost = party.host_username === me;
@@ -756,16 +764,22 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
   const memberList = party.all_members && party.all_members.length > 0 ? party.all_members : (party.members || []);
   const competitors = memberList.filter(m => !m.is_spectator && m.username !== party.host_username);
 
-  // Sorted leaderboard for competitors view
+  // Sorted leaderboard: genuine finishers ranked first, active next, DNF/DQ/left ALWAYS at bottom unranked
+  const isMemberDnf = (m) => Boolean(m.is_disqualified || m.gave_up || (isRanked && (m.strikes ?? 0) >= maxStrikes));
   const sorted = [...(party.members || [])].sort((a, b) => {
-    if (a.is_disqualified && !b.is_disqualified) return 1;
-    if (!a.is_disqualified && b.is_disqualified) return -1;
+    const aDnf = isMemberDnf(a);
+    const bDnf = isMemberDnf(b);
+    if (aDnf && !bDnf) return 1;
+    if (!aDnf && bDnf) return -1;
     if (b.completed_count !== a.completed_count) return b.completed_count - a.completed_count;
     if (a.finished_at && b.finished_at) return new Date(a.finished_at) - new Date(b.finished_at);
     if (a.finished_at) return -1;
     if (b.finished_at) return 1;
     return 0;
   });
+  const readmissionRequests = Array.isArray(party.versus_q_data?.readmission_requests)
+    ? party.versus_q_data.readmission_requests
+    : [];
 
   const prevRanksRef = useRef({});
   const [rankAnims, setRankAnims] = useState({});
@@ -864,26 +878,27 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
 
             {isHost ? (
               <button
-                onClick={() => { if (window.confirm('End party for all participants?')) onEndParty(); }}
-                className="px-3.5 py-2 rounded-xl text-xs font-bold transition-gpu hover:opacity-90 flex items-center gap-1.5"
-                style={{ background: 'rgba(217,119,119,0.12)', color: '#D97777', border: '1px solid rgba(217,119,119,0.25)' }}
+                type="button"
+                onClick={() => { if (window.confirm('End challenge for all participants?')) onEndParty(); }}
+                className="h-9 px-4 rounded-lg text-xs font-semibold transition-all duration-150 active:scale-[0.97] hover:opacity-90 flex items-center gap-1.5 cursor-pointer"
+                style={{ background: 'rgba(217,119,119,0.12)', color: '#D97777', border: '1px solid rgba(217,119,119,0.28)' }}
               >
-                <span className="material-symbols-outlined text-sm">power_settings_new</span>
-                End Match
+                <span className="material-symbols-outlined !text-[16px]">power_settings_new</span>
+                <span>End</span>
               </button>
-            ) : !myMember?.finished_at && !myMember?.is_disqualified ? (
+            ) : !myMember?.finished_at && !myMember?.is_disqualified && !myMember?.gave_up ? (
               <button
-                onClick={() => { if (window.confirm('Forfeit this challenge?')) onForfeit(); }}
-                className="px-3.5 py-2 rounded-xl text-xs font-bold transition-gpu hover:opacity-90 flex items-center gap-1.5"
-                style={{ background: 'rgba(217,119,119,0.08)', color: '#D97777', border: '1px solid rgba(217,119,119,0.2)' }}
+                type="button"
+                onClick={() => { if (window.confirm('Leave this challenge? You will be marked DNF and need host approval to rejoin.')) onForfeit('Left challenge'); }}
+                className="h-9 px-4 rounded-lg text-xs font-semibold transition-all duration-150 active:scale-[0.97] hover:opacity-90 flex items-center gap-1.5 cursor-pointer"
+                style={{ background: 'rgba(217,119,119,0.12)', color: '#D97777', border: '1px solid rgba(217,119,119,0.28)' }}
               >
-                <span className="material-symbols-outlined text-sm">flag</span>
-                Forfeit
+                <span className="material-symbols-outlined !text-[16px]">logout</span>
+                <span>Leave</span>
               </button>
             ) : (
-              <span className="px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5" style={{ background: 'rgba(217,119,119,0.1)', color: '#D97777' }}>
-                <span className="material-symbols-outlined text-sm">cancel</span>
-                {myMember?.is_disqualified ? 'OUT (Disqualified)' : 'Finished'}
+              <span className="h-9 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5" style={{ background: t.surfLow, color: '#D97777', border: `1px solid ${t.border}` }}>
+                <span>{myMember?.is_disqualified || myMember?.gave_up ? 'DNF' : 'Finished'}</span>
               </span>
             )}
           </div>
@@ -903,21 +918,53 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
         </div>
       </GlassCard>
 
-      {/* ─── HOST ADMIN PANEL (MODERATION & OBSERVABILITY) ─── */}
+      {/* ─── HOST ADMIN PANEL (MODERATION & READMISSION) ─── */}
       {isHost && hostViewMode === 'admin' ? (
-        <div className="space-y-6">
+        <div className="space-y-4">
+          {readmissionRequests.length > 0 && (
+            <GlassCard isDark={isDark} className="p-4 border" style={{ borderColor: 'rgba(212,168,94,0.35)' }}>
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: '#D4A85E' }}>
+                  Readmission Requests ({readmissionRequests.length})
+                </span>
+              </div>
+              <div className="space-y-2">
+                {readmissionRequests.map(req => (
+                  <div key={req.user_id} className="px-3 py-2.5 rounded-lg flex items-center justify-between gap-3 border" style={{ background: t.surfLow, borderColor: t.border }}>
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-semibold truncate" style={{ color: t.textPri }}>{req.username}</p>
+                      <p className="text-[11px] truncate" style={{ color: t.textSec }}>{req.reason || 'Left challenge'}</p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => onReadmit?.(req.user_id, 'approve')}
+                        className="h-7 px-3 rounded-md text-[11px] font-semibold cursor-pointer"
+                        style={{ background: t.btnBg, color: t.btnFg }}
+                      >
+                        Approve
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onReadmit?.(req.user_id, 'deny')}
+                        className="h-7 px-3 rounded-md text-[11px] font-medium cursor-pointer"
+                        style={{ background: 'rgba(217,119,119,0.12)', color: '#D97777' }}
+                      >
+                        Deny
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </GlassCard>
+          )}
           {/* Player Management Roster */}
           <GlassCard isDark={isDark} className="p-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
               <div>
-                <h3 className="text-base font-bold tracking-tight" style={{ color: t.textPri }}>
-                  Competitor Roster &amp; Live Telemetry
+                <h3 className="text-sm font-semibold tracking-tight" style={{ color: t.textPri }}>
+                  Roster ({competitors.length})
                 </h3>
-                <p className="text-xs" style={{ color: t.textSec }}>
-                  {isRanked
-                    ? 'Check individual player questions, live strike counts, violation reason logs, and disqualify players.'
-                    : 'Check individual player active questions, solve progress, and playground participation.'}
-                </p>
               </div>
 
               {/* Search & Filter */}
@@ -1270,90 +1317,93 @@ function PartyRoom({ party, me, isDark, onCheckCompletion, onEndParty, onForfeit
               )}
 
               <div className="space-y-2.5">
-                {sorted.map((m, i) => {
-                  const anim = rankAnims[m.id];
-                  const isOut = m.is_disqualified || (m.strikes >= maxStrikes);
+                {(() => {
+                  let liveRank = 0;
+                  return sorted.map((m) => {
+                    const anim = rankAnims[m.id];
+                    const isDnf = isMemberDnf(m);
+                    if (!isDnf) liveRank += 1;
+                    const rankNum = liveRank;
 
-                  return (
-                    <GlassCard
-                      key={m.id}
-                      isDark={isDark}
-                      className="p-4 rounded-2xl border transition-gpu"
-                      style={{
-                        transition: 'transform 0.5s cubic-bezier(0.34,1.56,0.64,1)',
-                        transform: anim === 'up' ? 'translateY(-3px)' : anim === 'down' ? 'translateY(3px)' : 'none',
-                        borderColor: anim === 'up' ? 'rgba(34,197,94,0.4)' : t.border,
-                        opacity: isOut ? 0.6 : 1,
-                      }}
-                    >
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="flex items-center gap-3.5 min-w-0">
-                          <span
-                            className="text-xs font-mono font-bold w-7 text-center shrink-0 px-1 py-0.5 rounded-md"
-                            style={{
-                              color: i === 0 ? '#D4A85E' : i === 1 ? '#94A3B8' : i === 2 ? '#B45309' : t.textSec,
-                              background: i < 3 ? 'rgba(255,255,255,0.05)' : 'transparent',
-                            }}
-                          >
-                            #{i + 1}
-                          </span>
-
-                          <div
-                            className="w-8 h-8 rounded-xl flex items-center justify-center text-xs font-semibold shrink-0 overflow-hidden"
-                            style={{ background: 'linear-gradient(135deg, #27272A 0%, #1C1C22 52%, #18181B 100%)', color: '#fff' }}
-                          >
-                            {m.avatar ? <img src={m.avatar} alt={m.username} className="w-full h-full object-cover" /> : m.username[0].toUpperCase()}
-                          </div>
-
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                              <p className="text-sm font-semibold truncate" style={{ color: m.username === me ? '#A78BFA' : t.textPri }}>
-                                {m.username}{m.username === me ? ' (you)' : ''}
-                              </p>
-                              {isOut && (
-                                <span className="text-xs font-semibold px-2 py-0.5 rounded bg-red-500/10 text-red-400 border border-red-500/20">
-                                  OUT
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-xs" style={{ color: t.textSec }}>
-                              {m.completed_count} of {totalQ} completed
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-4 shrink-0 sm:w-64">
-                          <div className="flex-1">
-                            <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ background: t.surfLow }}>
-                              <div
-                                className="h-full rounded-full transition-gpu duration-700"
-                                style={{
-                                  width: `${totalQ > 0 ? (m.completed_count / totalQ) * 100 : 0}%`,
-                                  background: m.username === me ? '#A78BFA' : '#7C3AED',
-                                }}
-                              />
-                            </div>
-                          </div>
-
-                          {isRanked && (m.strikes ?? 0) > 0 && (
+                    return (
+                      <GlassCard
+                        key={m.id}
+                        isDark={isDark}
+                        className="p-4 rounded-xl border transition-gpu"
+                        style={{
+                          transition: 'transform 0.5s cubic-bezier(0.34,1.56,0.64,1)',
+                          transform: anim === 'up' ? 'translateY(-3px)' : anim === 'down' ? 'translateY(3px)' : 'none',
+                          borderColor: anim === 'up' ? 'rgba(34,197,94,0.4)' : t.border,
+                          opacity: isDnf ? 0.65 : 1,
+                        }}
+                      >
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
                             <span
-                              className="flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-md"
-                              style={{ background: 'rgba(217,119,119,0.1)', color: '#D97777', border: '1px solid rgba(217,119,119,0.2)' }}
-                              title={`${m.strikes} fair-play violations`}
+                              className="text-xs font-mono font-semibold w-10 text-center shrink-0 px-1.5 py-0.5 rounded-md"
+                              style={{
+                                color: isDnf ? '#D97777' : rankNum === 1 ? '#D4A85E' : t.textPri,
+                                background: isDnf ? 'rgba(217,119,119,0.10)' : t.surfLow,
+                              }}
                             >
-                              <span className="material-symbols-outlined text-xs">warning</span>
-                              {m.strikes}
+                              {isDnf ? 'DNF' : `#${rankNum}`}
                             </span>
-                          )}
 
-                          {m.finished_at && !isOut && (
-                            <span className="material-symbols-outlined text-sm text-emerald-400">task_alt</span>
-                          )}
+                            <div
+                              className="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-semibold shrink-0 overflow-hidden"
+                              style={{ background: isDark ? '#27272A' : '#E4E4E7', color: t.textPri }}
+                            >
+                              {m.avatar ? <img src={m.avatar} alt={m.username} className="w-full h-full object-cover" /> : (m.username || '?')[0].toUpperCase()}
+                            </div>
+
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                <p className="text-[13px] font-semibold truncate" style={{ color: t.textPri }}>
+                                  {m.username}{m.username === me ? ' (you)' : ''}
+                                </p>
+                                {isDnf && (
+                                  <span className="text-[11px] font-medium px-1.5 py-0.5 rounded" style={{ background: 'rgba(217,119,119,0.10)', color: '#D97777' }}>
+                                    {m.is_disqualified ? 'OUT' : 'DNF'}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-xs" style={{ color: t.textSec }}>
+                                {m.completed_count}/{totalQ}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-3 shrink-0 sm:w-56">
+                            <div className="flex-1">
+                              <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ background: t.surfLow }}>
+                                <div
+                                  className="h-full rounded-full transition-gpu duration-700"
+                                  style={{
+                                    width: `${totalQ > 0 ? (m.completed_count / totalQ) * 100 : 0}%`,
+                                    background: isDnf ? '#71717A' : t.accent,
+                                  }}
+                                />
+                              </div>
+                            </div>
+
+                            {isRanked && (m.strikes ?? 0) > 0 && (
+                              <span
+                                className="text-[11px] font-mono font-medium px-1.5 py-0.5 rounded"
+                                style={{ background: 'rgba(217,119,119,0.1)', color: '#D97777' }}
+                              >
+                                {m.strikes}
+                              </span>
+                            )}
+
+                            {m.finished_at && !isDnf && (
+                              <span className="material-symbols-outlined !text-[16px]" style={{ color: '#5FA885' }}>check_circle</span>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    </GlassCard>
-                  );
-                })}
+                      </GlassCard>
+                    );
+                  });
+                })()}
               </div>
             </div>
           )}
@@ -1794,6 +1844,17 @@ function PartyTab({ isDark, isRankedView = false, onActiveMatchChange, initialJo
     }
   };
 
+  const handleReadmit = async (userId, action = 'approve') => {
+    try {
+      const res = await api.post(`/challenges/party/${partyCode}/readmit/`, { user_id: userId, action });
+      if (res?.party) setParty(res.party);
+      else await refreshParty();
+    } catch (e) {
+      setError(e?.detail ?? 'Readmission action failed.');
+      setTimeout(() => setError(''), 4000);
+    }
+  };
+
   // ── Extension auto-forfeit listener ─────────────────────────────────
   // When the extension sends ALGOMIND_TRIGGER_FORFEIT (3 strikes reached),
   // automatically call the backend forfeit API without user confirmation.
@@ -1847,11 +1908,9 @@ function PartyTab({ isDark, isRankedView = false, onActiveMatchChange, initialJo
           onRename={handleRename}
           onUpdateSettings={handleUpdateSettings}
           onInvite={handleInvite}
+          onLeave={handleLeave}
           isRanked={isRanked}
         />
-        <button onClick={handleLeave} className="mt-4 text-xs hover:underline" style={{ color: t.textSec }}>
-          Leave party
-        </button>
       </div>
     );
   }
@@ -1868,27 +1927,24 @@ function PartyTab({ isDark, isRankedView = false, onActiveMatchChange, initialJo
           onEndParty={handleEndParty}
           onForfeit={handleForfeit}
           onDisqualify={handleDisqualify}
+          onReadmit={handleReadmit}
         />
-        <button onClick={handleLeave} className="mt-4 text-xs hover:underline" style={{ color: t.textSec }}>
-          Leave party
-        </button>
       </div>
     );
   }
 
   if (view === 'finished' && party) {
     const totalQ = party.questions.length;
+    const isFinishedRanked = (m) => m.completed_count >= totalQ && !m.is_disqualified && !m.gave_up;
     const sorted = [...party.members].sort((a, b) => {
-      // Finished (non-forfeit) by rank first, then forfeit/DNF
-      const aFinished = a.completed_count >= totalQ && !a.is_disqualified;
-      const bFinished = b.completed_count >= totalQ && !b.is_disqualified;
-      if (aFinished && bFinished) return (a.rank ?? 99) - (b.rank ?? 99);
-      if (aFinished) return -1;
-      if (bFinished) return 1;
+      const aOk = isFinishedRanked(a);
+      const bOk = isFinishedRanked(b);
+      if (aOk && bOk) return (a.rank ?? 99) - (b.rank ?? 99);
+      if (aOk) return -1;
+      if (bOk) return 1;
       return b.completed_count - a.completed_count;
     });
 
-    // Time taken = finished_at - started_at
     const startedAt = party.started_at ? new Date(party.started_at).getTime() : null;
     const fmtTime = (isoStr) => {
       if (!isoStr || !startedAt) return null;
@@ -1897,46 +1953,45 @@ function PartyTab({ isDark, isRankedView = false, onActiveMatchChange, initialJo
       return `${m}m ${s}s`;
     };
 
+    let displayRank = 0;
     return (
-      <GlassCard isDark={isDark} className="p-8 max-w-lg mx-auto rounded-3xl">
+      <GlassCard isDark={isDark} className="p-6 max-w-lg mx-auto rounded-2xl">
         <div className="text-center mb-6">
-          <div className="w-14 h-14 rounded-3xl mx-auto mb-3 flex items-center justify-center bg-indigo-500/10 border border-indigo-500/20 text-indigo-400">
-            <span className="material-symbols-outlined text-3xl">sports_score</span>
-          </div>
-          <h2 className="text-2xl font-bold mb-1 tracking-tight" style={{ color: t.textPri }}>Match Concluded</h2>
-          <p className="text-xs font-medium" style={{ color: t.textSec }}>Official Results — {party.name}</p>
+          <h2 className="text-base font-semibold tracking-tight" style={{ color: t.textPri }}>{party.name}</h2>
+          <p className="text-xs mt-1" style={{ color: t.textSec }}>Results</p>
         </div>
 
-        <div className="space-y-3 mb-8">
-          {sorted.map((m, i) => {
-            const completed = m.completed_count >= totalQ && !m.is_disqualified;
+        <div className="space-y-2 mb-6">
+          {sorted.map((m) => {
+            const completed = isFinishedRanked(m);
+            if (completed) displayRank += 1;
             const timeTaken = completed ? fmtTime(m.finished_at) : null;
-            const isDisqualified = m.is_disqualified;
+            const isOut = Boolean(m.is_disqualified || m.gave_up);
 
             return (
-              <div key={m.id} className="flex items-center gap-3 p-4 rounded-2xl"
-                style={{ background: t.surfLow, border: `1px solid ${completed ? 'rgba(34,197,94,0.2)' : isDisqualified ? 'rgba(217,119,119,0.2)' : t.border}` }}>
+              <div key={m.id} className="flex items-center gap-3 px-4 py-3 rounded-lg border"
+                style={{ background: t.surfLow, borderColor: t.border, opacity: completed ? 1 : 0.72 }}>
                 <span
-                  className="text-xs font-black shrink-0 px-2 py-1 rounded-lg"
-                  style={{
-                    color: completed && i === 0 ? '#D4A85E' : completed && i === 1 ? '#94A3B8' : completed && i === 2 ? '#B45309' : t.textSec,
-                    background: completed && i < 3 ? 'rgba(255,255,255,0.06)' : 'transparent',
-                  }}
+                  className="text-xs font-mono font-semibold w-10 text-center shrink-0 py-0.5 rounded"
+                  style={completed
+                    ? { color: displayRank === 1 ? '#D4A85E' : t.textPri, background: t.surfSolid }
+                    : { color: '#D97777', background: 'rgba(217,119,119,0.10)' }}
                 >
-                  {isDisqualified ? 'OUT' : completed ? `#${i + 1}` : '—'}
+                  {completed ? `#${displayRank}` : 'DNF'}
                 </span>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-bold truncate" style={{ color: m.username === me ? '#A78BFA' : t.textPri }}>
+                  <p className="text-[13px] font-semibold truncate" style={{ color: t.textPri }}>
                     {m.username}{m.username === me ? ' (you)' : ''}
                   </p>
-                  <p className="text-xs mt-0.5" style={{ color: t.textSec }}>
-                    {isDisqualified ? `Disqualified (${m.disqualified_reason || 'Strike limit exceeded'})` : `${m.completed_count}/${totalQ} solved${timeTaken ? ` · ${timeTaken}` : ''}`}
+                  <p className="text-xs" style={{ color: t.textSec }}>
+                    {m.completed_count}/{totalQ}{timeTaken ? ` · ${timeTaken}` : ''}
+                    {isOut ? ` · ${m.is_disqualified ? 'OUT' : 'Left'}` : ''}
                   </p>
                 </div>
-                <span className="text-xs font-bold shrink-0 px-2 py-0.5 rounded-full"
+                <span className="text-[11px] font-medium shrink-0 px-2 py-0.5 rounded"
                   style={completed
-                    ? { background: 'rgba(34,197,94,0.12)', color: '#5FA885' }
-                    : { background: 'rgba(217,119,119,0.1)', color: '#D97777' }}>
+                    ? { background: 'rgba(95,168,133,0.12)', color: isDark ? '#6BBF97' : '#2F855A' }
+                    : { background: 'rgba(217,119,119,0.10)', color: '#D97777' }}>
                   {completed ? 'Finished' : 'DNF'}
                 </span>
               </div>
@@ -1944,10 +1999,10 @@ function PartyTab({ isDark, isRankedView = false, onActiveMatchChange, initialJo
           })}
         </div>
 
-        <button onClick={handleDone}
-          className="w-full py-3 rounded-2xl font-bold text-white"
-          style={{ background: 'linear-gradient(135deg, #27272A 0%, #1C1C22 52%, #18181B 100%)' }}>
-          Back to Home
+        <button type="button" onClick={handleDone}
+          className="w-full h-10 rounded-lg text-xs font-semibold cursor-pointer"
+          style={{ background: t.btnBg, color: t.btnFg }}>
+          Done
         </button>
       </GlassCard>
     );

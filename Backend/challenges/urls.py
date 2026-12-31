@@ -6,7 +6,7 @@ from .views import (
     EndPartyView, ForfeitPartyView, KickMemberView, RenamePartyView,
     InviteFriendView, LeetCodeProblemLookupView, ShuffleWithFilterView,
     TopicListView, ExtensionPulseView, ReportStrikeView,
-    CodeforcesProblemLookupView, HostDisqualifyMemberView, ReportActiveQuestionView,
+    CodeforcesProblemLookupView, HostDisqualifyMemberView, HostReadmitMemberView, ReportActiveQuestionView,
     VersusSubmitView, VersusHintFoulView, VersusGiveUpView,
 )
 
@@ -22,6 +22,7 @@ urlpatterns = [
     path('party/<str:code>/pulse/',                        ExtensionPulseView.as_view(),        name='party_pulse'),
     path('party/<str:code>/strike/',                       ReportStrikeView.as_view(),          name='party_strike'),
     path('party/<str:code>/disqualify/',                   HostDisqualifyMemberView.as_view(),  name='party_disqualify'),
+    path('party/<str:code>/readmit/',                      HostReadmitMemberView.as_view(),     name='party_readmit'),
     path('party/<str:code>/active-question/',              ReportActiveQuestionView.as_view(),  name='party_active_question'),
     path('party/<str:code>/rename/',                       RenamePartyView.as_view(),           name='party_rename'),
     path('party/<str:code>/invite/',                       InviteFriendView.as_view(),          name='party_invite'),

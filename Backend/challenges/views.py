@@ -97,22 +97,32 @@ def _get_party_or_404(code):
 
 
 def _assign_ranks(party):
-    completed = list(party.members.filter(finished_at__isnull=False, is_disqualified=False).order_by('finished_at'))
-    disqualified = list(party.members.filter(is_disqualified=True).order_by('finished_at'))
-    total = party.members.filter(is_spectator=False).count()
+    total_q = party.questions.count()
+    all_members = list(party.members.select_related('user').prefetch_related('completions').all())
+    competitors = [m for m in all_members if not m.is_spectator]
+    total = len(competitors)
 
+    ranked = []
+    dnf = []
+    for m in competitors:
+        is_dnf = bool(m.is_disqualified or m.gave_up or (total_q > 0 and m.completed_count < total_q))
+        if m.finished_at and not is_dnf:
+            ranked.append(m)
+        else:
+            dnf.append(m)
+
+    ranked.sort(key=lambda m: m.finished_at)
     to_update = []
     current_rank = 1
-    for m in completed:
+    for m in ranked:
         if m.rank != current_rank:
             m.rank = current_rank
             to_update.append(m)
-        # Award contest win rating for ranked parties
-        if party.is_ranked and not m.is_spectator:
+        if party.is_ranked:
             m.user.award_contest_win(rank=current_rank, total_participants=total)
         current_rank += 1
 
-    for m in disqualified:
+    for m in dnf:
         if m.rank is not None:
             m.rank = None
             to_update.append(m)
@@ -180,11 +190,35 @@ class JoinPartyView(APIView):
                 notif_type__in=['party_invite', 'system'],
                 body__icontains=f'code: {party_row.code}',
             ).delete()
-            is_member = party_row.members.filter(user=request.user).exists()
+            existing_member = party_row.members.filter(user=request.user).first()
+            is_member = existing_member is not None
             if party_row.status == 'finished':
                 return Response({'detail': 'This challenge has already finished.'}, status=400)
+
+            # Block re-joining an active match if user left/forfeited/was DQ'd unless host approves
+            if existing_member and (existing_member.is_disqualified or existing_member.gave_up):
+                meta = dict(party_row.versus_q_data or {})
+                denied = set(meta.get('denied_user_ids') or [])
+                if request.user.id in denied:
+                    return Response({'detail': 'Readmission denied by host.'}, status=403)
+                reqs = list(meta.get('readmission_requests') or [])
+                if not any(int(r.get('user_id', -1)) == request.user.id for r in reqs):
+                    reqs.append({
+                        'user_id': request.user.id,
+                        'username': request.user.username,
+                        'reason': existing_member.disqualified_reason or ('Left / forfeited' if existing_member.gave_up else 'Disqualified'),
+                        'requested_at': timezone.now().isoformat(),
+                    })
+                    meta['readmission_requests'] = reqs
+                    party_row.versus_q_data = meta
+                    party_row.save(update_fields=['versus_q_data'])
+                return Response(
+                    {'detail': 'Readmission required. Request sent to host.', 'readmission_pending': True},
+                    status=403,
+                )
+
             if party_row.status != 'waiting' and not is_member:
-                return Response({'detail': 'Party already started or finished.'}, status=400)
+                return Response({'detail': 'Challenge already started.'}, status=403)
             if party_row.match_type == 'versus':
                 if party_row.members.count() >= 2 and not is_member:
                     return Response({'detail': 'This 1v1 Versus room is already full (2/2 players).'}, status=400)
@@ -433,11 +467,12 @@ class EndPartyView(APIView):
         party.status = 'finished'
         party.save(update_fields=['status'])
         _assign_ranks(party)
+        party, _ = _get_party_or_404(code)
         return Response(PartySerializer(party, context={'request': request}).data)
 
 
 class ForfeitPartyView(APIView):
-    """Participant forfeits (marks finished_at so they get a rank but DNF)."""
+    """Participant leaves/forfeits mid-challenge (marked DNF with rank=None, requires host readmission)."""
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request, code):
@@ -449,11 +484,16 @@ class ForfeitPartyView(APIView):
             member = party.members.get(user=request.user)
         except PartyMember.DoesNotExist:
             return Response({'detail': 'Not a member.'}, status=404)
+        member.gave_up = True
+        member.rank = None
         if not member.finished_at:
             member.finished_at = timezone.now()
-            member.save(update_fields=['finished_at'])
-            _assign_ranks(party)
-        return Response({'detail': 'Forfeited.'})
+        reason = str(request.data.get('reason') or 'Left challenge')[:240]
+        if not member.disqualified_reason:
+            member.disqualified_reason = reason
+        member.save(update_fields=['gave_up', 'rank', 'finished_at', 'disqualified_reason'])
+        _assign_ranks(party)
+        return Response({'detail': 'Left challenge (DNF).'})
 
 
 class KickMemberView(APIView):
@@ -824,6 +864,7 @@ class ReportStrikeView(APIView):
             member.disqualified_reason = f'Strike limit exceeded: {reason}'
             member.save(update_fields=['finished_at', 'is_disqualified', 'disqualified_reason'])
             _assign_ranks(party)
+            party, _ = _get_party_or_404(code)
             return Response({
                 'strikes': member.strikes,
                 'forfeited': True,
@@ -884,11 +925,72 @@ class HostDisqualifyMemberView(APIView):
         )
 
         _assign_ranks(party)
+        party, _ = _get_party_or_404(code)
 
         return Response({
             'detail': f'Member {member.user.username} has been disqualified and made OUT.',
             'party': PartySerializer(party, context={'request': request}).data
         })
+
+
+class HostReadmitMemberView(APIView):
+    """
+    POST /challenges/party/<code>/readmit/
+    Body: { "user_id": 123, "action": "approve" | "deny" }
+    Host approves or denies readmission for a player who left or was disqualified.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, code):
+        with transaction.atomic():
+            party = Party.objects.select_for_update().filter(code=code.upper()).first()
+            if not party:
+                return Response({'detail': 'Party not found.'}, status=status.HTTP_404_NOT_FOUND)
+            if party.host_id != request.user.id and not request.user.is_staff:
+                return Response({'detail': 'Only the host can manage readmission.'}, status=403)
+
+            try:
+                user_id = int(request.data.get('user_id'))
+            except (TypeError, ValueError):
+                return Response({'detail': 'user_id is required.'}, status=400)
+            action = str(request.data.get('action') or 'approve').lower()
+            if action not in ('approve', 'deny'):
+                return Response({'detail': 'action must be approve or deny.'}, status=400)
+
+            meta = dict(party.versus_q_data or {})
+            reqs = [r for r in (meta.get('readmission_requests') or []) if int(r.get('user_id', -1)) != user_id]
+            denied = set(meta.get('denied_user_ids') or [])
+
+            if action == 'approve':
+                denied.discard(user_id)
+                member = party.members.filter(user_id=user_id).first()
+                if not member:
+                    return Response({'detail': 'Member not found.'}, status=404)
+                member.gave_up = False
+                member.is_disqualified = False
+                member.disqualified_reason = ''
+                member.finished_at = None
+                member.rank = None
+                if party.max_strikes > 0 and member.strikes >= party.max_strikes:
+                    member.strikes = max(0, party.max_strikes - 1)
+                member.save(update_fields=['gave_up', 'is_disqualified', 'disqualified_reason', 'finished_at', 'rank', 'strikes'])
+                PartyStrikeLog.objects.create(
+                    party=party,
+                    member=member,
+                    strike_number=member.strikes,
+                    reason='Note: Readmitted by host',
+                )
+            else:
+                denied.add(user_id)
+
+            meta['readmission_requests'] = reqs
+            meta['denied_user_ids'] = sorted(denied)
+            party.versus_q_data = meta
+            party.save(update_fields=['versus_q_data'])
+            _assign_ranks(party)
+
+        party_out, _ = _get_party_or_404(code)
+        return Response({'detail': f'Readmission {action}d.', 'party': PartySerializer(party_out, context={'request': request}).data})
 
 
 class ReportActiveQuestionView(APIView):
@@ -1124,7 +1226,7 @@ class VersusGiveUpView(APIView):
                 now = timezone.now()
                 member.gave_up = True
                 member.finished_at = now
-                member.rank = 2
+                member.rank = None
                 member.save(update_fields=['gave_up', 'finished_at', 'rank'])
 
                 # Opponent gets rank 1 if they haven't finished
