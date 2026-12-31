@@ -275,3 +275,45 @@ class DiagnoseView(APIView):
             update_profile=True,
         )
         return Response(result, status=status.HTTP_200_OK)
+
+
+class StrategyView(APIView):
+    """
+    POST /api/ai/strategy/
+    Returns the structured teaching strategy decision for a given mode & context.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [AIThrottle]
+
+    def post(self, request):
+        serializer = DiagnoseRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        d = serializer.validated_data
+
+        problem = None
+        if d.get('problem_id'):
+            try:
+                problem = Problem.objects.get(id=d['problem_id'], is_active=True)
+            except Problem.DoesNotExist:
+                return Response({'detail': 'Problem not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        from .diagnosis import diagnose_learner_struggle
+        from .strategy import select_teaching_strategy
+        diag = diagnose_learner_struggle(
+            request.user,
+            d['mode'],
+            message=d.get('message', ''),
+            code=d.get('code', ''),
+            error_output=d.get('error_output', ''),
+            problem=problem,
+            use_llm=False,
+            update_profile=False,
+        )
+        decision = select_teaching_strategy(
+            request.user,
+            d['mode'],
+            diagnosis=diag,
+            problem=problem,
+            message=d.get('message', ''),
+        )
+        return Response(decision, status=status.HTTP_200_OK)

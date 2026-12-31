@@ -55,6 +55,16 @@ This file tracks every code change, feature implementation, refactor, and archit
 
 ## Change Log
 
+### [2026-12-31 16:02] `feat`: MILO Teaching Strategy Engine
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/ai_engine/strategy.py` — Added `select_teaching_strategy()` supporting `progressive_hint` (escalating `hint_level` 1→3), `socratic_question`, `concept_explanation`, `debugging_guidance`, `algorithm_walkthrough`, `counterexample`, and `complexity_analysis`, adapting `explanation_depth` (`foundational`/`intermediate`/`advanced`) and `max_tokens` (450–750) from `LearnerModeProfile`, `ProblemDiagnosis`, and turn history without extra LLM calls.
+  - `Backend/ai_engine/context.py` & `services.py` — Wired `diagnose_learner_struggle(use_llm=False, update_profile=False)` + `select_teaching_strategy()` into `call_ai_structured()`, injecting `strategy_directive` into system context and bounding `max_tokens`.
+  - `Backend/ai_engine/views.py` & `urls.py` — Added `POST /api/ai/strategy/` (`StrategyView`) returning structured teaching decisions.
+  - `Backend/ai_engine/tests.py` — Added 3 `TeachingStrategyEngineTests` covering weakness/mode strategy mapping, progressive hint escalation & depth adaptation, prompt injection, and `/api/ai/strategy/` contract.
+- **Verification:** `manage.py check` (0 issues) and `manage.py test ai_engine -v 2` (17/17 passed).
+- **Next Steps:** Await user approval before implementing Active Learning or Learning Evaluation components.
+
 ### [2026-12-31 15:59] `feat`: MILO Problem Diagnosis Engine
 - **Branch:** `ninja`
 - **Files Changed:**

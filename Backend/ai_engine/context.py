@@ -53,6 +53,7 @@ def build_messages(
     code: str = '',
     language: str = '',
     error_output: str = '',
+    strategy_directive: str = '',
     max_history_turns: int = 4,
     max_context_chars: int = 6000,
 ) -> list[dict]:
@@ -60,10 +61,12 @@ def build_messages(
     Assembles a bounded multi-turn message list:
     - System prompt (with problem statement, constraints, examples, and mode-isolated learner profile)
     - Recent user-isolated conversation turns for the same problem
-    - Current user message (with optional user code / runtime error context)
+    - Current user message (with optional user code, runtime error, and teaching strategy directive)
     """
     learner_summary = _format_learner_summary(user, request_type=request_type)
     system_prompt = get_system_prompt(request_type, problem=problem, learner_summary=learner_summary)
+    if strategy_directive:
+        system_prompt += f"\n\nTeaching Strategy: {strategy_directive}"
 
     extra_parts = []
     if code:

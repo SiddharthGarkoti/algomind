@@ -362,3 +362,103 @@ class ProblemDiagnosisEngineTests(TestCase):
         res2 = client.post('/api/ai/diagnose/', payload, format='json')
         self.assertEqual(res2.status_code, status.HTTP_200_OK)
         self.assertEqual(mock_llm.call_count, 1)
+
+
+class TeachingStrategyEngineTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user(
+            username='strat_user', email='strat@example.com', password='Password123!'
+        )
+        self.problem = Problem.objects.create(
+            title='3Sum',
+            slug='three-sum',
+            description='Find all unique triplets summing to zero.',
+            difficulty='medium',
+            is_active=True,
+        )
+
+    def test_strategy_matches_diagnosed_weaknesses_and_modes(self):
+        from .strategy import select_teaching_strategy
+
+        s_insuff = select_teaching_strategy(
+            self.user, 'tutor', diagnosis={'category': 'insufficient_evidence', 'sufficient_evidence': False}
+        )
+        self.assertEqual(s_insuff['strategy'], 'socratic_question')
+
+        s_edge = select_teaching_strategy(
+            self.user, 'tutor', diagnosis={'category': 'edge_case', 'sufficient_evidence': True}
+        )
+        self.assertEqual(s_edge['strategy'], 'counterexample')
+
+        s_comp = select_teaching_strategy(
+            self.user, 'analysis', diagnosis={'category': 'complexity', 'sufficient_evidence': True}
+        )
+        self.assertEqual(s_comp['strategy'], 'complexity_analysis')
+
+        s_dbg = select_teaching_strategy(
+            self.user, 'debug', diagnosis={'category': 'implementation', 'sufficient_evidence': True}
+        )
+        self.assertEqual(s_dbg['strategy'], 'debugging_guidance')
+
+        s_mi = select_teaching_strategy(
+            self.user, 'mock_interview', diagnosis={'category': 'pattern_recognition', 'sufficient_evidence': True}
+        )
+        self.assertEqual(s_mi['strategy'], 'socratic_question')
+        self.assertFalse(s_mi['allow_full_solution'])
+
+    def test_progressive_hint_escalation_and_depth_adaptation(self):
+        from .learner import record_learner_observation
+        from .strategy import select_teaching_strategy
+
+        s1 = select_teaching_strategy(self.user, 'tutor', problem=self.problem)
+        self.assertEqual(s1['strategy'], 'progressive_hint')
+        self.assertEqual(s1['hint_level'], 1)
+        self.assertEqual(s1['explanation_depth'], 'foundational')
+        self.assertFalse(s1['allow_full_solution'])
+
+        AIRequest.objects.create(
+            user=self.user, problem=self.problem, request_type='hint',
+            user_input='hint 1', ai_response='sort first',
+        )
+        s2 = select_teaching_strategy(self.user, 'tutor', problem=self.problem)
+        self.assertEqual(s2['hint_level'], 2)
+
+        AIRequest.objects.create(
+            user=self.user, problem=self.problem, request_type='hint',
+            user_input='hint 2', ai_response='fix i and use two pointers',
+        )
+        record_learner_observation(
+            self.user, 'tutor', evidence_type='verified_submission',
+            progress_delta=0.80, idempotency_key='adv-1'
+        )
+        s3 = select_teaching_strategy(self.user, 'tutor', problem=self.problem)
+        self.assertEqual(s3['hint_level'], 3)
+        self.assertEqual(s3['explanation_depth'], 'advanced')
+
+    @patch('ai_engine.services.execute_with_fallback')
+    def test_call_ai_structured_injects_strategy_and_api_endpoint_works(self, mock_llm):
+        from .services import call_ai_structured
+        mock_llm.return_value = AIResult(
+            text='Consider what happens when nums is empty.',
+            provider='groq', model='llama-3.1-8b-instant',
+        )
+        call_ai_structured(
+            'hint',
+            'My code fails on empty array edge case',
+            problem=self.problem,
+            user=self.user,
+        )
+        sent_messages = mock_llm.call_args[0][0]
+        self.assertIn('Teaching Strategy:', sent_messages[0]['content'])
+        self.assertEqual(mock_llm.call_count, 1)
+
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+        res = client.post(
+            '/api/ai/strategy/',
+            {'mode': 'debug', 'problem_id': self.problem.id, 'error_output': 'IndexError: out of range'},
+            format='json',
+        )
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data['strategy'], 'debugging_guidance')
