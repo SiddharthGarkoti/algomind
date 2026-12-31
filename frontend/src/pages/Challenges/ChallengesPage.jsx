@@ -397,49 +397,53 @@ function PartyLobby({ party, me, isDark, onStart, onShuffleFilter, onAddQuestion
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header card */}
-      <GlassCard isDark={isDark} className="p-7">
+    <div className="space-y-4">
+      {/* Header card — strict 8px grid, 4 text sizes (11/12/13/16px) */}
+      <GlassCard isDark={isDark} className="p-6">
         <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-          <div className="flex-1">
-            <div className="flex items-center gap-3 mb-2">
-              <span className="text-2xl font-mono font-black tracking-widest" style={{ color: '#A78BFA' }}>{party.code}</span>
-              <span className="px-2 py-0.5 rounded-full text-xs font-bold"
-                style={{ background: 'rgba(34,197,94,0.12)', color: '#5FA885' }}>WAITING</span>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 mb-2">
+              <span className="text-base font-mono font-semibold tracking-widest" style={{ color: t.textPri }}>{party.code}</span>
+              <span className="h-6 px-2 inline-flex items-center rounded-md text-[11px] font-medium"
+                style={{ background: t.surfLow, color: isDark ? '#6BBF97' : '#2F855A', border: `1px solid ${t.border}` }}>
+                WAITING
+              </span>
             </div>
             {renaming ? (
-              <div className="flex items-center gap-2 mb-1">
+              <div className="flex items-center gap-2 mb-2">
                 <input value={renameVal} onChange={e => setRenameVal(e.target.value)}
-                  className="flex-1 px-3 py-1.5 rounded-xl text-sm outline-none border"
+                  className="flex-1 h-8 px-3 rounded-lg text-[13px] outline-none border"
                   style={{ background: t.surfLow, color: t.textPri, borderColor: t.border }}
                   onKeyDown={e => e.key === 'Enter' && handleRename()} autoFocus />
-                <button onClick={handleRename} disabled={renameBusy}
-                  className="px-3 py-1.5 rounded-xl text-xs font-bold"
-                  style={{ background: '#7C3AED', color: '#fff' }}>
-                  {renameBusy ? '…' : 'Save'}
+                <button type="button" onClick={handleRename} disabled={renameBusy}
+                  className="h-8 px-3 rounded-lg text-xs font-semibold cursor-pointer active:scale-[0.98] transition-transform"
+                  style={{ background: t.btnBg, color: t.btnFg }}>
+                  {renameBusy ? '...' : 'Save'}
                 </button>
-                <button onClick={() => setRenaming(false)} className="text-xs" style={{ color: t.textSec }}>Cancel</button>
+                <button type="button" onClick={() => setRenaming(false)} className="h-8 px-2 text-xs cursor-pointer" style={{ color: t.textSec }}>Cancel</button>
               </div>
             ) : (
-              <div className="flex items-center gap-2 mb-1">
-                <h2 className="text-xl font-bold" style={{ color: t.textPri }}>{party.name}</h2>
+              <div className="flex items-center gap-2 mb-2">
+                <h2 className="text-base font-semibold truncate" style={{ color: t.textPri }}>{party.name}</h2>
                 {isHost && (
-                  <button onClick={() => setRenaming(true)} className="opacity-40 hover:opacity-100 transition-opacity">
-                    <span className="material-symbols-outlined text-sm" style={{ color: t.textSec }}>edit</span>
+                  <button type="button" onClick={() => setRenaming(true)} className="opacity-50 hover:opacity-100 transition-opacity cursor-pointer">
+                    <span className="material-symbols-outlined !text-[14px]" style={{ color: t.textSec }}>edit</span>
                   </button>
                 )}
               </div>
             )}
             <div className="text-xs flex items-center gap-2 flex-wrap" style={{ color: t.textSec }}>
               {party.duration_minutes > 0 ? (
-                <span>{party.duration_minutes} min</span>
+                <span>{party.duration_minutes}m</span>
               ) : (
-                <span className="inline-flex items-center gap-1 text-amber-500 font-bold">
-                  <span>0 min (Required)</span>
+                <span className="inline-flex items-center gap-2 font-medium" style={{ color: '#D4A85E' }}>
+                  <span>0m</span>
                   {isHost && (
                     <button
+                      type="button"
                       onClick={() => onUpdateSettings && onUpdateSettings({ duration_minutes: 60 })}
-                      className="px-2 py-0.5 rounded-md text-xs bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 ml-1 font-semibold"
+                      className="h-6 px-2 rounded-md text-[11px] font-medium cursor-pointer active:scale-[0.97] transition-transform"
+                      style={{ background: t.surfLow, color: t.textPri, border: `1px solid ${t.border}` }}
                     >
                       Set 60m
                     </button>
@@ -447,19 +451,21 @@ function PartyLobby({ party, me, isDark, onStart, onShuffleFilter, onAddQuestion
                 </span>
               )}
               <span>·</span>
-              <span>{party.max_questions} questions</span>
+              <span>{party.max_questions} Q</span>
               {party.is_ranked && (
                 <>
                   <span>·</span>
                   {party.max_strikes > 0 ? (
                     <span>{party.max_strikes} strikes</span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 text-amber-500 font-bold">
-                      <span>0 strikes (Required)</span>
+                    <span className="inline-flex items-center gap-2 font-medium" style={{ color: '#D4A85E' }}>
+                      <span>0 strikes</span>
                       {isHost && (
                         <button
+                          type="button"
                           onClick={() => onUpdateSettings && onUpdateSettings({ max_strikes: 3 })}
-                          className="px-2 py-0.5 rounded-md text-xs bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 ml-1 font-semibold"
+                          className="h-6 px-2 rounded-md text-[11px] font-medium cursor-pointer active:scale-[0.97] transition-transform"
+                          style={{ background: t.surfLow, color: t.textPri, border: `1px solid ${t.border}` }}
                         >
                           Set 3
                         </button>
@@ -469,39 +475,31 @@ function PartyLobby({ party, me, isDark, onStart, onShuffleFilter, onAddQuestion
                 </>
               )}
               <span>·</span>
-              <span>hosted by {party.host_username}</span>
+              <span>{party.host_username}</span>
             </div>
           </div>
           <div className="flex gap-2 flex-wrap items-center">
-            <button onClick={() => setShowInvite(true)}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-gpu hover:opacity-90"
+            <button type="button" onClick={() => setShowInvite(true)}
+              className="h-9 px-4 rounded-lg text-xs font-medium flex items-center gap-2 cursor-pointer transition-all duration-150 active:scale-[0.97] hover:opacity-85"
               style={{ background: t.surfLow, color: t.textPri, border: `1px solid ${t.border}` }}>
-              <span className="material-symbols-outlined text-sm">person_add</span>
-              Invite
+              <span className="material-symbols-outlined !text-[16px]">person_add</span>
+              <span>Invite</span>
             </button>
             {isHost && (
               <div className="flex flex-col items-end gap-1">
                 <button
+                  type="button"
                   onClick={onStart}
                   disabled={!canStart}
-                  title={cannotStartReason || 'Start Party'}
-                  className="flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs font-bold transition-gpu hover:scale-[1.03] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                  style={{
-                    background: party.is_ranked
-                      ? 'linear-gradient(135deg, #7F1D1D 0%, #6B1A1A 52%, #521414 100%)'
-                      : 'linear-gradient(135deg, #27272A 0%, #1C1C22 52%, #18181B 100%)',
-                    color: '#fff',
-                    boxShadow: canStart
-                      ? (party.is_ranked ? '0 8px 24px -6px rgba(217,119,119,0.5)' : '0 8px 24px -6px rgba(167,139,250,0.5)')
-                      : 'none'
-                  }}>
-                  <span className="material-symbols-outlined text-sm">play_arrow</span>
-                  Start Party
+                  title={cannotStartReason || 'Start'}
+                  className="h-9 px-4 rounded-lg text-xs font-semibold flex items-center gap-2 transition-all duration-150 active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  style={{ background: t.btnBg, color: t.btnFg }}>
+                  <span className="material-symbols-outlined !text-[16px]">play_arrow</span>
+                  <span>Start</span>
                 </button>
                 {!canStart && (
-                  <span className="text-xs text-amber-500 font-semibold flex items-center gap-1">
-                    <span className="material-symbols-outlined text-[12px]">info</span>
-                    {cannotStartReason}
+                  <span className="text-[11px]" style={{ color: '#D4A85E' }}>
+                    {durationInvalid ? 'Set duration > 0' : strikesInvalid ? 'Set strikes > 0' : 'Add a question'}
                   </span>
                 )}
               </div>
@@ -510,30 +508,32 @@ function PartyLobby({ party, me, isDark, onStart, onShuffleFilter, onAddQuestion
         </div>
       </GlassCard>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Members */}
         <GlassCard isDark={isDark} className="p-6">
-          <h3 className="text-xs font-bold uppercase tracking-widest mb-4" style={{ color: t.textSec }}>
+          <h3 className="text-[11px] font-medium uppercase tracking-wider mb-4" style={{ color: t.textSec }}>
             Members ({party.members.length})
           </h3>
-          <div className="space-y-3">
+          <div className="space-y-2">
             {party.members.map(m => (
-              <div key={m.id} className="flex items-center gap-3 p-3 rounded-2xl"
-                style={{ background: t.surfLow }}>
-                <div className="w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm"
-                  style={{ background: 'linear-gradient(135deg, #27272A 0%, #1C1C22 52%, #18181B 100%)', color: '#fff' }}>
-                  {m.username[0].toUpperCase()}
+              <div key={m.id} className="h-12 px-4 rounded-lg flex items-center gap-3 border"
+                style={{ background: t.surfLow, borderColor: t.border }}>
+                <div className="w-7 h-7 rounded-md flex items-center justify-center font-semibold text-xs shrink-0"
+                  style={{ background: isDark ? '#27272A' : '#E4E4E7', color: t.textPri }}>
+                  {(m.username || '?')[0].toUpperCase()}
                 </div>
-                <span className="text-sm font-semibold flex-1" style={{ color: t.textPri }}>{m.username}</span>
+                <span className="text-[13px] font-medium flex-1 truncate" style={{ color: t.textPri }}>{m.username}</span>
                 {m.is_host && (
-                  <span className="text-xs px-2 py-0.5 rounded-full font-bold"
-                    style={{ background: 'rgba(167,139,250,0.15)', color: '#A78BFA' }}>HOST</span>
+                  <span className="text-[11px] px-2 py-0.5 rounded-md font-medium"
+                    style={{ background: isDark ? 'rgba(167,139,250,0.12)' : 'rgba(124,58,237,0.08)', color: t.accent }}>
+                    HOST
+                  </span>
                 )}
                 {isHost && !m.is_host && (
-                  <button onClick={() => onKick(m.id)}
-                    className="opacity-30 hover:opacity-100 transition-opacity ml-1"
-                    title="Kick member">
-                    <span className="material-symbols-outlined text-sm" style={{ color: '#D97777' }}>person_remove</span>
+                  <button type="button" onClick={() => onKick(m.id)}
+                    className="opacity-50 hover:opacity-100 transition-opacity cursor-pointer"
+                    title="Remove">
+                    <span className="material-symbols-outlined !text-[16px]" style={{ color: '#D97777' }}>person_remove</span>
                   </button>
                 )}
               </div>
@@ -544,23 +544,23 @@ function PartyLobby({ party, me, isDark, onStart, onShuffleFilter, onAddQuestion
         {/* Questions */}
         <GlassCard isDark={isDark} className="p-6">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-xs font-bold uppercase tracking-widest" style={{ color: t.textSec }}>
+            <h3 className="text-[11px] font-medium uppercase tracking-wider" style={{ color: t.textSec }}>
               Questions ({party.questions.length}/{party.max_questions})
             </h3>
             {isHost && (
               <div className="flex gap-2">
-                <button onClick={() => setShowShuffle(true)}
-                  className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-gpu hover:opacity-90"
-                  style={{ background: 'rgba(168,85,247,0.15)', color: '#7C3AED' }}>
-                  <span className="material-symbols-outlined text-sm">auto_awesome</span>
-                  AI Shuffle
+                <button type="button" onClick={() => setShowShuffle(true)}
+                  className="h-8 px-3 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-all duration-150 active:scale-[0.97] hover:opacity-85"
+                  style={{ background: t.surfLow, color: t.textPri, border: `1px solid ${t.border}` }}>
+                  <span className="material-symbols-outlined !text-[14px]">auto_awesome</span>
+                  <span>Shuffle</span>
                 </button>
                 {party.questions.length < party.max_questions && (
-                  <button onClick={() => setAddOpen(v => !v)}
-                    className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-gpu hover:opacity-90"
-                    style={{ background: 'rgba(167,139,250,0.15)', color: '#A78BFA' }}>
-                    <span className="material-symbols-outlined text-sm">add</span>
-                    Add
+                  <button type="button" onClick={() => setAddOpen(v => !v)}
+                    className="h-8 px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-all duration-150 active:scale-[0.97]"
+                    style={{ background: t.btnBg, color: t.btnFg }}>
+                    <span className="material-symbols-outlined !text-[14px]">add</span>
+                    <span>Add</span>
                   </button>
                 )}
               </div>
@@ -1503,9 +1503,10 @@ function PartyTab({ isDark, isRankedView = false, onActiveMatchChange, initialJo
   const partyCode = party?.code;
   const pollRef = useRef(null);
 
-  // Notify parent of active challenge to prevent switching tabs
+  // Notify parent when inside ANY challenge view (lobby/room) so top bar, sidebar, and tab switcher hide
   useEffect(() => {
-    if (view === 'room' && partyCode && party?.status === 'active') {
+    const inside = (view === 'lobby' || view === 'room') && Boolean(partyCode);
+    if (inside) {
       onActiveMatchChange?.({
         mode: isRankedView ? 'The Gauntlet' : 'Playground',
         code: partyCode,
@@ -1513,7 +1514,7 @@ function PartyTab({ isDark, isRankedView = false, onActiveMatchChange, initialJo
     } else {
       onActiveMatchChange?.(null);
     }
-  }, [view, partyCode, party?.status, isRankedView, onActiveMatchChange]);
+  }, [view, partyCode, isRankedView, onActiveMatchChange]);
 
   // Auto-set isRanked when entering the Ranked tab
   useEffect(() => {
@@ -1661,52 +1662,83 @@ function PartyTab({ isDark, isRankedView = false, onActiveMatchChange, initialJo
   };
 
   const handleAddQuestion = async (form) => {
+    // 0ms optimistic insert so adding feels instantaneous
+    const tempId = `tmp-${Date.now()}`;
+    const optimisticQ = {
+      id: tempId,
+      title: form.title,
+      platform: form.platform || 'leetcode',
+      url: form.url,
+      slug: form.slug,
+      difficulty: form.difficulty || 'medium',
+      order: (party?.questions?.length || 0),
+    };
+    setParty(prev => prev ? ({ ...prev, questions: [...(prev.questions || []), optimisticQ] }) : prev);
     try {
       const newQ = await api.post(`/challenges/party/${partyCode}/questions/add/`, form);
       if (newQ && newQ.id) {
         setParty(prev => prev ? ({
           ...prev,
-          questions: [...(prev.questions || []), newQ]
+          questions: (prev.questions || []).map(q => (q.id === tempId ? newQ : q)),
         }) : prev);
       } else {
         await refreshParty();
       }
-    } catch (e) { setError(e?.detail ?? 'Failed to add question.'); }
+    } catch (e) {
+      setParty(prev => prev ? ({ ...prev, questions: (prev.questions || []).filter(q => q.id !== tempId) }) : prev);
+      setError(e?.detail ?? 'Failed to add question.');
+    }
   };
 
   const handleRemoveQuestion = async (qid) => {
-    // Optimistic instant removal: disappears from UI immediately in 0ms!
+    // 0ms optimistic removal with rollback on error
+    const snapshot = party?.questions || [];
     setParty(prev => prev ? ({
       ...prev,
       questions: (prev.questions || []).filter(q => q.id !== qid)
     }) : prev);
+    if (String(qid).startsWith('tmp-')) return;
     try {
       await api.delete(`/challenges/party/${partyCode}/questions/${qid}/remove/`);
     } catch (e) {
+      setParty(prev => prev ? ({ ...prev, questions: snapshot }) : prev);
       setError(e?.detail ?? 'Failed to remove question.');
-      await refreshParty();
     }
   };
 
   const handleKick = async (memberId) => {
+    const snapshot = party?.members || [];
+    setParty(prev => prev ? ({ ...prev, members: (prev.members || []).filter(m => m.id !== memberId) }) : prev);
     try {
       await api.delete(`/challenges/party/${partyCode}/kick/${memberId}/`);
-      await refreshParty();
-    } catch (e) { setError(e?.detail ?? 'Kick failed.'); }
+    } catch (e) {
+      setParty(prev => prev ? ({ ...prev, members: snapshot }) : prev);
+      setError(e?.detail ?? 'Remove failed.');
+    }
   };
 
   const handleRename = async (name) => {
+    const prevName = party?.name;
+    setParty(prev => prev ? ({ ...prev, name }) : prev);
     try {
       const p = await api.patch(`/challenges/party/${partyCode}/rename/`, { name });
       setParty(p);
-    } catch (e) { setError(e?.detail ?? 'Rename failed.'); }
+    } catch (e) {
+      setParty(prev => prev ? ({ ...prev, name: prevName }) : prev);
+      setError(e?.detail ?? 'Rename failed.');
+    }
   };
 
   const handleUpdateSettings = async (settings) => {
+    const prevParty = party;
+    setParty(prev => prev ? ({ ...prev, ...settings }) : prev);
     try {
       const p = await api.patch(`/challenges/party/${partyCode}/rename/`, settings);
       setParty(p);
-    } catch (e) { setError(e?.detail ?? 'Settings update failed.'); }
+    } catch (e) {
+      setParty(prevParty);
+      setError(e?.detail ?? 'Settings update failed.');
+    }
   };
 
   const handleInvite = async (receiverId) => {
@@ -2414,68 +2446,44 @@ function ChallengesPage({ theme, toggleTheme }) {
     setTab(tabId);
   };
 
+  const inChallenge = Boolean(activeMatch);
+
   return (
-    <DashboardLayout theme={theme} toggleTheme={toggleTheme}>
-      <div className="w-full space-y-6 pb-10 page-enter">
+    <DashboardLayout theme={theme} toggleTheme={toggleTheme} hideHeader={inChallenge} hideSidebar={inChallenge} noPadding={inChallenge}>
+      <div className={`w-full page-enter ${inChallenge ? 'p-4 sm:p-6 min-h-screen' : 'space-y-6 pb-10'}`}>
 
-        {/* Page header */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <h1 className="font-bold font-headline tracking-tight" style={{ color: t.textPri }}>Challenges</h1>
-            <p className="text-sm mt-1 leading-relaxed" style={{ color: t.textSec }}>
-              Group rooms, ranked rounds, live 1v1 duels, and scheduled contests.
-            </p>
-          </div>
-
-          {activeMatch && (
-            <div className="px-3 py-1.5 rounded-lg text-xs font-mono font-medium self-start sm:self-auto"
-              style={{
-                background: isDark ? 'rgba(95,168,133,0.12)' : 'rgba(47,133,90,0.10)',
-                color: isDark ? '#6BBF97' : '#2F855A',
-                border: `1px solid ${isDark ? 'rgba(95,168,133,0.32)' : 'rgba(47,133,90,0.24)'}`,
-              }}>
-              Active: {activeMatch.mode} #{activeMatch.code}
+        {/* Page header & tabs — hidden completely inside any active challenge */}
+        {!inChallenge && (
+          <>
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div>
+                <h1 className="font-bold font-headline tracking-tight" style={{ color: t.textPri }}>Challenges</h1>
+              </div>
             </div>
-          )}
-        </div>
 
-        {/* Clean Monotone + Light Purple Tab Matrix */}
-        <div className="flex items-center gap-1 p-1 rounded-xl w-fit flex-wrap"
-          style={{ background: t.surfLow, border: `1px solid ${t.border}` }}>
-          {TABS.map(tab_ => {
-            const active = tab === tab_.id;
-            const isLocked = activeMatch && !active;
-            return (
-              <button
-                key={tab_.id}
-                type="button"
-                disabled={isLocked}
-                onClick={() => handleTabClick(tab_.id)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-gpu ${
-                  isLocked ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
-                }`}
-                style={active
-                  ? {
-                      background: isDark
-                        ? 'linear-gradient(135deg, #27272A 0%, #1C1C22 100%)'
-                        : '#FFFFFF',
-                      color: isDark ? '#FFFFFF' : '#18181B',
-                      boxShadow: isDark
-                        ? 'inset 0 0 0 1px rgba(167,139,250,0.35)'
-                        : '0 2px 8px -2px rgba(9,9,11,0.10), inset 0 0 0 1px rgba(124,58,237,0.28)',
-                    }
-                  : { color: t.textSec }}>
-                <span className="material-symbols-outlined !text-[16px]" style={active ? { color: t.accent } : undefined}>
-                  {tab_.icon}
-                </span>
-                <span>{tab_.label}</span>
-                {isLocked && (
-                  <span className="material-symbols-outlined !text-[14px] opacity-70">lock</span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+            <div className="flex items-center gap-1 p-1 rounded-xl w-fit flex-wrap"
+              style={{ background: t.surfLow, border: `1px solid ${t.border}` }}>
+              {TABS.map(tab_ => {
+                const active = tab === tab_.id;
+                return (
+                  <button
+                    key={tab_.id}
+                    type="button"
+                    onClick={() => handleTabClick(tab_.id)}
+                    className="flex items-center gap-2 h-9 px-4 rounded-lg text-xs font-medium cursor-pointer transition-all duration-150 active:scale-[0.98]"
+                    style={active
+                      ? { background: t.btnBg, color: t.btnFg }
+                      : { color: t.textSec }}>
+                    <span className="material-symbols-outlined !text-[16px]">
+                      {tab_.icon}
+                    </span>
+                    <span>{tab_.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
 
         {/* Tab content */}
         {tab === 'casual'  && <PartyTab isDark={isDark} isRankedView={false} onActiveMatchChange={setActiveMatch} initialJoinedParty={joinedParty && joinedParty.match_type !== 'versus' && !joinedParty.is_ranked ? joinedParty : null} />}

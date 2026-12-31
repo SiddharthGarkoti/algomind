@@ -425,7 +425,7 @@ export default function VersusIDE({ party, isDark, onLeave }) {
 
   return (
     <div
-      className="flex flex-col h-[calc(100svh-140px)] min-h-[620px] rounded-2xl overflow-hidden border"
+      className="flex flex-col h-[calc(100svh-40px)] min-h-[620px] rounded-2xl overflow-hidden border"
       style={{ background: bg, borderColor: border }}
     >
       {/* Top Match Bar */}

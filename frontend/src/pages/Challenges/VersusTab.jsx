@@ -188,9 +188,9 @@ export default function VersusTab({ isDark, onActiveMatchChange, initialJoinedPa
     }
   }, []);
 
-  // Update active match status to parent
+  // Notify parent when inside ANY 1v1 lobby/match so top bar, sidebar, and tab switcher hide
   useEffect(() => {
-    if (view === 'match' && party?.code) {
+    if ((view === 'lobby' || view === 'match') && party?.code) {
       onActiveMatchChange?.({ mode: '1v1 Versus', code: party.code });
     } else {
       onActiveMatchChange?.(null);

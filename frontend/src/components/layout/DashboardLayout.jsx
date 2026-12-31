@@ -3,7 +3,7 @@ import Sidebar    from '../Sidebar.jsx';
 import Header     from '../Header.jsx';
 import ChatDrawer from '../chat/ChatDrawer.jsx';
 
-function DashboardLayout({ children, theme, toggleTheme, hideHeader = false, noPadding = false }) {
+function DashboardLayout({ children, theme, toggleTheme, hideHeader = false, hideSidebar = false, noPadding = false }) {
   const isDark = theme === 'dark';
   const [chatFriend, setChatFriend] = useState(null);
 
@@ -20,7 +20,9 @@ function DashboardLayout({ children, theme, toggleTheme, hideHeader = false, noP
 
   return (
     <div className="dashboard-layout min-h-screen flex" style={{ background: bg, color: isDark ? '#e3e2e5' : '#0F172A' }}>
-      <Sidebar isDark={isDark} toggleTheme={toggleTheme} onOpenChat={(friend) => setChatFriend(friend)} />
+      {!hideSidebar && (
+        <Sidebar isDark={isDark} toggleTheme={toggleTheme} onOpenChat={(friend) => setChatFriend(friend)} />
+      )}
 
       <div className="flex-grow min-w-0 flex flex-col min-h-screen overflow-x-clip">
         <div className="main-container flex flex-col flex-grow min-w-0">

@@ -208,23 +208,27 @@ function isLeetCodePageMarkedSolved(slug) {
 
 function checkPassiveSolvedLeetCode() {
   if (currentPlatform() !== 'leetcode.com') return;
-  const slug = getLeetCodeSlug();
-  if (!slug || seenSolvedOnPage.has(slug)) return;
-  if (!isLeetCodePageMarkedSolved(slug)) return;
+  getChallengeActiveState((isActive) => {
+    // NEVER check or sync solved submissions during an active challenge
+    if (isActive) return;
+    const slug = getLeetCodeSlug();
+    if (!slug || seenSolvedOnPage.has(slug)) return;
+    if (!isLeetCodePageMarkedSolved(slug)) return;
 
-  seenSolvedOnPage.add(slug);
-  if (!chrome.runtime?.id) return;
-  try {
-    chrome.runtime.sendMessage({
-      type: 'ALGOMIND_SOLVED_SEEN',
-      platform: 'leetcode',
-      slug,
-      title: getLeetCodeTitle(slug),
-      silent: true,
-    }, () => {
-      if (chrome.runtime.lastError) { }
-    });
-  } catch { }
+    seenSolvedOnPage.add(slug);
+    if (!chrome.runtime?.id) return;
+    try {
+      chrome.runtime.sendMessage({
+        type: 'ALGOMIND_SOLVED_SEEN',
+        platform: 'leetcode',
+        slug,
+        title: getLeetCodeTitle(slug),
+        silent: true,
+      }, () => {
+        if (chrome.runtime.lastError) { }
+      });
+    } catch { }
+  });
 }
 
 function findSubmissionResultEl() {
@@ -267,48 +271,59 @@ function checkLeetCodeAccepted() {
   const slug = getLeetCodeSlug();
   if (!slug) return;
   if (Date.now() > submitArmedUntil || submitArmedSlug !== slug) return;
-  if (!hasFreshAcceptedVerdict()) return;
+  getChallengeActiveState((isActive) => {
+    // Never auto-check/submit answers during an active challenge
+    if (isActive) {
+      submitArmedUntil = 0;
+      if (acceptedPollTimer) { clearInterval(acceptedPollTimer); acceptedPollTimer = null; }
+      return;
+    }
+    if (!hasFreshAcceptedVerdict()) return;
 
-  const now = Date.now();
-  if (lastReportedSlug === slug && now - lastReportedAt < ACCEPTED_DEDUPE_MS) return;
-  lastReportedSlug = slug;
-  lastReportedAt = now;
-  submitArmedUntil = 0;
+    const now = Date.now();
+    if (lastReportedSlug === slug && now - lastReportedAt < ACCEPTED_DEDUPE_MS) return;
+    lastReportedSlug = slug;
+    lastReportedAt = now;
+    submitArmedUntil = 0;
 
-  if (acceptedPollTimer) { clearInterval(acceptedPollTimer); acceptedPollTimer = null; }
-  if (!chrome.runtime?.id) return;
+    if (acceptedPollTimer) { clearInterval(acceptedPollTimer); acceptedPollTimer = null; }
+    if (!chrome.runtime?.id) return;
 
-  const title = getLeetCodeTitle(slug);
-  try {
-    chrome.runtime.sendMessage({
-      type: 'ALGOMIND_SUBMISSION_ACCEPTED',
-      platform: 'leetcode',
-      slug,
-      title,
-      url: `https://leetcode.com/problems/${slug}/`,
-    }, () => {
-      if (chrome.runtime.lastError) return;
-    });
-  } catch { }
+    const title = getLeetCodeTitle(slug);
+    try {
+      chrome.runtime.sendMessage({
+        type: 'ALGOMIND_SUBMISSION_ACCEPTED',
+        platform: 'leetcode',
+        slug,
+        title,
+        url: `https://leetcode.com/problems/${slug}/`,
+      }, () => {
+        if (chrome.runtime.lastError) return;
+      });
+    } catch { }
+  });
 }
 
 function armSubmissionWatch(slug) {
   if (!slug) return;
-  submitArmedSlug = slug;
-  submitArmedUntil = Date.now() + SUBMIT_ARM_WINDOW_MS;
-  preSubmitPath = window.location.pathname;
-  preSubmitResultEl = findSubmissionResultEl();
-  sawPendingState = !preSubmitResultEl;
-  if (acceptedPollTimer) clearInterval(acceptedPollTimer);
-  // Lightweight short poll ONLY for 45s after clicking Submit (zero network calls)
-  acceptedPollTimer = setInterval(() => {
-    if (Date.now() > submitArmedUntil) {
-      clearInterval(acceptedPollTimer);
-      acceptedPollTimer = null;
-      return;
-    }
-    checkLeetCodeAccepted();
-  }, 750);
+  getChallengeActiveState((isActive) => {
+    if (isActive) return;
+    submitArmedSlug = slug;
+    submitArmedUntil = Date.now() + SUBMIT_ARM_WINDOW_MS;
+    preSubmitPath = window.location.pathname;
+    preSubmitResultEl = findSubmissionResultEl();
+    sawPendingState = !preSubmitResultEl;
+    if (acceptedPollTimer) clearInterval(acceptedPollTimer);
+    // Lightweight short poll ONLY for 45s after clicking Submit (zero network calls)
+    acceptedPollTimer = setInterval(() => {
+      if (Date.now() > submitArmedUntil) {
+        clearInterval(acceptedPollTimer);
+        acceptedPollTimer = null;
+        return;
+      }
+      checkLeetCodeAccepted();
+    }, 750);
+  });
 }
 
 function refreshTrackFlagForSlug() {
@@ -444,7 +459,9 @@ document.addEventListener('click', (e) => {
   } else if (plat === 'codeforces.com') {
     const btn = e.target?.closest?.('input[type="submit"], button[type="submit"], input.submit');
     if (btn && getCodeforcesProblemInfo()) {
-      armCodeforcesSubmit();
+      getChallengeActiveState((isActive) => {
+        if (!isActive) armCodeforcesSubmit();
+      });
     }
   }
 }, true);
