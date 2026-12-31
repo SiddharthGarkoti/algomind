@@ -127,3 +127,84 @@ class AdaptiveLearningTests(TestCase):
         )
         msgs = build_messages('hint', 'Stuck on DFS', user=self.user)
         self.assertIn('Focus topics: Trees (easy)', msgs[0]['content'])
+
+
+class BackgroundJobTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username='job_user', email='job@example.com', password='Password123!'
+        )
+        self.other = User.objects.create_user(
+            username='job_other', email='job_other@example.com', password='Password123!'
+        )
+
+    def test_enqueue_job_is_idempotent(self):
+        from analytics.jobs import enqueue_job
+        j1, c1 = enqueue_job('user_platform_sync', 'k1', user=self.user, dispatch=False)
+        j2, c2 = enqueue_job('user_platform_sync', 'k1', user=self.user, dispatch=False)
+        self.assertTrue(c1)
+        self.assertFalse(c2)
+        self.assertEqual(j1.id, j2.id)
+
+    def test_job_retries_on_transient_failure_then_completes(self):
+        from analytics.jobs import enqueue_job, execute_job
+        job, _ = enqueue_job('user_platform_sync', 'k_retry', user=self.user, max_attempts=3, dispatch=False)
+
+        calls = {'count': 0}
+
+        def flaky_handler(_job):
+            calls['count'] += 1
+            if calls['count'] == 1:
+                raise RuntimeError('transient timeout')
+            return {'ok': True}
+
+        job = execute_job(job.id, handlers={'user_platform_sync': flaky_handler})
+        self.assertEqual(job.status, 'pending')
+        self.assertEqual(job.attempts, 1)
+        self.assertIn('transient timeout', job.last_error)
+
+        job = execute_job(job.id, handlers={'user_platform_sync': flaky_handler})
+        self.assertEqual(job.status, 'completed')
+        self.assertEqual(job.attempts, 2)
+        self.assertEqual(job.result, {'ok': True})
+
+    def test_job_marks_failed_after_max_attempts_and_recovers_stale_lock(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from analytics.jobs import enqueue_job, execute_job, recover_stale_jobs
+
+        job, _ = enqueue_job('user_platform_sync', 'k_fail', user=self.user, max_attempts=1, dispatch=False)
+        job = execute_job(job.id, handlers={'user_platform_sync': lambda _j: (_ for _ in ()).throw(RuntimeError('fatal'))})
+        self.assertEqual(job.status, 'failed')
+
+        # Simulate crashed worker holding an expired lock
+        stale, _ = enqueue_job('user_platform_sync', 'k_stale', user=self.user, max_attempts=3, dispatch=False)
+        stale.status = 'running'
+        stale.attempts = 1
+        stale.locked_until = timezone.now() - timedelta(minutes=5)
+        stale.save(update_fields=['status', 'attempts', 'locked_until'])
+
+        recovered = recover_stale_jobs()
+        self.assertEqual(recovered, 1)
+        stale.refresh_from_db()
+        self.assertEqual(stale.status, 'pending')
+        self.assertIsNone(stale.locked_until)
+
+    @patch('analytics.jobs._EXECUTOR.submit')
+    def test_sync_view_and_job_status_ownership(self, mock_submit):
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+        res = client.post('/api/analytics/sync/')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertIn('job_id', res.data)
+        mock_submit.assert_called_once()
+
+        # Owner can inspect job
+        status_res = client.get(f"/api/analytics/jobs/{res.data['job_id']}/")
+        self.assertEqual(status_res.status_code, status.HTTP_200_OK)
+
+        # Other user cannot inspect job
+        other_client = APIClient()
+        other_client.force_authenticate(user=self.other)
+        forbidden_res = other_client.get(f"/api/analytics/jobs/{res.data['job_id']}/")
+        self.assertEqual(forbidden_res.status_code, status.HTTP_404_NOT_FOUND)

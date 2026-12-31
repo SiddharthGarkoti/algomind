@@ -405,24 +405,29 @@ def _sync_user_platforms_background(user_id):
 class SyncPlatformsView(APIView):
     """
     POST /api/analytics/sync/
-    Auto-syncs all connected platform profiles for the authenticated user in a background thread.
-    Returns 200 OK instantly (<5ms) without waiting for LeetCode/Codeforces network round-trips.
+    Enqueues an idempotent background platform sync job (1-minute bucket per user)
+    using a durable BackgroundJob record and bounded worker pool.
     """
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request):
-        user_id = request.user.id
-        thread = threading.Thread(
-            target=_sync_user_platforms_background,
-            args=(user_id,),
-            daemon=True,
-            name=f"platform-sync-user-{user_id}"
+        from django.utils import timezone
+        from .jobs import enqueue_job
+
+        minute_bucket = timezone.now().strftime('%Y%m%d%H%M')
+        idemp_key = f'user_sync:{request.user.id}:{minute_bucket}'
+        job, created = enqueue_job(
+            'user_platform_sync',
+            idemp_key,
+            user=request.user,
+            dispatch=True,
         )
-        thread.start()
 
         return Response({
             'status': 'ok',
-            'detail': 'Background platform sync dispatched.',
+            'detail': 'Background platform sync dispatched.' if created else 'Sync already queued for this minute.',
+            'job_id': job.id,
+            'job_status': job.status,
             'rating': request.user.rating,
         }, status=status.HTTP_200_OK)
 
@@ -654,3 +659,29 @@ class AdaptiveRecommendationsView(APIView):
         except (TypeError, ValueError):
             limit = 6
         return Response(build_adaptive_recommendations(request.user, limit=limit))
+
+
+class JobStatusView(APIView):
+    """
+    GET /api/analytics/jobs/<pk>/
+    Returns lifecycle status of a BackgroundJob owned by the authenticated user.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, pk):
+        from .models import BackgroundJob
+        job = BackgroundJob.objects.filter(pk=pk, user=request.user).first()
+        if not job:
+            return Response({'detail': 'Job not found.'}, status=status.HTTP_404_NOT_FOUND)
+        return Response({
+            'id': job.id,
+            'job_type': job.job_type,
+            'status': job.status,
+            'attempts': job.attempts,
+            'max_attempts': job.max_attempts,
+            'result': job.result,
+            'last_error': job.last_error,
+            'created_at': job.created_at,
+            'started_at': job.started_at,
+            'completed_at': job.completed_at,
+        })

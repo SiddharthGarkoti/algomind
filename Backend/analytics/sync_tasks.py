@@ -102,11 +102,17 @@ def sync_inactive_users_daily(force: bool = False) -> dict:
 
 def trigger_daily_sync_background():
     """
-    Spawns a daemon thread to run sync_inactive_users_daily without blocking the request.
+    Idempotently enqueues the daily inactive-user sync via BackgroundJob
+    instead of spawning an untracked daemon thread.
     """
     today_str = str(timezone.now().date())
     if cache.get(DAILY_SYNC_CACHE_KEY) == today_str:
         return
 
-    thread = threading.Thread(target=sync_inactive_users_daily, kwargs={'force': False}, daemon=True)
-    thread.start()
+    from .jobs import enqueue_job
+    enqueue_job(
+        'daily_inactive_sync',
+        idempotency_key=f'daily_sync:{today_str}',
+        payload={'force': False},
+        dispatch=True,
+    )

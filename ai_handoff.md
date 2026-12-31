@@ -55,6 +55,17 @@ This file tracks every code change, feature implementation, refactor, and archit
 
 ## Change Log
 
+### [2026-12-31 15:29] `feat`: Phase 9 durable BackgroundJob lifecycle, retries, crash recovery & job status API
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/analytics/models.py` & `migrations/0008_backgroundjob.py` — Added `BackgroundJob` (`pending`/`running`/`completed`/`failed`, `idempotency_key`, `attempts`, `max_attempts`, `locked_until`, `last_error`, `result`) with indexes `ana_job_status_lock_idx` and `ana_job_user_created_idx`.
+  - `Backend/analytics/jobs.py` — Implemented `enqueue_job()`, bounded `ThreadPoolExecutor(max_workers=2)`, atomic `execute_job()` with controlled retries, and `recover_stale_jobs()` for crashed workers.
+  - `Backend/analytics/management/commands/run_jobs.py` — Added `python manage.py run_jobs` worker/cron command.
+  - `Backend/analytics/views.py`, `urls.py`, `sync_tasks.py` — Replaced raw `threading.Thread` spawning in `SyncPlatformsView` (1-min per-user idempotency bucket) and `trigger_daily_sync_background()` (`daily_sync:<date>`) with `enqueue_job()`; added `GET /api/analytics/jobs/<pk>/` (`JobStatusView`, owner-scoped).
+  - `Backend/analytics/tests.py` — Added 4 `BackgroundJobTests` covering idempotency, transient retries, permanent failure, stale lock recovery, and ownership.
+- **Verification:** `manage.py check` (0 issues) and `manage.py test analytics -v 2` (9/9 passed).
+- **Next Steps:** Await user approval before starting Phase 10.
+
 ### [2026-12-31 15:25] `feat`: Phase 8 adaptive learning, TopicMastery, spaced repetition & MILO integration
 - **Branch:** `ninja`
 - **Files Changed:**
