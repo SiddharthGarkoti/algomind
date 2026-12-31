@@ -536,7 +536,7 @@ function Sidebar({ isDark, navigate: navProp, toggleTheme }) {
                   className="text-[11px] leading-[1.35] mt-1"
                   style={{ color: textMuted }}
                 >
-                  Auto-sync submissions and keep challenges fair.
+                  Auto-sync &amp; smart features.
                 </p>
               </div>
             </a>
