@@ -462,3 +462,97 @@ class TeachingStrategyEngineTests(TestCase):
         )
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(res.data['strategy'], 'debugging_guidance')
+
+
+class ActiveLearningEngineTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user(
+            username='act_user', email='act@example.com', password='Password123!'
+        )
+        self.other = User.objects.create_user(
+            username='act_other', email='act_other@example.com', password='Password123!'
+        )
+        self.problem = Problem.objects.create(
+            title='Max Subarray',
+            slug='max-subarray',
+            description='Find largest sum subarray.',
+            difficulty='easy',
+            is_active=True,
+        )
+
+    def test_independent_vs_assisted_and_difficulty_progression(self):
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+
+        # 1st exercise -> independent pass
+        s1 = client.post(
+            '/api/ai/active-learning/start/',
+            {'mode': 'tutor', 'topic_slug': 'arrays', 'diagnosis_category': 'complexity'},
+            format='json',
+        )
+        self.assertEqual(s1.status_code, status.HTTP_200_OK)
+        a1_id = s1.data['exercise']['attempt_id']
+        p1_prompt = s1.data['exercise']['prompt']
+
+        r1 = client.post(
+            '/api/ai/active-learning/submit/',
+            {'attempt_id': a1_id, 'answer': 'Use a hash set for O(1) lookup instead of O(n^2) on 10^5 inputs.', 'hints_used': 0},
+            format='json',
+        )
+        self.assertEqual(r1.status_code, status.HTTP_200_OK)
+        self.assertTrue(r1.data['is_correct'])
+        self.assertTrue(r1.data['is_independent'])
+        self.assertEqual(r1.data['current_difficulty'], 'easy')
+
+        # 2nd exercise -> must not repeat prompt, 2nd independent pass advances difficulty to medium
+        s2 = client.post(
+            '/api/ai/active-learning/start/',
+            {'mode': 'tutor', 'topic_slug': 'arrays', 'diagnosis_category': 'complexity'},
+            format='json',
+        )
+        self.assertNotEqual(s2.data['exercise']['prompt'], p1_prompt)
+        a2_id = s2.data['exercise']['attempt_id']
+        r2 = client.post(
+            '/api/ai/active-learning/submit/',
+            {'attempt_id': a2_id, 'answer': 'Final total is 4 and empty list returns 0 safely.', 'hints_used': 0},
+            format='json',
+        )
+        self.assertTrue(r2.data['is_independent'])
+        self.assertEqual(r2.data['current_difficulty'], 'medium')
+
+        # 3rd exercise with hint -> assisted pass (is_independent=False)
+        s3 = client.post(
+            '/api/ai/active-learning/start/',
+            {'mode': 'tutor', 'topic_slug': 'arrays', 'diagnosis_category': 'complexity'},
+            format='json',
+        )
+        a3_id = s3.data['exercise']['attempt_id']
+        r3 = client.post(
+            '/api/ai/active-learning/submit/',
+            {'attempt_id': a3_id, 'answer': 'Maintain invariant with prefix sum and O(n) time.', 'hints_used': 1},
+            format='json',
+        )
+        self.assertTrue(r3.data['is_correct'])
+        self.assertFalse(r3.data['is_independent'])
+        self.assertEqual(r3.data['assisted_passes'], 1)
+
+    def test_active_learning_ownership_and_empty_answer_rejection(self):
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+        s = client.post('/api/ai/active-learning/start/', {'mode': 'debug', 'topic_slug': 'dp'}, format='json')
+        attempt_id = s.data['exercise']['attempt_id']
+
+        # Empty answer -> 400
+        bad = client.post('/api/ai/active-learning/submit/', {'attempt_id': attempt_id, 'answer': '   '}, format='json')
+        self.assertEqual(bad.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # Other user -> 404
+        other_client = APIClient()
+        other_client.force_authenticate(user=self.other)
+        forbidden = other_client.post(
+            '/api/ai/active-learning/submit/',
+            {'attempt_id': attempt_id, 'answer': 'O(n) solution with base case.'},
+            format='json',
+        )
+        self.assertEqual(forbidden.status_code, status.HTTP_404_NOT_FOUND)

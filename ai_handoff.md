@@ -55,6 +55,16 @@ This file tracks every code change, feature implementation, refactor, and archit
 
 ## Change Log
 
+### [2026-12-31 16:05] `feat`: MILO Active Learning Engine
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/ai_engine/models.py` & `migrations/0004_activelearningsession_activeexerciseattempt_and_more.py` — Added `ActiveLearningSession` (`current_difficulty`, `independent_passes`, `assisted_passes`) and `ActiveExerciseAttempt` (`interactive_question`, `code_tracing`, `modified_problem`, `independent_exercise`, `hints_used`, `attempts_count`, `is_correct`, `is_independent`, `reasoning_score`).
+  - `Backend/ai_engine/active_learning.py` — Implemented `start_or_continue_session()` (non-repeating exercise rotation aligned to diagnosed weaknesses & difficulty) and atomic `submit_exercise_answer()` (distinguishes independent vs assisted success, updates `LearnerModeProfile` with `verified_assessment` vs `interaction`, and adapts difficulty).
+  - `Backend/ai_engine/serializers.py`, `views.py`, `urls.py` — Added `POST /api/ai/active-learning/start/` (`ActiveLearningStartView`) and `POST /api/ai/active-learning/submit/` (`ActiveLearningSubmitView`).
+  - `Backend/ai_engine/tests.py` — Added 2 `ActiveLearningEngineTests` covering independent vs assisted distinction, non-repeating exercise rotation, difficulty progression, ownership (`404`), and empty answer rejection (`400`).
+- **Verification:** `manage.py check` (0 issues) and `manage.py test ai_engine -v 2` (19/19 passed).
+- **Next Steps:** Await user approval before implementing the Learning Evaluation Engine.
+
 ### [2026-12-31 16:02] `feat`: MILO Teaching Strategy Engine
 - **Branch:** `ninja`
 - **Files Changed:**

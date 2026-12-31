@@ -5,7 +5,12 @@ from users.throttles import AIThrottle
 
 from dsa.models import Problem
 from .models import AIRequest
-from .serializers import AIRequestSerializer, DiagnoseRequestSerializer
+from .serializers import (
+    AIRequestSerializer,
+    DiagnoseRequestSerializer,
+    ActiveLearningStartSerializer,
+    ActiveLearningSubmitSerializer,
+)
 from .services import call_ai_structured, generate_plan
 
 
@@ -317,3 +322,66 @@ class StrategyView(APIView):
             message=d.get('message', ''),
         )
         return Response(decision, status=status.HTTP_200_OK)
+
+
+class ActiveLearningStartView(APIView):
+    """POST /api/ai/active-learning/start/"""
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [AIThrottle]
+
+    def post(self, request):
+        ser = ActiveLearningStartSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        d = ser.validated_data
+
+        from .active_learning import start_or_continue_session
+        session, attempt = start_or_continue_session(
+            request.user,
+            mode=d['mode'],
+            topic_slug=d.get('topic_slug', ''),
+            diagnosis_category=d.get('diagnosis_category', ''),
+            difficulty=d.get('difficulty'),
+        )
+        return Response({
+            'session': {
+                'id': session.id,
+                'mode': session.mode,
+                'topic_slug': session.topic_slug,
+                'current_difficulty': session.current_difficulty,
+                'independent_passes': session.independent_passes,
+                'assisted_passes': session.assisted_passes,
+            },
+            'exercise': {
+                'attempt_id': attempt.id,
+                'exercise_type': attempt.exercise_type,
+                'difficulty': attempt.difficulty,
+                'prompt': attempt.prompt,
+                'problem_id': attempt.problem_id,
+            },
+        }, status=status.HTTP_200_OK)
+
+
+class ActiveLearningSubmitView(APIView):
+    """POST /api/ai/active-learning/submit/"""
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [AIThrottle]
+
+    def post(self, request):
+        ser = ActiveLearningSubmitSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        d = ser.validated_data
+
+        from .active_learning import submit_exercise_answer
+        try:
+            result = submit_exercise_answer(
+                request.user,
+                d['attempt_id'],
+                d['answer'],
+                hints_used=d.get('hints_used', 0),
+            )
+        except ValueError as exc:
+            return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        except LookupError as exc:
+            return Response({'detail': str(exc)}, status=status.HTTP_404_NOT_FOUND)
+
+        return Response(result, status=status.HTTP_200_OK)

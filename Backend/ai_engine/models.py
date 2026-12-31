@@ -115,3 +115,73 @@ class LearnerObservation(models.Model):
 
     def __str__(self):
         return f"{self.user.username} | {self.mode} | {self.evidence_type}: {self.signal_label}"
+
+
+EXERCISE_TYPES = [
+    ('interactive_question', 'Interactive Question'),
+    ('code_tracing',         'Code Tracing'),
+    ('modified_problem',     'Modified Problem'),
+    ('independent_exercise', 'Independent Exercise'),
+]
+
+
+class ActiveLearningSession(models.Model):
+    STATUS_CHOICES = [('active', 'Active'), ('completed', 'Completed')]
+    DIFFICULTY_CHOICES = [('easy', 'Easy'), ('medium', 'Medium'), ('hard', 'Hard')]
+
+    user                = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='active_learning_sessions'
+    )
+    mode                = models.CharField(max_length=20, choices=LEARNER_MODES, default='tutor')
+    topic_slug          = models.CharField(max_length=100, blank=True, default='')
+    diagnosis_category  = models.CharField(max_length=40, blank=True, default='')
+    current_difficulty  = models.CharField(max_length=10, choices=DIFFICULTY_CHOICES, default='easy')
+    status              = models.CharField(max_length=20, choices=STATUS_CHOICES, default='active')
+    exercises_completed = models.PositiveIntegerField(default=0)
+    independent_passes  = models.PositiveIntegerField(default=0)
+    assisted_passes     = models.PositiveIntegerField(default=0)
+    created_at          = models.DateTimeField(auto_now_add=True)
+    updated_at          = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-updated_at']
+        indexes = [
+            models.Index(fields=['user', 'mode', 'status'], name='ai_als_user_mode_stat_idx'),
+        ]
+
+    def __str__(self):
+        return f"{self.user.username} | {self.mode} | {self.topic_slug or 'general'} ({self.current_difficulty})"
+
+
+class ActiveExerciseAttempt(models.Model):
+    session             = models.ForeignKey(
+        ActiveLearningSession, on_delete=models.CASCADE, related_name='attempts'
+    )
+    user                = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='active_exercise_attempts'
+    )
+    problem             = models.ForeignKey(
+        'dsa.Problem', on_delete=models.SET_NULL, null=True, blank=True
+    )
+    exercise_type       = models.CharField(max_length=24, choices=EXERCISE_TYPES)
+    difficulty          = models.CharField(max_length=10, default='easy')
+    prompt              = models.TextField()
+    expected_key_points = models.JSONField(default=list, blank=True)
+    user_answer         = models.TextField(blank=True, default='')
+    hints_used          = models.PositiveIntegerField(default=0)
+    attempts_count      = models.PositiveIntegerField(default=0)
+    is_correct          = models.BooleanField(null=True, blank=True)
+    is_independent      = models.BooleanField(default=False)
+    reasoning_score     = models.FloatField(default=0.0)
+    feedback            = models.TextField(blank=True, default='')
+    created_at          = models.DateTimeField(auto_now_add=True)
+    completed_at        = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['session', '-created_at'], name='ai_aea_sess_created_idx'),
+        ]
+
+    def __str__(self):
+        return f"{self.user.username} | {self.exercise_type} ({self.difficulty})"
