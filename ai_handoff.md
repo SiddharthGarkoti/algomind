@@ -55,6 +55,15 @@ This file tracks every code change, feature implementation, refactor, and archit
 
 ## Change Log
 
+### [2026-12-31 16:20] `feat`: MILO Deliberate Practice Engine
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/ai_engine/practice.py` — Added `generate_deliberate_practice_session()` (prioritizing mode-isolated active `LearnerMisconception`, then due `TopicMastery` spaced-repetition topics, then mode gaps, paired with `find_related_problems()`), `submit_deliberate_practice()` (advances `TopicMastery` spaced-repetition interval only on `is_independent=True`), and `get_practice_history()`.
+  - `Backend/ai_engine/views.py` & `urls.py` — Added `POST /api/ai/practice/start/`, `POST /api/ai/practice/submit/`, and `GET /api/ai/practice/history/`.
+  - `Backend/ai_engine/tests.py` — Added 2 `DeliberatePracticeEngineTests` covering active misconception prioritization, mode-isolated practice history, spaced-repetition scheduling, and assisted vs independent submission distinction.
+- **Verification:** `manage.py check` (0 issues) and `manage.py test ai_engine -v 2` (29/29 passed).
+- **Next Steps:** Await user approval before proceeding.
+
 ### [2026-12-31 16:17] `sec`: MILO Code Execution & Verification Intelligence (isolated Judge0 sandbox)
 - **Branch:** `ninja`
 - **Files Changed:**

@@ -830,3 +830,82 @@ class CodeVerificationIntelligenceTests(TestCase):
             include_generated_edge_cases=True,
         )
         self.assertFalse(res['proof_of_correctness'])
+
+
+class DeliberatePracticeEngineTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user(
+            username='prac_user', email='prac@example.com', password='Password123!'
+        )
+
+    def test_prioritizes_active_misconception_and_isolates_history_by_mode(self):
+        from .misconceptions import ensure_default_misconceptions, record_learner_misconception
+        from .models import MisconceptionEntry
+
+        ensure_default_misconceptions()
+        misc = MisconceptionEntry.objects.get(slug='off-by-one-array-bounds')
+        record_learner_misconception(self.user, 'debug', misc, confidence=0.85)
+
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+
+        # Debug mode targets the active misconception
+        r_dbg = client.post('/api/ai/practice/start/', {'mode': 'debug'}, format='json')
+        self.assertEqual(r_dbg.status_code, status.HTTP_200_OK)
+        self.assertEqual(r_dbg.data['misconception_slug'], 'off-by-one-array-bounds')
+        self.assertIn('misconception_reassessment:', r_dbg.data['focus_reason'])
+
+        # Tutor mode has no misconception -> remains isolated
+        r_tut = client.post('/api/ai/practice/start/', {'mode': 'tutor'}, format='json')
+        self.assertIsNone(r_tut.data['misconception_slug'])
+
+        # History is strictly mode-isolated
+        h_dbg = client.get('/api/ai/practice/history/?mode=debug')
+        h_tut = client.get('/api/ai/practice/history/?mode=tutor')
+        self.assertEqual(h_dbg.data['mode'], 'debug')
+        self.assertEqual(h_tut.data['mode'], 'tutor')
+        self.assertEqual(len(h_dbg.data['sessions']), 1)
+        self.assertEqual(len(h_tut.data['sessions']), 1)
+        self.assertNotEqual(h_dbg.data['sessions'][0]['id'], h_tut.data['sessions'][0]['id'])
+
+    def test_spaced_repetition_and_assisted_vs_independent_practice_submit(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from analytics.models import TopicMastery
+
+        TopicMastery.objects.create(
+            user=self.user,
+            topic_slug='sliding-window',
+            topic_name='Sliding Window',
+            interval_days=1,
+            next_review_at=timezone.now() - timedelta(hours=1),
+            recommended_difficulty='easy',
+        )
+
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+        start = client.post('/api/ai/practice/start/', {'mode': 'tutor'}, format='json')
+        self.assertEqual(start.data['focus_reason'], 'spaced_repetition_due:sliding-window')
+        aid = start.data['exercise']['attempt_id']
+
+        # Assisted pass -> interval_days must stay 1
+        sub_assisted = client.post(
+            '/api/ai/practice/submit/',
+            {'attempt_id': aid, 'answer': 'Use hash set and O(n) sliding window for 10^5.', 'hints_used': 1},
+            format='json',
+        )
+        self.assertEqual(sub_assisted.status_code, status.HTTP_200_OK)
+        self.assertFalse(sub_assisted.data['is_independent'])
+        self.assertEqual(sub_assisted.data['spaced_repetition_interval_days'], 1)
+
+        # Next exercise with independent pass -> interval_days advances to 3
+        start2 = client.post('/api/ai/practice/start/', {'mode': 'tutor'}, format='json')
+        aid2 = start2.data['exercise']['attempt_id']
+        sub_indep = client.post(
+            '/api/ai/practice/submit/',
+            {'attempt_id': aid2, 'answer': 'Total is 4 and empty input returns 0 safely.', 'hints_used': 0},
+            format='json',
+        )
+        self.assertTrue(sub_indep.data['is_independent'])
+        self.assertEqual(sub_indep.data['spaced_repetition_interval_days'], 3)

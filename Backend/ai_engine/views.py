@@ -479,6 +479,59 @@ class CodeVerificationView(APIView):
         return Response(report, status=status.HTTP_200_OK)
 
 
+class DeliberatePracticeStartView(APIView):
+    """POST /api/ai/practice/start/"""
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [AIThrottle]
+
+    def post(self, request):
+        mode = str(request.data.get('mode', 'tutor') or 'tutor')
+        try:
+            limit = max(1, min(int(request.data.get('limit', 3)), 10))
+        except (TypeError, ValueError):
+            limit = 3
+        from .practice import generate_deliberate_practice_session
+        return Response(
+            generate_deliberate_practice_session(request.user, mode=mode, limit=limit),
+            status=status.HTTP_200_OK,
+        )
+
+
+class DeliberatePracticeSubmitView(APIView):
+    """POST /api/ai/practice/submit/"""
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [AIThrottle]
+
+    def post(self, request):
+        ser = ActiveLearningSubmitSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        d = ser.validated_data
+
+        from .practice import submit_deliberate_practice
+        try:
+            result = submit_deliberate_practice(
+                request.user,
+                d['attempt_id'],
+                d['answer'],
+                hints_used=d.get('hints_used', 0),
+            )
+        except ValueError as exc:
+            return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        except LookupError as exc:
+            return Response({'detail': str(exc)}, status=status.HTTP_404_NOT_FOUND)
+        return Response(result, status=status.HTTP_200_OK)
+
+
+class DeliberatePracticeHistoryView(APIView):
+    """GET /api/ai/practice/history/?mode=tutor"""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        mode = str(request.query_params.get('mode', 'tutor') or 'tutor')
+        from .practice import get_practice_history
+        return Response(get_practice_history(request.user, mode=mode))
+
+
 class StrategyView(APIView):
     """
     POST /api/ai/strategy/
@@ -779,3 +832,56 @@ class CodeVerificationView(APIView):
             mode=mode,
         )
         return Response(report, status=status.HTTP_200_OK)
+
+
+class DeliberatePracticeStartView(APIView):
+    """POST /api/ai/practice/start/"""
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [AIThrottle]
+
+    def post(self, request):
+        mode = str(request.data.get('mode', 'tutor') or 'tutor')
+        try:
+            limit = max(1, min(int(request.data.get('limit', 3)), 10))
+        except (TypeError, ValueError):
+            limit = 3
+        from .practice import generate_deliberate_practice_session
+        return Response(
+            generate_deliberate_practice_session(request.user, mode=mode, limit=limit),
+            status=status.HTTP_200_OK,
+        )
+
+
+class DeliberatePracticeSubmitView(APIView):
+    """POST /api/ai/practice/submit/"""
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [AIThrottle]
+
+    def post(self, request):
+        ser = ActiveLearningSubmitSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        d = ser.validated_data
+
+        from .practice import submit_deliberate_practice
+        try:
+            result = submit_deliberate_practice(
+                request.user,
+                d['attempt_id'],
+                d['answer'],
+                hints_used=d.get('hints_used', 0),
+            )
+        except ValueError as exc:
+            return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        except LookupError as exc:
+            return Response({'detail': str(exc)}, status=status.HTTP_404_NOT_FOUND)
+        return Response(result, status=status.HTTP_200_OK)
+
+
+class DeliberatePracticeHistoryView(APIView):
+    """GET /api/ai/practice/history/?mode=tutor"""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        mode = str(request.query_params.get('mode', 'tutor') or 'tutor')
+        from .practice import get_practice_history
+        return Response(get_practice_history(request.user, mode=mode))
