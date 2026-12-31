@@ -1,0 +1,94 @@
+# AI Handoff & Change Log (`ai_handoff.md`)
+
+This file tracks every code change, feature implementation, refactor, and architectural decision in a **commit-style log** so developers and AI agents can quickly understand the project workflow and pick up where the previous session left off.
+
+> **Rule for AI Agents:** Whenever you modify code, configuration, or project structure, append a new entry under **Change Log** (newest at the top) following the entry format below.
+
+---
+
+## Project Architecture & Workflow Summary
+
+**AlgoMind** is a coding learning, practice, competitive programming, and monitored assessment platform consisting of three main parts:
+
+1. **Backend (`Backend/`)** — Django 6.0, Django REST Framework, SimpleJWT, PostgreSQL (prod) / SQLite (local)
+   - Entry routing in `Backend/core/urls.py`:
+     - `/api/health/` — Health & cache status check
+     - `/api/auth/` (`users`) — Email OTP (Brevo HTTPS / Gmail SMTP fallback), Google & GitHub OAuth2, JWT auth/blacklist, notifications, profile/plan tiers
+     - `/api/dsa/` (`dsa`) — Arena IDE problems (DSA, SQL, LLD), test-case execution (`runner.py` via Judge0 / Wandbox)
+     - `/api/ai/` (`ai_engine`) — MILO & Sage Milo guided AI assistant (non-spoiler prompt rules, *Guide Me MILO* in-IDE helper)
+     - `/api/analytics/` (`analytics`) — LeetCode/Codeforces background syncing, streaks, Elo calculation, study plan completion, 186 achievements
+     - `/api/challenges/` (`challenges`) — 1v1 Versus matches & Group Party Rooms (*The Gauntlet* ranked/monitored & *Playground* casual)
+     - `/api/friends/` (`friends`) — Friend invites & social connections
+     - `/api/community/` (`community`) — Community posts & comments
+     - `/api/chat/` (`chat`) — Chat sessions & history
+
+2. **Frontend (`frontend/`)** — React 18, Vite, React Router v7, Tailwind CSS, Monaco Editor
+   - Routing in `frontend/src/app/App.jsx` with `AuthProvider`, `GuestOrAuthRoute`, and `AuthOnlyRoute` wrappers.
+   - Core pages: Login/OAuth, Goal & Plan onboarding, Dashboard, Analytics, PlanView, Arena IDE, Challenges (1v1 & Party Rooms), Chatbot (MILO), Friends/Leaderboard, Community, Profile, Settings.
+
+3. **Chrome Extension (`AlgoMind-Extension/`)** — Manifest V3 (`manifest.json` v1.3.2)
+   - `background.js` — Monitors tab switches, window focus (`blur`), restricted URLs, and 4-second heartbeats for ranked *Gauntlet* rooms.
+   - `content/algomind.js` — `window.postMessage` bridge between the AlgoMind web app and extension.
+   - `content/platforms.js` — Runs on `leetcode.com` and `codeforces.com` with overlay UI.
+   - `popup/popup.html` / `popup.js` — Extension status and strike progress bar.
+
+### Core User Flows
+- **Individual Learner:** Auth (OTP/OAuth2) → Link LeetCode/Codeforces → Generate Study Plan (320+ topics) or practice in Arena IDE (DSA/SQL/LLD) → Use MILO for non-spoiler hints & complexity feedback → Track Elo, streaks, and badges.
+- **Contest / Supervised Session:** Host creates 1v1 Versus or Group Room (6-char code) → Participants join (Fair Play extension handshake required for ranked *Gauntlet* rooms) → Live tab/focus/URL monitoring & Host Admin Panel.
+- **Planned Direction (per `README.md`):** Organization Mode (Dual Login: Individual vs. Organization), Faculty & Teacher Dashboard (classes, assignments, quizzes, lab exams), and contextual MILO inside the Chrome extension.
+
+---
+
+## Log Entry Format
+
+```markdown
+### [YYYY-MM-DD HH:MM] `<type>`: <short commit-style summary>
+- **Branch:** `<branch-name>`
+- **Files Changed:**
+  - `path/to/file` — <what changed>
+- **Details:** <why and how it works, key decisions, edge cases>
+- **Verification:** <commands/tests run and observed results, or "Not run">
+- **Next Steps:** <optional follow-up for next agent/session>
+```
+
+---
+
+## Change Log
+
+### [2026-12-31 14:55] `audit`: Phase 1 comprehensive engineering audit (read-only baseline)
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `ai_handoff.md` — Recorded Phase 1 engineering audit findings and baseline.
+- **Details:**
+  - **Architecture:** Inspected Django 6.0 + DRF (`Backend/`), React 18 + Vite 5 (`frontend/`), and Chrome MV3 extension (`AlgoMind-Extension/` v1.3.2).
+  - **Confirmed Critical/High Findings:**
+    - `Backend/dsa/runner.py` executes user code in-place via `subprocess` with regex blocklists (`_PYTHON_BLOCKED`, `_CPP_BLOCKED`, `_JAVA_BLOCKED`, `_JS_BLOCKED`), contradicting `README.md` (Judge0/Wandbox) and leaving unused Judge0 helpers in `Backend/dsa/views.py`.
+    - Zero automated tests (`Backend/challenges/tests.py` is 3 lines; `Backend/test_email.py` is a manual script) and zero `ErrorBoundary` components in `frontend/src/`.
+    - Zero `transaction.atomic` usage across `Backend/` despite multi-step mutations (`SubmitView`, `_assign_ranks`, `sync_single_profile`).
+    - `AuthContext.jsx` fires `POST /api/analytics/sync/` on every authenticated mount, and `api.post()` calls `clearApiCache()` globally unless `skipClearCache: true` is passed—wiping the two-tier GET cache on every mount/mutation.
+    - `requestForm()` in `frontend/src/utils/api.js` lacks 401 token refresh/retry.
+    - No `LOGGING` configuration in `Backend/core/settings.py` and no APM/error monitoring.
+  - **Technical Debt:** Large frontend monoliths (`curriculumCatalogData.js` 17,936 lines, `PlanViewPage.jsx` 2,481 lines, `ChallengesPage.jsx` 2,419 lines, `Dashboard.jsx` 1,811 lines), duplicated `streak > 100` client-side override in `AuthContext.jsx`, synchronous LeetCode/Codeforces HTTP calls (12–15s timeout) in `challenges/views.py`, and daemon-thread background sync (`analytics/sync_tasks.py`).
+- **Verification:** Read-only inspection across `Backend/`, `frontend/`, and `AlgoMind-Extension/`. Local `frontend/node_modules` and `Backend/venv` are not installed, so `vite build` bundle sizes could not be measured locally.
+- **Next Steps:** Await user approval before starting Phase 2.
+
+### [2026-12-31 14:46] `sync`: fast-forward `ninja` with `origin/main` (`7be6842..73c799b`)
+- **Branch:** `ninja`
+- **Files Changed:** 54 files fast-forwarded from `origin/main`, including:
+  - `Backend/ai_engine/speech.py` & `Backend/ai_engine/voice/*` — Added voice STT/TTS engine, accent normalizer, glossary, and catalog.
+  - `frontend/public/data/arena-index.json` & `arena-details/0..15.json` — Added split Arena question index/details JSON data.
+  - `frontend/src/components/plan/MiloTutorPeek.jsx`, `TeachingMentorPanel.jsx`, `PlanViewPage.jsx` — Updated MILO tutor/mentor UI and assets (`milo-prof-idle.png`, `milo-prof-teaching.webp`).
+  - `frontend/src/data/pageMap.json`, `ArenaPage.jsx`, `ArenaIDE.jsx`, `SettingsPage.jsx`, `Dashboard.jsx`, `PrivacyPage.jsx`, `App.jsx` — Updated Arena, Settings, Dashboard, and routing.
+  - `AlgoMind-Extension/` (`background.js`, `content/algomind.js`, `content/platforms.js`, `manifest.json`, `popup/popup.html`) & `AlgoMind-Extension.zip` — Updated Fair Play extension.
+- **Verification:** `git pull origin main` exited with code 0 (fast-forward `7be6842..73c799b`).
+
+### [2026-12-31 14:35] `chore`: initialize `ninja` branch and create `ai_handoff.md`
+- **Branch:** `ninja` (branched from `main`)
+- **Files Changed:**
+  - `ai_handoff.md` — Created project workflow overview and commit-style handoff log.
+- **Details:**
+  - Created and checked out branch `ninja` from `main`.
+  - Reviewed `README.md`, `Backend/core/urls.py`, `frontend/src/app/App.jsx`, and `AlgoMind-Extension/manifest.json` to document the full-stack architecture and user flows.
+  - Established `ai_handoff.md` as the persistent change-tracking log for all future code changes and AI agent handoffs.
+- **Verification:** Verified `git branch -a` shows `* ninja` checked out cleanly.
+- **Next Steps:** Ready to implement features or fixes on `ninja` and log each change here.
