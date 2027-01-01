@@ -15,8 +15,21 @@ const PAGE_SIZE = 50;
 
 function formatProblemCode(q) {
   const pf = String(q.platform || 'leetcode').toLowerCase();
+  if (pf === 'codeforces' && q.contestId && q.problemIndex) {
+    return `${q.contestId}${q.problemIndex}`;
+  }
   const suffix = PLATFORM_SUFFIX[pf] || 'L';
   return `${q.number}${suffix}`;
+}
+
+function compareCfIndex(aIdx, bIdx) {
+  const pa = String(aIdx || '').toUpperCase().match(/^([A-Z]+)(\d*)$/);
+  const pb = String(bIdx || '').toUpperCase().match(/^([A-Z]+)(\d*)$/);
+  if (pa && pb) {
+    if (pa[1] !== pb[1]) return pa[1].localeCompare(pb[1]);
+    return (Number(pa[2]) || 0) - (Number(pb[2]) || 0);
+  }
+  return String(aIdx || '').localeCompare(String(bIdx || ''));
 }
 
 const QUESTION_TYPES = ['All', 'DSA', 'SQL', 'LLD / Design', 'Interactive', 'Concurrency', 'Shell'];
@@ -292,8 +305,10 @@ function ArenaPage({ theme, toggleTheme }) {
     const cfMapped = Array.isArray(cfData?.questions)
       ? cfData.questions.map(item => ({
           id: item.id,
-          number: item.n,
-          title: item.t,
+          number: item.ci ?? item.n,
+          contestId: item.ci ?? item.n,
+          problemIndex: item.ix || '',
+          title: String(item.t || '').replace(/^\d+[A-Z]+\d*\.\s*/i, ''),
           slug: item.s,
           diff: item.d,
           topic: item.tp,
@@ -812,7 +827,11 @@ function ArenaPage({ theme, toggleTheme }) {
       if (numDelta !== 0) return numDelta * dir;
       const pa = PLATFORM_ORDER[String(a.platform || 'leetcode').toLowerCase()] ?? 9;
       const pb = PLATFORM_ORDER[String(b.platform || 'leetcode').toLowerCase()] ?? 9;
-      return (pa - pb) * dir;
+      if (pa !== pb) return (pa - pb) * dir;
+      if (a.platform === 'codeforces' && b.platform === 'codeforces') {
+        return compareCfIndex(a.problemIndex, b.problemIndex) * dir;
+      }
+      return 0;
     });
   }, [allQuestions, topicFilter, typeFilter, diffFilter, platformFilter, companyFilter, search, sortBy, sortDir]);
 
