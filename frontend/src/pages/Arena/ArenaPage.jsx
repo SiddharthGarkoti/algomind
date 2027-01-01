@@ -231,6 +231,7 @@ function ArenaPage({ theme, toggleTheme }) {
   const [sortDir, setSortDir] = useState('asc'); // ascending default
   const [showFilters, setShowFilters] = useState(false);
   const [showCompanies, setShowCompanies] = useState(false);
+  const [showAllCompanies, setShowAllCompanies] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [openingId, setOpeningId] = useState(null);
   const bounceRef = useRef(null);
@@ -276,32 +277,55 @@ function ArenaPage({ theme, toggleTheme }) {
   }, [platformFilter, routeSlug]);
 
   const allQuestions = useMemo(() => {
-    const curated = ARENA_QUESTIONS.map(q => ({
-      ...q,
-      isCurated: true,
-      isLc: Boolean(q.slug),
-      platform: (q.platform || 'leetcode').toLowerCase(),
-    }));
+    const extra = Array.isArray(importedData?.questions) ? importedData.questions : [];
+    const extraBySlug = new Map();
+    for (const item of extra) {
+      const k = String(item.s || '').toLowerCase();
+      if (k) extraBySlug.set(k, item);
+    }
+
+    const curated = ARENA_QUESTIONS.map(q => {
+      const slugKey = String(q.slug || '').toLowerCase();
+      const matched = slugKey ? extraBySlug.get(slugKey) : null;
+      const mergedCompanies = [];
+      const seenComp = new Set();
+      const addComp = (name) => {
+        const clean = String(name || '').trim();
+        if (!clean) return;
+        const lk = clean.toLowerCase();
+        if (seenComp.has(lk)) return;
+        seenComp.add(lk);
+        mergedCompanies.push(clean);
+      };
+      (matched?.c || []).forEach(addComp);
+      (q.companies || []).forEach(addComp);
+      return {
+        ...q,
+        companies: mergedCompanies,
+        rating: Number(matched?.r || q.rating || 0),
+        isCurated: true,
+        isLc: Boolean(q.slug),
+        platform: (q.platform || 'leetcode').toLowerCase(),
+      };
+    });
     const curatedSlugs = new Set(curated.map(q => String(q.slug || '').toLowerCase()));
-    const extra = importedData?.questions;
-    const mapped = Array.isArray(extra)
-      ? extra
-          .filter(item => !curatedSlugs.has(String(item.s || '').toLowerCase()))
-          .map(item => ({
-            id: item.id,
-            number: item.n,
-            title: item.t,
-            slug: item.s,
-            diff: item.d,
-            topic: item.tp,
-            tags: item.tg || [item.tp],
-            companies: item.c || [],
-            isLc: item.lc === 1,
-            platform: item.pf || 'leetcode',
-            isCurated: false,
-            externalUrl: item.u || (item.lc === 1 ? `https://leetcode.com/problems/${item.s}/` : null),
-          }))
-      : [];
+    const mapped = extra
+      .filter(item => !curatedSlugs.has(String(item.s || '').toLowerCase()))
+      .map(item => ({
+        id: item.id,
+        number: item.n,
+        title: item.t,
+        slug: item.s,
+        diff: item.d,
+        topic: item.tp,
+        tags: item.tg || [item.tp],
+        companies: item.c || [],
+        rating: Number(item.r || 0),
+        isLc: item.lc === 1,
+        platform: item.pf || 'leetcode',
+        isCurated: false,
+        externalUrl: item.u || (item.lc === 1 ? `https://leetcode.com/problems/${item.s}/` : null),
+      }));
     const cfMapped = Array.isArray(cfData?.questions)
       ? cfData.questions.map(item => ({
           id: item.id,
@@ -316,7 +340,7 @@ function ArenaPage({ theme, toggleTheme }) {
           companies: [],
           isLc: false,
           platform: 'codeforces',
-          rating: item.r || 0,
+          rating: Number(item.r || 0),
           externalUrl: item.u || null,
           isCurated: false,
         }))
@@ -325,26 +349,38 @@ function ArenaPage({ theme, toggleTheme }) {
   }, [importedData, cfData]);
 
   const allCompanies = useMemo(() => {
-    const ordered = [];
-    const seen = new Set();
-    const push = (name) => {
-      const clean = String(name || '').trim();
-      if (!clean) return;
-      const key = clean.toLowerCase();
-      if (seen.has(key)) return;
-      seen.add(key);
-      ordered.push(clean);
-    };
-    (importedData?.companies || []).forEach(push);
-    ARENA_QUESTIONS.forEach(q => (q.companies || []).forEach(push));
-    return ordered;
-  }, [importedData]);
+    const counts = new Map();
+    const displayNames = new Map();
+    for (const q of allQuestions) {
+      if (!Array.isArray(q.companies) || q.companies.length === 0) continue;
+      for (const raw of q.companies) {
+        const clean = String(raw || '').trim();
+        if (!clean) continue;
+        const key = clean.toLowerCase();
+        if (!displayNames.has(key)) displayNames.set(key, clean);
+        counts.set(key, (counts.get(key) || 0) + 1);
+      }
+    }
+    return [...counts.entries()]
+      .sort((a, b) => (b[1] - a[1]) || displayNames.get(a[0]).localeCompare(displayNames.get(b[0])))
+      .map(([key]) => displayNames.get(key));
+  }, [allQuestions]);
 
   const visibleCompanies = useMemo(() => {
     const q = companySearch.trim().toLowerCase();
-    if (!q) return ['All', ...allCompanies.slice(0, 42)];
-    return ['All', ...allCompanies.filter(c => c.toLowerCase().includes(q)).slice(0, 60)];
-  }, [allCompanies, companySearch]);
+    let list;
+    if (q) {
+      list = allCompanies.filter(c => c.toLowerCase().includes(q));
+    } else if (showAllCompanies) {
+      list = allCompanies;
+    } else {
+      list = allCompanies.slice(0, 60);
+    }
+    if (companyFilter !== 'All' && !list.some(c => c.toLowerCase() === companyFilter.toLowerCase())) {
+      list = [companyFilter, ...list];
+    }
+    return ['All', ...list];
+  }, [allCompanies, companySearch, showAllCompanies, companyFilter]);
 
   const [selected, setSelected] = useState(() => {
     const savedId = sessionStorage.getItem('algomind_arena_selected_id');
@@ -541,10 +577,13 @@ function ArenaPage({ theme, toggleTheme }) {
           const title = meta?.t || routeSlug.toUpperCase();
           handleSetSelected({
             id: `imaira-${routeSlug}`,
-            number: meta?.n ?? 'CF',
-            title,
+            number: meta?.ci ?? meta?.n ?? 'CF',
+            contestId: meta?.ci ?? meta?.n,
+            problemIndex: meta?.ix || '',
+            title: String(title || '').replace(/^\d+[A-Z]+\d*\.\s*/i, ''),
             slug: routeSlug,
             diff: meta?.d || 'Medium',
+            rating: Number(meta?.r || 0),
             topic: meta?.tp || 'Arrays',
             tags: meta?.tg || ['Codeforces'],
             companies: [],
@@ -588,6 +627,7 @@ function ArenaPage({ theme, toggleTheme }) {
           title,
           slug: routeSlug,
           diff: meta?.d || 'Medium',
+          rating: Number(meta?.r || 0),
           topic: meta?.tp || 'Arrays',
           tags: meta?.tg || [meta?.tp || 'Arrays'],
           companies: meta?.c || [],
@@ -639,9 +679,12 @@ function ArenaPage({ theme, toggleTheme }) {
         const fullCf = {
           id: `imaira-${q.slug}`,
           number: q.number,
+          contestId: q.contestId,
+          problemIndex: q.problemIndex,
           title: q.title,
           slug: q.slug,
           diff: q.diff,
+          rating: Number(q.rating || 0),
           topic: q.topic,
           tags: q.tags,
           companies: [],
@@ -679,6 +722,7 @@ function ArenaPage({ theme, toggleTheme }) {
         title: q.title,
         slug: q.slug,
         diff: q.diff,
+        rating: Number(q.rating || 0),
         topic: q.topic,
         tags: q.tags,
         companies: q.companies,
@@ -798,12 +842,13 @@ function ArenaPage({ theme, toggleTheme }) {
 
   const filtered = useMemo(() => {
     const qLower = search.trim().toLowerCase();
+    const companyLower = companyFilter.trim().toLowerCase();
     const list = allQuestions.filter(q => {
       const matchTopic = matchesTopic(q, topicFilter);
       const matchType = matchesQuestionType(q, typeFilter);
       const matchDiff = diffFilter === 'All' || q.diff === diffFilter;
       const matchPlatform = platformFilter === 'All' || String(q.platform || 'leetcode').toLowerCase() === platformFilter.toLowerCase();
-      const matchCompany = companyFilter === 'All' || (q.companies || []).some(c => String(c).toLowerCase() === companyFilter.toLowerCase());
+      const matchCompany = companyFilter === 'All' || (Array.isArray(q.companies) && q.companies.some(c => String(c || '').trim().toLowerCase() === companyLower));
       const code = formatProblemCode(q).toLowerCase();
       const matchSearch = !qLower || q.title.toLowerCase().includes(qLower) || String(q.number).includes(qLower) || code === qLower || code.includes(qLower);
       return matchTopic && matchType && matchDiff && matchPlatform && matchCompany && matchSearch;
@@ -811,17 +856,29 @@ function ArenaPage({ theme, toggleTheme }) {
 
     const dir = sortDir === 'asc' ? 1 : -1;
     return [...list].sort((a, b) => {
-      if (sortBy === 'diff') {
+      if (sortBy === 'elo') {
+        const ra = Number(a.rating) || 0;
+        const rb = Number(b.rating) || 0;
+        if (ra === 0 && rb > 0) return 1;
+        if (rb === 0 && ra > 0) return -1;
+        if (ra !== rb) return (ra - rb) * dir;
+      } else if (sortBy === 'diff') {
         const diffDelta = (DIFF_RANK[a.diff] || 0) - (DIFF_RANK[b.diff] || 0);
         if (diffDelta !== 0) return diffDelta * dir;
       } else if (sortBy === 'title') {
         const t = a.title.localeCompare(b.title);
         if (t !== 0) return t * dir;
       } else if (sortBy === 'company') {
-        const ca = a.companies?.[0] || 'zzz';
-        const cb = b.companies?.[0] || 'zzz';
-        const cmp = ca.localeCompare(cb);
-        if (cmp !== 0) return cmp * dir;
+        if (companyFilter !== 'All') {
+          const ia = (a.companies || []).findIndex(c => String(c || '').trim().toLowerCase() === companyLower);
+          const ib = (b.companies || []).findIndex(c => String(c || '').trim().toLowerCase() === companyLower);
+          const ra = ia >= 0 ? ia : 9999;
+          const rb = ib >= 0 ? ib : 9999;
+          if (ra !== rb) return (ra - rb) * dir;
+        } else {
+          const lenDelta = (b.companies?.length || 0) - (a.companies?.length || 0);
+          if (lenDelta !== 0) return lenDelta * dir;
+        }
       }
       const numDelta = (Number(a.number) || 0) - (Number(b.number) || 0);
       if (numDelta !== 0) return numDelta * dir;
@@ -885,7 +942,7 @@ function ArenaPage({ theme, toggleTheme }) {
     );
   }
 
-  const listAnimKey = `${sortBy}-${sortDir}-${topicFilter}-${diffFilter}-${platformFilter}-${companyFilter}`;
+  const listAnimKey = `${sortBy}-${sortDir}-${topicFilter}-${typeFilter}-${diffFilter}-${platformFilter}-${companyFilter}`;
 
   return (
     <DashboardLayout theme={theme} toggleTheme={toggleTheme}>
@@ -955,6 +1012,7 @@ function ArenaPage({ theme, toggleTheme }) {
                   style={{ color: textPri }}
                 >
                   <option value="number" style={{ background: isDark ? '#18181B' : '#FFFFFF', color: textPri }}>Sort by</option>
+                  <option value="elo" style={{ background: isDark ? '#18181B' : '#FFFFFF', color: textPri }}>Elo</option>
                   <option value="diff" style={{ background: isDark ? '#18181B' : '#FFFFFF', color: textPri }}>Difficulty</option>
                   <option value="title" style={{ background: isDark ? '#18181B' : '#FFFFFF', color: textPri }}>Title</option>
                   <option value="company" style={{ background: isDark ? '#18181B' : '#FFFFFF', color: textPri }}>Company</option>
@@ -1043,12 +1101,21 @@ function ArenaPage({ theme, toggleTheme }) {
               </div>
               <div className="flex flex-wrap gap-2 max-h-56 overflow-y-auto custom-scrollbar pr-1">
                 {visibleCompanies.map(c => {
-                  const active = companyFilter === c;
+                  const active = companyFilter.toLowerCase() === c.toLowerCase();
                   return (
                     <button
                       key={c}
                       type="button"
-                      onClick={() => setCompanyFilter(c)}
+                      onClick={() => {
+                        if (c === 'All' || active) {
+                          setCompanyFilter('All');
+                        } else {
+                          setCompanyFilter(c);
+                          if (platformFilter === 'Codeforces') {
+                            setPlatformFilter('All');
+                          }
+                        }
+                      }}
                       className="plan-btn-flow h-8 px-3 rounded-lg text-xs font-medium cursor-pointer"
                       style={
                         active
@@ -1060,6 +1127,16 @@ function ArenaPage({ theme, toggleTheme }) {
                     </button>
                   );
                 })}
+                {!companySearch.trim() && allCompanies.length > 60 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllCompanies(v => !v)}
+                    className="plan-btn-flow h-8 px-3 rounded-lg text-xs font-medium cursor-pointer"
+                    style={{ background: 'transparent', color: textPri, border: `1px dashed ${border}` }}
+                  >
+                    {showAllCompanies ? 'Show less' : 'Show all'}
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -1227,14 +1304,14 @@ function ArenaPage({ theme, toggleTheme }) {
         {/* Question List — borderless rows, paginated at 50 */}
         <div className="rounded-2xl overflow-hidden py-2" style={{ background: cardBg, border: `1px solid ${border}` }}>
           <div
-            className="hidden sm:grid grid-cols-12 items-center h-10 px-6 text-[11px] font-medium uppercase tracking-[0.06em]"
+            className="hidden sm:grid sm:grid-cols-[64px_minmax(0,1fr)_128px_88px_108px_136px] items-center gap-4 h-10 px-6 text-[11px] font-medium uppercase tracking-[0.06em]"
             style={{ color: textSec }}
           >
-            <span className="col-span-1">#</span>
+            <span>#</span>
             <button
               type="button"
               onClick={() => handleSortClick('title')}
-              className="col-span-5 flex items-center gap-1 text-left cursor-pointer hover:opacity-80"
+              className="flex items-center gap-1 text-left cursor-pointer hover:opacity-80"
               style={{ color: sortBy === 'title' ? textPri : textSec }}
             >
               <span>Problem</span>
@@ -1247,11 +1324,11 @@ function ArenaPage({ theme, toggleTheme }) {
                 </span>
               )}
             </button>
-            <span className="col-span-2">Topic</span>
+            <span>Topic</span>
             <button
               type="button"
               onClick={() => handleSortClick('diff')}
-              className="col-span-2 flex items-center gap-1 text-left cursor-pointer hover:opacity-80"
+              className="flex items-center gap-1 text-left cursor-pointer hover:opacity-80"
               style={{ color: sortBy === 'diff' ? textPri : textSec }}
             >
               <span>Difficulty</span>
@@ -1264,7 +1341,23 @@ function ArenaPage({ theme, toggleTheme }) {
                 </span>
               )}
             </button>
-            <span className="col-span-2 text-right">Action</span>
+            <button
+              type="button"
+              onClick={() => handleSortClick('elo')}
+              className="flex items-center gap-1 text-left cursor-pointer hover:opacity-80"
+              style={{ color: sortBy === 'elo' ? textPri : textSec }}
+            >
+              <span>Elo</span>
+              {sortBy === 'elo' && (
+                <span
+                  className="material-symbols-outlined !text-[14px] sort-arrow-icon"
+                  style={{ transform: sortDir === 'desc' ? 'rotate(180deg)' : 'rotate(0deg)' }}
+                >
+                  arrow_upward
+                </span>
+              )}
+            </button>
+            <span className="text-right">Action</span>
           </div>
 
           {filtered.length === 0 ? (
@@ -1289,7 +1382,7 @@ function ArenaPage({ theme, toggleTheme }) {
                 return (
                   <div
                     key={q.id}
-                    className="arena-sort-row grid grid-cols-1 sm:grid-cols-12 items-center gap-4 px-4 py-3 rounded-xl transition-colors"
+                    className="arena-sort-row grid grid-cols-1 sm:grid-cols-[64px_minmax(0,1fr)_128px_88px_108px_136px] items-center gap-4 px-4 py-3 rounded-xl transition-colors"
                     style={{ animationDelay: `${Math.min(idx % PAGE_SIZE, 10) * 14}ms` }}
                     onMouseEnter={e => {
                       e.currentTarget.style.background = isDark
@@ -1300,11 +1393,11 @@ function ArenaPage({ theme, toggleTheme }) {
                       e.currentTarget.style.background = 'transparent';
                     }}
                   >
-                    <span className="hidden sm:block sm:col-span-1 text-[11px] font-mono font-medium" style={{ color: textSec }}>
+                    <span className="hidden sm:block text-[11px] font-mono font-medium" style={{ color: textSec }}>
                       {formatProblemCode(q)}
                     </span>
 
-                    <div className="sm:col-span-5 min-w-0">
+                    <div className="min-w-0">
                       <div className="flex items-center gap-2 min-w-0">
                         <h3 className="text-xs font-medium truncate" style={{ color: textPri }}>
                           {q.title}
@@ -1329,20 +1422,32 @@ function ArenaPage({ theme, toggleTheme }) {
                       </div>
                     </div>
 
-                    <div className="sm:col-span-2 text-xs truncate" style={{ color: textSec }}>
+                    <div className="text-xs truncate" style={{ color: textSec }}>
                       {q.topic}
                     </div>
 
-                    <div className="sm:col-span-2">
+                    <div className="flex items-center gap-2">
                       <span
                         className="inline-block text-[11px] font-medium px-2 py-0.5 rounded-md"
                         style={{ background: ds.bg, color: ds.color, border: `1px solid ${ds.border}` }}
                       >
                         {q.diff}
                       </span>
+                      {q.rating > 0 && (
+                        <span
+                          className="sm:hidden text-[11px] font-mono font-medium px-2 py-0.5 rounded-md"
+                          style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}
+                        >
+                          Elo - {q.rating}
+                        </span>
+                      )}
                     </div>
 
-                    <div className="sm:col-span-2 flex items-center sm:justify-end gap-2">
+                    <div className="hidden sm:block text-[11px] font-mono font-medium" style={{ color: q.rating > 0 ? textPri : textSec }}>
+                      {q.rating > 0 ? `Elo - ${q.rating}` : '—'}
+                    </div>
+
+                    <div className="flex items-center sm:justify-end gap-2">
                       <button
                         type="button"
                         disabled={isOpening}

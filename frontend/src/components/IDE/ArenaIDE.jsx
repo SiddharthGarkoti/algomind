@@ -714,6 +714,15 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                       {question.diff}
                     </span>
 
+                    {Number(question.rating) > 0 && (
+                      <span
+                        className="h-6 inline-flex items-center text-[11px] font-mono font-medium px-2 rounded-md"
+                        style={{ background: chipBg, color: textPri, border: `1px solid ${border}` }}
+                      >
+                        Elo - {question.rating}
+                      </span>
+                    )}
+
                     <button
                       type="button"
                       onClick={() => setShowHintModal(!showHintModal)}
@@ -723,14 +732,16 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                       <span>Hints</span>
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={() => setShowCompanyModal(!showCompanyModal)}
-                      className="h-6 inline-flex items-center gap-2 text-[11px] font-medium px-2 rounded-md cursor-pointer"
-                      style={{ background: chipBg, color: textSec, border: `1px solid ${border}` }}
-                    >
-                      <span>Companies</span>
-                    </button>
+                    {Array.isArray(question.companies) && question.companies.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowCompanyModal(!showCompanyModal)}
+                        className="h-6 inline-flex items-center gap-2 text-[11px] font-medium px-2 rounded-md cursor-pointer"
+                        style={{ background: chipBg, color: textSec, border: `1px solid ${border}` }}
+                      >
+                        <span>Companies</span>
+                      </button>
+                    )}
                   </div>
                 </div>
 
