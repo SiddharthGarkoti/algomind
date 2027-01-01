@@ -147,8 +147,13 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
   const [selectedQuizOpt, setSelectedQuizOpt] = useState(null);
   const [quizSubmitted, setQuizSubmitted] = useState(false);
 
+  const defaultModeForQ =
+    question?.platform === 'codeforces' || question?.platform === 'algomind'
+      ? 'standard'
+      : 'leetcode';
+
   const [language, setLanguage] = useState(() => defaultLangForQ);
-  const [codeMode, setCodeMode] = useState('leetcode'); // 'leetcode' | 'standard'
+  const [codeMode, setCodeMode] = useState(() => defaultModeForQ); // 'leetcode' | 'standard'
   const [tabs, setTabs] = useState(['Tab-1']);
   const [activeTab, setActiveTab] = useState('Tab-1');
 
@@ -198,13 +203,13 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
     try {
       const uid = user?.id || 'guest';
       const qKey = question?.slug || question?.id || 'scratchpad';
-      const saved = localStorage.getItem(`algomind_ide_draft_v2:${uid}:${qKey}:${defaultLangForQ}:leetcode`);
+      const saved = localStorage.getItem(`algomind_ide_draft_v2:${uid}:${qKey}:${defaultLangForQ}:${defaultModeForQ}`);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) return parsed;
       }
     } catch {}
-    return { 'Tab-1': getStarterFor(question, defaultLangForQ, 'leetcode') };
+    return { 'Tab-1': getStarterFor(question, defaultLangForQ, defaultModeForQ) };
   });
 
   // Restore saved draft when switching question, language, or mode
@@ -974,10 +979,12 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                         key={m.id}
                         type="button"
                         onClick={() => setCodeMode(m.id)}
-                        className="h-6 px-2 rounded-md text-[11px] font-medium cursor-pointer transition-colors"
+                        aria-pressed={active}
+                        className="h-6 px-2.5 rounded-md text-[11px] cursor-pointer transition-all duration-150"
                         style={{
-                          background: active ? chipBg : 'transparent',
-                          color: active ? textPri : textSec,
+                          background: active ? (isDark ? '#F4F4F5' : '#09090B') : 'transparent',
+                          color: active ? (isDark ? '#09090B' : '#FFFFFF') : textSec,
+                          fontWeight: active ? 600 : 500,
                         }}
                       >
                         {m.label}
