@@ -531,7 +531,7 @@ async function recordViolation(reason) {
   const remaining = state.maxStrikes - state.strikes;
   chrome.notifications.create(`strike_${now}`, {
     type: 'basic',
-    iconUrl: 'icons/icon48.png',
+    iconUrl: chrome.runtime.getURL('icons/icon48.png'),
     title: `AlgoMind Strike ${state.strikes}/${state.maxStrikes}`,
     message: remaining === 1
       ? `Final warning: ${reason}. Next violation forfeits the match.`
@@ -552,7 +552,7 @@ async function triggerForfeit(reason) {
   notifyAlgomindTab({ type: 'ALGOMIND_TRIGGER_FORFEIT', reason });
   chrome.notifications.create(`forfeit_${Date.now()}`, {
     type: 'basic',
-    iconUrl: 'icons/icon48.png',
+    iconUrl: chrome.runtime.getURL('icons/icon48.png'),
     title: 'AlgoMind Challenge Forfeited',
     message: `Match forfeited. Reason: ${reason}`,
     priority: 2,
