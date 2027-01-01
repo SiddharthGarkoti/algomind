@@ -7,7 +7,7 @@ import ArenaIDE from '../../components/IDE/ArenaIDE.jsx';
 import { ARENA_QUESTIONS } from '../../data/arenaQuestions.js';
 
 const DIFFS = ['All', 'Easy', 'Medium', 'Hard'];
-const PLATFORMS = ['All', 'LeetCode', 'Codeforces'];
+const PLATFORMS = ['All', 'LeetCode', 'Codeforces', 'AlgoMind'];
 const DIFF_RANK = { Easy: 1, Medium: 2, Hard: 3 };
 const PAGE_SIZE = 50;
 
@@ -68,6 +68,8 @@ function getBucketForSlug(slug) {
 // Module-level caches so navigating back to Arena or re-opening a bucket is instant
 let cachedIndex = null;
 let cachedIndexPromise = null;
+let cachedCfIndex = null;
+let cachedCfIndexPromise = null;
 const detailBucketCache = new Map();
 
 function loadArenaIndex() {
@@ -84,6 +86,22 @@ function loadArenaIndex() {
     .catch(() => null)
     .finally(() => { cachedIndexPromise = null; });
   return cachedIndexPromise;
+}
+
+function loadCodeforcesIndex() {
+  if (cachedCfIndex) return Promise.resolve(cachedCfIndex);
+  if (cachedCfIndexPromise) return cachedCfIndexPromise;
+  cachedCfIndexPromise = fetch('/data/arena-cf-index.json')
+    .then(r => (r.ok ? r.json() : null))
+    .then(data => {
+      if (data && Array.isArray(data.questions)) {
+        cachedCfIndex = data;
+      }
+      return cachedCfIndex;
+    })
+    .catch(() => null)
+    .finally(() => { cachedCfIndexPromise = null; });
+  return cachedCfIndexPromise;
 }
 
 async function loadQuestionDetail(slug) {
@@ -148,6 +166,7 @@ function ArenaPage({ theme, toggleTheme }) {
   const loadMoreRef = useRef(null);
 
   const [importedData, setImportedData] = useState(() => cachedIndex);
+  const [cfData, setCfData] = useState(() => cachedCfIndex);
   const [loadingBank, setLoadingBank] = useState(() => !cachedIndex);
 
   useEffect(() => {
@@ -161,6 +180,20 @@ function ArenaPage({ theme, toggleTheme }) {
     return () => { alive = false; };
   }, []);
 
+  // Lazy-load Codeforces official API catalog only when selected or opened directly
+  useEffect(() => {
+    const needCf = platformFilter === 'Codeforces' || (routeSlug && routeSlug.toLowerCase().startsWith('cf-'));
+    if (!needCf || cachedCfIndex) return;
+    let alive = true;
+    setLoadingBank(true);
+    loadCodeforcesIndex().then(data => {
+      if (!alive) return;
+      if (data) setCfData(data);
+      setLoadingBank(false);
+    });
+    return () => { alive = false; };
+  }, [platformFilter, routeSlug]);
+
   const allQuestions = useMemo(() => {
     const curated = ARENA_QUESTIONS.map(q => ({
       ...q,
@@ -168,23 +201,45 @@ function ArenaPage({ theme, toggleTheme }) {
       isLc: Boolean(q.slug),
       platform: (q.platform || 'leetcode').toLowerCase(),
     }));
+    const curatedSlugs = new Set(curated.map(q => String(q.slug || '').toLowerCase()));
     const extra = importedData?.questions;
-    if (!Array.isArray(extra) || extra.length === 0) return curated;
-    const mapped = extra.map(item => ({
-      id: item.id,
-      number: item.n,
-      title: item.t,
-      slug: item.s,
-      diff: item.d,
-      topic: item.tp,
-      tags: item.tg || [item.tp],
-      companies: item.c || [],
-      isLc: item.lc === 1,
-      platform: item.pf || 'leetcode',
-      isCurated: false,
-    }));
-    return [...curated, ...mapped];
-  }, [importedData]);
+    const mapped = Array.isArray(extra)
+      ? extra
+          .filter(item => !curatedSlugs.has(String(item.s || '').toLowerCase()))
+          .map(item => ({
+            id: item.id,
+            number: item.n,
+            title: item.t,
+            slug: item.s,
+            diff: item.d,
+            topic: item.tp,
+            tags: item.tg || [item.tp],
+            companies: item.c || [],
+            isLc: item.lc === 1,
+            platform: item.pf || 'leetcode',
+            isCurated: false,
+            externalUrl: item.u || (item.lc === 1 ? `https://leetcode.com/problems/${item.s}/` : null),
+          }))
+      : [];
+    const cfMapped = Array.isArray(cfData?.questions)
+      ? cfData.questions.map(item => ({
+          id: item.id,
+          number: item.n,
+          title: item.t,
+          slug: item.s,
+          diff: item.d,
+          topic: item.tp,
+          tags: item.tg || ['Codeforces'],
+          companies: [],
+          isLc: false,
+          platform: 'codeforces',
+          rating: item.r || 0,
+          externalUrl: item.u || null,
+          isCurated: false,
+        }))
+      : [];
+    return [...curated, ...mapped, ...cfMapped];
+  }, [importedData, cfData]);
 
   const allCompanies = useMemo(() => {
     const ordered = [];
@@ -393,6 +448,50 @@ function ArenaPage({ theme, toggleTheme }) {
         }
       } catch { }
 
+      // Lazy-load Codeforces problem on hard refresh of /arena/cf-...
+      if (routeSlug.toLowerCase().startsWith('cf-')) {
+        let alive = true;
+        loadCodeforcesIndex().then((cfIdx) => {
+          if (!alive) return;
+          const meta = cfIdx?.questions?.find(item => item.s.toLowerCase() === routeSlug.toLowerCase());
+          const cfUrl = meta?.u || `https://codeforces.com/problemset/problem/${routeSlug.replace(/^cf-/i, '').replace('-', '/')}`;
+          const title = meta?.t || routeSlug.toUpperCase();
+          handleSetSelected({
+            id: `imaira-${routeSlug}`,
+            number: meta?.n ?? 'CF',
+            title,
+            slug: routeSlug,
+            diff: meta?.d || 'Medium',
+            topic: meta?.tp || 'Arrays',
+            tags: meta?.tg || ['Codeforces'],
+            companies: [],
+            externalUrl: cfUrl,
+            platform: 'codeforces',
+            statement: `Codeforces problem **${title}**${meta?.r ? ` (Rating: ${meta.r})` : ''}.\n\nOpen the official problem page on Codeforces for the full statement and sample tests, then write and test your stdin/stdout solution in this IDE.`,
+            hints: [`Topics: ${(meta?.tg || ['Codeforces']).join(', ')}`],
+            examples: [],
+            constraints: [],
+            starterCode: {
+              python: `# ${title}\nimport sys\n\ndef solve():\n    data = sys.stdin.read().split()\n    # Write your solution here\n\nif __name__ == '__main__':\n    solve()\n`,
+              cpp: `// ${title}\n#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Write your solution here\n    return 0;\n}\n`,
+              java: `// ${title}\nimport java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        // Write your solution here\n    }\n}\n`,
+              javascript: `// ${title}\n'use strict';\nconst fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim().split(/\\s+/);\n// Write your solution here\n`,
+            },
+            standardStarterCode: null,
+            testCases: [{ id: 1, label: 'Case 1', paramName: 'stdin', inputValue: '', expectedOutput: '' }],
+            tcCount: null,
+            hasSuite: false,
+            solution: {
+              approach: meta?.tp || 'Approach',
+              timeComplexity: 'See Codeforces',
+              spaceComplexity: 'See Codeforces',
+              explanation: `Open ${cfUrl} for the official statement, samples, and editorial.`,
+            },
+          });
+        });
+        return () => { alive = false; };
+      }
+
       // Lazy-load from arena-index + detail shard on hard refresh of /arena/:slug
       let alive = true;
       Promise.all([loadArenaIndex(), loadQuestionDetail(routeSlug)]).then(([idxData, detail]) => {
@@ -452,6 +551,44 @@ function ArenaPage({ theme, toggleTheme }) {
     }
     setOpeningId(q.id);
     try {
+      if (q.platform === 'codeforces') {
+        const cfUrl = q.externalUrl || `https://codeforces.com/problemset/problem/${String(q.slug).replace(/^cf-/, '').replace('-', '/')}`;
+        const fullCf = {
+          id: `imaira-${q.slug}`,
+          number: q.number,
+          title: q.title,
+          slug: q.slug,
+          diff: q.diff,
+          topic: q.topic,
+          tags: q.tags,
+          companies: [],
+          externalUrl: cfUrl,
+          platform: 'codeforces',
+          statement: `Codeforces problem **${q.title}**${q.rating ? ` (Rating: ${q.rating})` : ''}.\n\nOpen the official problem page on Codeforces for the full statement and sample tests, then write and test your stdin/stdout solution in this IDE.`,
+          hints: [`Topics: ${(q.tags || []).join(', ')}`],
+          examples: [],
+          constraints: [],
+          starterCode: {
+            python: `# ${q.title}\nimport sys\n\ndef solve():\n    data = sys.stdin.read().split()\n    # Write your solution here\n\nif __name__ == '__main__':\n    solve()\n`,
+            cpp: `// ${q.title}\n#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Write your solution here\n    return 0;\n}\n`,
+            java: `// ${q.title}\nimport java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        // Write your solution here\n    }\n}\n`,
+            javascript: `// ${q.title}\n'use strict';\nconst fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim().split(/\\s+/);\n// Write your solution here\n`,
+          },
+          standardStarterCode: null,
+          testCases: [{ id: 1, label: 'Case 1', paramName: 'stdin', inputValue: '', expectedOutput: '' }],
+          tcCount: null,
+          hasSuite: false,
+          solution: {
+            approach: q.topic,
+            timeComplexity: 'See Codeforces',
+            spaceComplexity: 'See Codeforces',
+            explanation: `Open ${cfUrl} for the official statement, samples, and editorial.`,
+          },
+        };
+        handleSetSelected(fullCf);
+        navigate(`/arena/${q.slug}`);
+        return;
+      }
       const detail = await loadQuestionDetail(q.slug);
       const fullQ = {
         id: `imaira-${q.slug}`,

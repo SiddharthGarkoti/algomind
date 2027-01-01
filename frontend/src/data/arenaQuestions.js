@@ -1,7 +1,7 @@
 export const ARENA_QUESTIONS = [
   {
     id: 1,
-    number: 83,
+    number: 169,
     title: 'Majority Element-I',
     slug: 'majority-element',
     diff: 'Easy',
@@ -1196,7 +1196,7 @@ public:
   },
   {
     id: 11,
-    number: 175,
+    number: 184,
     title: 'Department Highest Salary (SQL)',
     slug: 'department-highest-salary',
     diff: 'Medium',
