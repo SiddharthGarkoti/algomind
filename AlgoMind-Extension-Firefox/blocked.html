@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blocked During Challenge — AlgoMind FP</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: linear-gradient(160deg, #0E0E10 0%, #09090B 55%, #060607 100%);
+      color: #F4F4F5;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+    .card {
+      width: 100%;
+      max-width: 440px;
+      padding: 32px 28px;
+      border-radius: 16px;
+      background: linear-gradient(145deg, #161619 0%, #121215 48%, #0E0E10 100%);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      text-align: center;
+    }
+    .icon-wrap {
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 16px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(217, 119, 119, 0.14);
+      border: 1px solid rgba(217, 119, 119, 0.32);
+      color: #D97777;
+    }
+    .badge {
+      display: inline-block;
+      margin-bottom: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: rgba(217, 119, 119, 0.12);
+      border: 1px solid rgba(217, 119, 119, 0.28);
+      color: #D97777;
+    }
+    h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+    .reason {
+      font-size: 13px;
+      line-height: 1.5;
+      color: #A1A1AA;
+      margin-bottom: 16px;
+    }
+    .meta {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #18181B;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+      color: #D4D4D8;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      margin-bottom: 20px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 36px;
+      padding: 0 18px;
+      border-radius: 8px;
+      border: none;
+      background: #F4F4F5;
+      color: #09090B;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn:hover { opacity: 0.9; }
+    .sub {
+      margin-top: 14px;
+      font-size: 11px;
+      color: #71717A;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="icon-wrap" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+        <line x1="9" y1="9" x2="15" y2="15"></line>
+        <line x1="15" y1="9" x2="9" y2="15"></line>
+      </svg>
+    </div>
+    <span class="badge">Fair Play Block</span>
+    <h1>Blocked During Active Challenge</h1>
+    <p id="reason-text" class="reason">AI assistants and AI browsers are blocked while an AlgoMind challenge is active.</p>
+    <div id="meta-box" class="meta">Strike recorded on your active match.</div>
+    <a id="return-btn" href="https://algomind-frontend-dvfp.onrender.com/challenges" class="btn">Back to AlgoMind</a>
+    <p class="sub">Close this tab or return to your problem page. Normal browsing resumes when the challenge ends.</p>
+  </main>
+  <script src="blocked.js"></script>
+</body>
+</html>

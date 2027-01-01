@@ -1,22 +1,23 @@
 {
   "manifest_version": 3,
   "name": "AlgoMind FP",
-  "version": "1.1.0",
-  "description": "Fair Play companion for AlgoMind challenges.",
+  "version": "1.2.0",
+  "description": "Fair Play companion for AlgoMind challenges. Blocks AI assistants during active matches and syncs practice progress.",
+  "homepage_url": "https://algomind-frontend-dvfp.onrender.com",
   "permissions": [
     "tabs",
-    "windows",
     "storage",
     "alarms",
-    "notifications",
-    "activeTab"
+    "notifications"
   ],
   "host_permissions": [
     "*://leetcode.com/*",
     "*://codeforces.com/*",
-    "*://localhost/*",
-    "*://127.0.0.1/*",
-    "*://*.onrender.com/*"
+    "https://algomind-frontend-dvfp.onrender.com/*",
+    "https://algomind-docker.onrender.com/*",
+    "https://algomind-backend-vl2n.onrender.com/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
   ],
   "externally_connectable": {
     "matches": [
@@ -32,9 +33,9 @@
   "content_scripts": [
     {
       "matches": [
-        "*://localhost/*",
-        "*://127.0.0.1/*",
-        "*://*.onrender.com/*"
+        "https://algomind-frontend-dvfp.onrender.com/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
       ],
       "js": ["content/algomind.js"],
       "run_at": "document_idle"

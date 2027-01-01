@@ -1,6 +1,6 @@
 # Terms of Service for AlgoMind & AlgoMind FP Extension
 
-*Last Updated: December 31, 2026*
+*Last Updated: January 1, 2027*
 
 By creating an account, accessing the AlgoMind web application, or installing the **AlgoMind FP** browser extension, you agree to these Terms of Service.
 
@@ -17,12 +17,13 @@ You agree **not** to:
 
 ## 3. Fair Play & Challenges
 - Participation in ranked rooms, The Gauntlet, and competitive 1v1 matches is voluntary and governed by fair play rules.
+- Using AI assistants, AI coding agents, AI-integrated browsers (such as Perplexity Comet, ChatGPT Atlas, Dia, Fellou, or Strawberry), or browser AI side panels (such as Gemini in Chrome, Reading Mode, or Edge Copilot) during an active enforced challenge is prohibited and may trigger automatic blocks and strikes.
 - You agree **not** to bypass, spoof, reverse-engineer, disable, or substitute a modified or fake copy of the **AlgoMind FP** extension during enforced challenges.
 - Violations may result in strikes, `DNF` status, disqualification, host-reviewed flags, or loss of rating/readmission privileges. Hosts retain discretion over readmission requests during active rooms.
 
 ## 4. Browser Extension (`AlgoMind FP`)
 - Outside active challenges, the optional extension may sync solved LeetCode and Codeforces problem slugs to your own AlgoMind account.
-- During active challenges, anti-cheat monitoring pauses practice sync and records only permitted focus events and aggregate activity counters (never key values or clipboard text), as described in [PRIVACY.md](PRIVACY.md).
+- During active challenges, anti-cheat monitoring pauses practice sync, blocks known AI assistant domains and AI browsers locally, monitors tab/side-panel focus events, and records only aggregate activity counters (never key values or clipboard text), as described in [PRIVACY.md](PRIVACY.md).
 
 ## 5. Third-Party Platforms
 - AlgoMind integrates with public stats and links from third-party platforms such as LeetCode and Codeforces. AlgoMind is not affiliated with, endorsed by, or responsible for those platforms, their availability, or their policies.

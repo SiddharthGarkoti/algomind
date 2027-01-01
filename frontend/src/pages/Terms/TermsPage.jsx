@@ -17,13 +17,14 @@ const SECTIONS = [
   {
     title: '3. Fair Play & Challenges',
     content: `• Ranked rooms, The Gauntlet, and competitive 1v1 matches are voluntary and governed by fair play rules.
+• Using AI assistants, AI coding agents, AI-integrated browsers (such as Perplexity Comet, ChatGPT Atlas, Dia, Fellou, or Strawberry), or browser AI side panels (such as Gemini in Chrome, Reading Mode, or Edge Copilot) during an active enforced challenge is prohibited and may trigger blocks and strikes.
 • You must not spoof, disable, modify, or replace the official AlgoMind FP extension with a fake copy during enforced challenges.
 • Rule violations may result in strikes, DNF status, disqualification, host-review flags, or rating impact. Hosts control readmission during active rooms.`,
   },
   {
     title: '4. AlgoMind FP Extension',
     content: `• Outside active challenges, the optional extension may sync solved LeetCode and Codeforces problem slugs to your AlgoMind account.
-• During active challenges, practice sync pauses and only fair play focus events and aggregate activity counters are collected (never key values or clipboard text). See the Privacy Policy for full details.`,
+• During active challenges, practice sync pauses, known AI assistant domains and AI browsers are blocked locally, tab/side-panel focus is monitored, and only aggregate activity counters are collected (never key values or clipboard text). See the Privacy Policy for full details.`,
   },
   {
     title: '5. Third-Party Platforms',
@@ -123,7 +124,7 @@ function TermsPage({ isDark, toggleTheme }) {
             Terms of Service
           </h1>
           <p className="text-xs mt-1.5" style={{ color: textSec }}>
-            Last updated: December 31, 2026 · AlgoMind &amp; AlgoMind FP Extension
+            Last updated: January 1, 2027 · AlgoMind &amp; AlgoMind FP Extension
           </p>
           <p className="text-[13px] leading-relaxed mt-4" style={{ color: textSec }}>
             Rules for using AlgoMind, live challenges, and the AlgoMind FP extension. Read alongside our{' '}

@@ -11,10 +11,11 @@ const SECTIONS = [
   },
   {
     title: '2. AlgoMind FP Browser Extension',
-    content: `Installing the optional AlgoMind FP extension enables two distinct behaviors:
-• Fair Play anti-cheat (active challenges only): When a live AlgoMind challenge is running, the extension monitors tab and window focus, window minimize/resize, incognito usage, restricted solution/editorial paths on LeetCode and Codeforces, and extension heartbeats to enforce challenge rules and record strikes. It remains idle outside active challenges and does not interfere with normal browsing or contests.
+    content: `Installing the optional AlgoMind FP extension enables three strictly scoped behaviors:
+• Fair Play & AI Blocking (active challenges only): When a live AlgoMind challenge is running, the extension checks tab and window focus, incognito usage, restricted solution/editorial paths on LeetCode and Codeforces, a fixed local blocklist of AI assistant domains (e.g., Gemini, ChatGPT, Claude, Perplexity, Copilot, DeepSeek, Grok, Cursor), AI-integrated browser signatures (e.g., Perplexity Comet, ChatGPT Atlas, Dia, Fellou, Strawberry), visible injected AI overlays, and focus loss while the tab remains visible (to flag side panels such as Gemini in Chrome or Reading Mode). Blocked AI tabs redirect to a local extension block page and record a strike. No browsing history is stored or uploaded. Outside active challenges, the extension remains idle and never blocks browsing or contests.
 • Challenge activity review telemetry (active challenges only — zero keylogging): During an active challenge, on supported LeetCode and Codeforces problem pages, the extension tracks only aggregate metadata to help hosts spot suspicious cross-device or instant submissions: when the problem was opened (timestamp), whether a Solved tick was already visible on load (boolean), total edit/key event count (integer), and total paste event count (integer). We NEVER read, log, or transmit key values (e.key), typed characters, passwords, source code text, or clipboard contents. These counters are cleared automatically when the challenge ends and are shown only as host review flags (not automatic bans).
-• Background solved-problem syncing (practice only, paused during challenges): When you open or submit a problem on LeetCode or Codeforces outside of an active challenge, the extension checks the visible problem header or submission verdict locally in your browser (without making extra API requests to third-party platforms) and silently records solved problem slugs to your own signed-in AlgoMind account database, Redis cache, and browser cache. No browsing history, page contents, keystrokes, or unrelated websites are collected.`,
+• Background solved-problem syncing (practice only, paused during challenges): When you open or submit a problem on LeetCode or Codeforces outside of an active challenge, the extension checks the visible problem header or submission verdict locally in your browser (without making extra API requests to third-party platforms) and silently records solved problem slugs to your own signed-in AlgoMind account database, Redis cache, and browser cache. No browsing history, page contents, keystrokes, or unrelated websites are collected.
+• Content script scope: Scripts execute only on algomind-frontend-dvfp.onrender.com (plus localhost/127.0.0.1 for local dev), leetcode.com, and codeforces.com.`,
   },
   {
     title: '3. How We Use Your Information',
@@ -154,7 +155,7 @@ function PrivacyPage({ isDark, toggleTheme }) {
             Privacy Policy
           </h1>
           <p className="text-xs mt-1.5" style={{ color: textSec }}>
-            Last updated: December 31, 2026 · AlgoMind &amp; AlgoMind FP Extension
+            Last updated: January 1, 2027 · AlgoMind &amp; AlgoMind FP Extension
           </p>
           <p className="text-[13px] leading-relaxed mt-4" style={{ color: textSec }}>
             This policy explains what data AlgoMind and the optional AlgoMind FP browser extension collect, how it is cached and stored, and how you can manage or delete it.

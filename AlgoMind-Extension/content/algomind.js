@@ -13,7 +13,7 @@ const log = (...args) => DEBUG && console.log('[AlgoMind CS]', ...args);
 const sentinel = document.createElement('div');
 sentinel.id = '__algomind_extension_installed__';
 sentinel.style.display = 'none';
-sentinel.setAttribute('data-version', '1.1.0');
+sentinel.setAttribute('data-version', '1.2.0');
 document.documentElement.appendChild(sentinel);
 log('Sentinel injected for React detection.');
 
@@ -85,7 +85,7 @@ window.addEventListener('message', (event) => {
             type: 'ALGOMIND_PONG',
             installed: true,
             id: resp?.id || chrome.runtime.id,
-            version: resp?.version || '1.1.0',
+            version: resp?.version || '1.2.0',
           }, '*');
         });
       } catch {}
@@ -175,5 +175,59 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     sendResponse({ type: 'ALGOMIND_PONG', installed: true });
   }
 });
+
+// ─── 5. Active-Challenge AI Browser & Side-Panel Guard (AlgoMind Tab) ──────────
+const AI_BROWSER_PATTERNS = [
+  { name: 'Perplexity Comet', re: /\bcomet\b/i },
+  { name: 'ChatGPT Atlas', re: /\bchatgpt[\s_-]*atlas\b/i },
+  { name: 'Dia Browser', re: /\bdia\/\d|\bdiabrowser\b/i },
+  { name: 'Fellou AI Browser', re: /\bfellou\b/i },
+  { name: 'Strawberry AI Browser', re: /\bstrawberry\b/i },
+  { name: 'SigmaOS', re: /\bsigmaos\b/i },
+];
+
+let lastAiBrowserStrikeAt = 0;
+
+function detectAiBrowserOnApp() {
+  try {
+    const ua = navigator.userAgent || '';
+    const brands = Array.isArray(navigator.userAgentData?.brands)
+      ? navigator.userAgentData.brands.map((b) => b?.brand || '').join(' ')
+      : '';
+    const combined = `${ua} ${brands}`;
+    for (const entry of AI_BROWSER_PATTERNS) {
+      if (entry.re.test(combined)) return entry.name;
+    }
+  } catch { }
+  return null;
+}
+
+function checkAiBrowserDuringChallenge() {
+  if (!chrome.runtime?.id) return;
+  try {
+    chrome.storage.local.get('algomind_state', (data) => {
+      if (chrome.runtime.lastError) return;
+      const s = data?.algomind_state;
+      const isActive = Boolean(
+        s?.active === true &&
+        s?.partyCode &&
+        s?.lastHeartbeat &&
+        (Date.now() - s.lastHeartbeat < 30_000)
+      );
+      if (!isActive) return;
+      const aiBrowser = detectAiBrowserOnApp();
+      if (!aiBrowser) return;
+      const now = Date.now();
+      if (now - lastAiBrowserStrikeAt < 10_000) return;
+      lastAiBrowserStrikeAt = now;
+      safeSendToBackground(
+        { type: 'ALGOMIND_PLATFORM_VIOLATION', reason: `AI browser blocked during challenge: ${aiBrowser}` },
+        'ai-browser'
+      );
+    });
+  } catch { }
+}
+
+setInterval(checkAiBrowserDuringChallenge, 5000);
 
 log('AlgoMind bridge content script ready.');

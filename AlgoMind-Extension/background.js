@@ -35,6 +35,107 @@ const RESTRICTED_PATH_REGEX = {
   'atcoder.jp': /(^|\/)(editorial|standings)(\/|$)/i,
 };
 
+// AI assistant & coding agent domains blocked and flagged ONLY during active challenges
+const AI_BLOCKED_DOMAINS = [
+  'gemini.google.com',
+  'aistudio.google.com',
+  'bard.google.com',
+  'notebooklm.google.com',
+  'idx.google.com',
+  'jules.google.com',
+  'chatgpt.com',
+  'chat.openai.com',
+  'operator.chatgpt.com',
+  'openai.com',
+  'sora.com',
+  'claude.ai',
+  'anthropic.com',
+  'perplexity.ai',
+  'labs.perplexity.ai',
+  'copilot.microsoft.com',
+  'copilot.github.com',
+  'deepseek.com',
+  'grok.com',
+  'x.ai',
+  'poe.com',
+  'phind.com',
+  'you.com',
+  'meta.ai',
+  'mistral.ai',
+  'cohere.com',
+  'groq.com',
+  'qwen.ai',
+  'moonshot.cn',
+  'manus.im',
+  'genspark.ai',
+  'character.ai',
+  'blackbox.ai',
+  'cursor.com',
+  'v0.dev',
+  'bolt.new',
+  'lovable.dev',
+  'devin.ai',
+  'windsurf.com',
+  'codeium.com',
+  'tabnine.com',
+  'replit.com',
+  'sourcegraph.com',
+];
+
+const AI_BLOCKED_PATH_RULES = [
+  { domain: 'bing.com', regex: /^\/(chat|copilot)(\/|$)/i, label: 'Microsoft Copilot (Bing)' },
+  { domain: 'github.com', regex: /^\/(features\/copilot|copilot)(\/|$)/i, label: 'GitHub Copilot' },
+  { domain: 'huggingface.co', regex: /^\/chat(\/|$)/i, label: 'HuggingChat' },
+];
+
+const AI_BROWSER_INTERNAL_PREFIXES = [
+  'chrome://glic',
+  'chrome://read-anything',
+  'chrome://gemini',
+  'edge://sidebar',
+  'edge://copilot',
+  'comet://',
+];
+
+function detectBlockedAiTarget(url) {
+  if (!url || typeof url !== 'string') return null;
+  const lower = url.toLowerCase();
+  if (lower.startsWith(chrome.runtime.getURL('blocked.html').toLowerCase())) return null;
+  for (const prefix of AI_BROWSER_INTERNAL_PREFIXES) {
+    if (lower.startsWith(prefix)) return prefix.replace(/[:/]+$/, '');
+  }
+  const u = parseUrlSafe(url);
+  if (!u || (u.protocol !== 'https:' && u.protocol !== 'http:')) return null;
+  const host = u.hostname.toLowerCase();
+  for (const d of AI_BLOCKED_DOMAINS) {
+    if (hostMatchesDomain(host, d)) return d;
+  }
+  const path = (u.pathname || '').toLowerCase();
+  for (const rule of AI_BLOCKED_PATH_RULES) {
+    if (hostMatchesDomain(host, rule.domain) && rule.regex.test(path)) return rule.label;
+  }
+  return null;
+}
+
+function isBlockedPageUrl(url) {
+  if (!url || typeof url !== 'string') return false;
+  return url.startsWith(chrome.runtime.getURL('blocked.html'));
+}
+
+async function blockTabAndStrike(tabId, targetLabel, reason) {
+  if (!state.active) return;
+  await recordViolation(reason);
+  if (!tabId) return;
+  const blockedUrl = chrome.runtime.getURL(
+    `blocked.html?site=${encodeURIComponent(targetLabel)}&reason=${encodeURIComponent(reason)}&strikes=${encodeURIComponent(String(state.strikes))}&max=${encodeURIComponent(String(state.maxStrikes))}`,
+  );
+  try {
+    await chrome.tabs.update(tabId, { url: blockedUrl });
+  } catch (e) {
+    log('Failed to redirect blocked tab:', e?.message || e);
+  }
+}
+
 // Allowed exact hostnames for AlgoMind web app (prevents *.onrender.com or query-string spoofing)
 const ALGOMIND_HOST_EXACT = new Set([
   'localhost',
@@ -491,10 +592,26 @@ function isAlgomindUrl(url) {
 
 function isBenignBrowserUrl(url) {
   if (!url) return true;
-  return url === 'about:blank' || url.startsWith('chrome://newtab') || url.startsWith('edge://newtab');
+  return (
+    url === 'about:blank' ||
+    url === 'about:newtab' ||
+    url === 'about:home' ||
+    url.startsWith('chrome://newtab') ||
+    url.startsWith('edge://newtab') ||
+    isBlockedPageUrl(url)
+  );
 }
 
-function evaluateActiveTabUrl(url) {
+function evaluateActiveTabUrl(url, tabId = null) {
+  if (isBlockedPageUrl(url)) {
+    clearContinuousViolation();
+    return;
+  }
+  const aiTarget = detectBlockedAiTarget(url);
+  if (aiTarget) {
+    blockTabAndStrike(tabId, aiTarget, `AI assistant blocked during challenge: ${aiTarget}`);
+    return;
+  }
   if (isAlgomindUrl(url)) {
     clearContinuousViolation();
     return;
@@ -585,6 +702,15 @@ chrome.tabs.onActivated.addListener(async ({ tabId }) => {
 
   // AlgoMind tab itself — always fine
   if (tabId === state.algomindTabId) { clearContinuousViolation(); return; }
+  if (isBlockedPageUrl(url)) { clearContinuousViolation(); return; }
+
+  // Block AI assistants & AI browser internal pages immediately
+  const aiTarget = detectBlockedAiTarget(url);
+  if (aiTarget) {
+    blockTabAndStrike(tabId, aiTarget, `AI assistant blocked during challenge: ${aiTarget}`);
+    return;
+  }
+
   if (isAlgomindUrl(url)) { clearContinuousViolation(); return; }
 
   // Whitelisted coding platforms — never a violation unless restricted path
@@ -624,6 +750,11 @@ chrome.tabs.onCreated.addListener((tab) => {
     if (!fresh) return;
 
     const url = fresh.url || '';
+    const aiTarget = detectBlockedAiTarget(url);
+    if (aiTarget) {
+      blockTabAndStrike(tab.id, aiTarget, `AI assistant blocked during challenge: ${aiTarget}`);
+      return;
+    }
     if (isAlgomindUrl(url)) return;
     if (isWhitelistedUrl(url)) return;
     if (isBenignBrowserUrl(url)) return;
@@ -638,6 +769,15 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   if (!changeInfo.url && changeInfo.status !== 'complete') return;
 
   const url = changeInfo.url || tab.url || '';
+  if (isBlockedPageUrl(url)) return;
+
+  // Immediately block & strike AI assistant domains in ANY tab during active challenge
+  const aiTarget = detectBlockedAiTarget(url);
+  if (aiTarget) {
+    state.pendingTabIds.delete(tabId);
+    blockTabAndStrike(tabId, aiTarget, `AI assistant blocked during challenge: ${aiTarget}`);
+    return;
+  }
 
   // Pending tab resolved to a coding platform
   if (state.pendingTabIds.has(tabId) && isWhitelistedUrl(url)) {
@@ -702,7 +842,7 @@ chrome.windows.onFocusChanged.addListener(async (windowId) => {
     return;
   }
   if (activeTab && activeTab.id !== state.algomindTabId) {
-    evaluateActiveTabUrl(activeTab.url || '');
+    evaluateActiveTabUrl(activeTab.url || '', activeTab.id);
   } else {
     clearContinuousViolation();
   }
@@ -739,7 +879,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       return true;
 
     case 'ALGOMIND_PING':
-      sendResponse({ type: 'ALGOMIND_PONG', installed: true, id: chrome.runtime.id, version: '1.1.0', verified: true });
+      sendResponse({ type: 'ALGOMIND_PONG', installed: true, id: chrome.runtime.id, version: '1.2.0', verified: true });
       break;
 
     case 'ALGOMIND_STATE_REQUEST':
@@ -870,7 +1010,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 });
 
 // ─── External Message Listener (externally_connectable — anti-spoof channel) ──
-chrome.runtime.onMessageExternal.addListener((msg, sender, sendResponse) => {
+if (chrome.runtime?.onMessageExternal) chrome.runtime.onMessageExternal.addListener((msg, sender, sendResponse) => {
   if (!sender?.url || !isAlgomindUrl(sender.url)) {
     sendResponse({ ok: false, error: 'unauthorized_origin' });
     return false;
@@ -883,7 +1023,7 @@ chrome.runtime.onMessageExternal.addListener((msg, sender, sendResponse) => {
         installed: true,
         verified: true,
         id: chrome.runtime.id,
-        version: '1.1.0',
+        version: '1.2.0',
       });
       return false;
 

@@ -466,9 +466,11 @@ document.addEventListener('click', (e) => {
   }
 }, true);
 
-document.addEventListener('submit', (e) => {
+document.addEventListener('submit', () => {
   if (currentPlatform() === 'codeforces.com' && getCodeforcesProblemInfo()) {
-    armCodeforcesSubmit();
+    getChallengeActiveState((isActive) => {
+      if (!isActive) armCodeforcesSubmit();
+    });
   }
 }, true);
 
@@ -680,6 +682,106 @@ getChallengeActiveState((isActive) => {
   if (!isActive) hideWarningOverlay();
 });
 
+// ─── AI Browser / Gemini / Comet Overlay & Side-Panel Guard (Active Challenge Only) ─
+const AI_BROWSER_PATTERNS = [
+  { name: 'Perplexity Comet', re: /\bcomet\b/i },
+  { name: 'ChatGPT Atlas', re: /\bchatgpt[\s_-]*atlas\b/i },
+  { name: 'Dia Browser', re: /\bdia\/\d|\bdiabrowser\b/i },
+  { name: 'Fellou AI Browser', re: /\bfellou\b/i },
+  { name: 'Strawberry AI Browser', re: /\bstrawberry\b/i },
+  { name: 'SigmaOS', re: /\bsigmaos\b/i },
+];
+
+const AI_DOM_SELECTORS = [
+  { name: 'Chrome Gemini overlay', sel: '#glic-overlay, [data-glic], iframe[src*="glic"], iframe[src*="gemini.google.com"]' },
+  { name: 'Reading Mode AI panel', sel: 'read-anything-app, [data-read-anything]' },
+  { name: 'Perplexity Comet assistant', sel: '[data-perplexity-comet], [data-comet-assistant], comet-sidebar, iframe[src*="perplexity.ai"]' },
+  { name: 'ChatGPT / AI assistant overlay', sel: 'chatgpt-atlas-sidebar, iframe[src*="chatgpt.com"], iframe[src*="claude.ai"], [aria-label*="Comet Assistant" i]' },
+];
+
+let lastAiCheckStrikeAt = 0;
+let sidePanelBlurTimer = null;
+let lastSidePanelStrikeAt = 0;
+const AI_CHECK_COOLDOWN_MS = 8000;
+const SIDE_PANEL_BLUR_MS = 1200;
+const SIDE_PANEL_COOLDOWN_MS = 5000;
+
+function detectAiBrowserName() {
+  try {
+    const ua = navigator.userAgent || '';
+    const brands = Array.isArray(navigator.userAgentData?.brands)
+      ? navigator.userAgentData.brands.map((b) => b?.brand || '').join(' ')
+      : '';
+    const combined = `${ua} ${brands}`;
+    for (const entry of AI_BROWSER_PATTERNS) {
+      if (entry.re.test(combined)) return entry.name;
+    }
+  } catch { }
+  return null;
+}
+
+function detectInjectedAiOverlay() {
+  for (const item of AI_DOM_SELECTORS) {
+    try {
+      const el = document.querySelector(item.sel);
+      if (!el) continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) return item.name;
+    } catch { }
+  }
+  return null;
+}
+
+function runAiGuardCheck() {
+  getChallengeActiveState((isActive) => {
+    if (!isActive) return;
+    const now = Date.now();
+    if (now - lastAiCheckStrikeAt < AI_CHECK_COOLDOWN_MS) return;
+
+    const aiBrowser = detectAiBrowserName();
+    if (aiBrowser) {
+      lastAiCheckStrikeAt = now;
+      showWarningOverlay(`${aiBrowser} is blocked during active AlgoMind challenges. Switch to a standard browser (Chrome, Firefox, Edge, Brave, or Safari).`);
+      reportViolation(`AI browser detected during challenge: ${aiBrowser}`);
+      return;
+    }
+
+    const aiOverlay = detectInjectedAiOverlay();
+    if (aiOverlay) {
+      lastAiCheckStrikeAt = now;
+      showWarningOverlay(`${aiOverlay} detected. Disable browser AI assistants during active challenges.`);
+      reportViolation(`AI assistant overlay detected: ${aiOverlay}`);
+    }
+  });
+}
+
+// Detect focus leaving the page into a native side panel (e.g. Chrome Gemini / Reading Mode / Copilot)
+// while the tab itself remains visible. Only active during opted-in challenges.
+window.addEventListener('blur', () => {
+  if (sidePanelBlurTimer) clearTimeout(sidePanelBlurTimer);
+  sidePanelBlurTimer = setTimeout(() => {
+    sidePanelBlurTimer = null;
+    if (document.visibilityState !== 'visible' || document.hasFocus()) return;
+    const now = Date.now();
+    if (now - lastSidePanelStrikeAt < SIDE_PANEL_COOLDOWN_MS) return;
+    getChallengeActiveState((isActive) => {
+      if (!isActive) return;
+      lastSidePanelStrikeAt = Date.now();
+      reportViolation('Focus moved to browser side panel or AI overlay (e.g. Gemini / Reading Mode)');
+    });
+  }, SIDE_PANEL_BLUR_MS);
+});
+
+window.addEventListener('focus', () => {
+  if (sidePanelBlurTimer) {
+    clearTimeout(sidePanelBlurTimer);
+    sidePanelBlurTimer = null;
+  }
+});
+
+setInterval(runAiGuardCheck, 3000);
+
 // ─── Initial Check ─────────────────────────────────────────────────────────────
 runCheck();
+runAiGuardCheck();
 log('Platform monitor active on:', window.location.hostname);

@@ -1,0 +1,84 @@
+{
+  "manifest_version": 3,
+  "name": "AlgoMind FP",
+  "version": "1.2.0",
+  "description": "Fair Play companion for AlgoMind challenges. Blocks AI assistants during active matches and syncs practice progress.",
+  "homepage_url": "https://algomind-frontend-dvfp.onrender.com",
+  "permissions": [
+    "tabs",
+    "storage",
+    "alarms",
+    "notifications"
+  ],
+  "host_permissions": [
+    "*://leetcode.com/*",
+    "*://codeforces.com/*",
+    "https://algomind-frontend-dvfp.onrender.com/*",
+    "https://algomind-docker.onrender.com/*",
+    "https://algomind-backend-vl2n.onrender.com/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ],
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://algomind-frontend-dvfp.onrender.com/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "js": [
+        "content/algomind.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "*://leetcode.com/*",
+        "*://codeforces.com/*"
+      ],
+      "js": [
+        "content/platforms.js"
+      ],
+      "css": [
+        "content/platform-overlay.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "content/platform-overlay.css"
+      ],
+      "matches": [
+        "*://leetcode.com/*",
+        "*://codeforces.com/*"
+      ]
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "algomind-fp@algomind.app",
+      "strict_min_version": "121.0"
+    }
+  }
+}
