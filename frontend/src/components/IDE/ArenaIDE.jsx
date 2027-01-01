@@ -1071,31 +1071,50 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                     {testCases.map((tc, idx) => {
                       const active = activeCaseIndex === idx;
                       return (
-                        <button
-                          key={tc.id}
-                          type="button"
-                          onClick={() => { setActiveCaseIndex(idx); setTestResult(null); }}
-                          className="h-6 px-2 rounded-md text-[11px] font-medium cursor-pointer shrink-0"
-                          style={{
-                            background: active ? chipBg : 'transparent',
-                            color: active ? textPri : textSec,
-                            border: `1px solid ${active ? border : 'transparent'}`,
-                          }}
-                        >
-                          {tc.label}
-                        </button>
+                        <div key={tc.id} className="flex items-center shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => { setActiveCaseIndex(idx); setTestResult(null); }}
+                            className="h-6 px-2 rounded-md text-[11px] font-medium cursor-pointer shrink-0 flex items-center gap-1"
+                            style={{
+                              background: active ? chipBg : 'transparent',
+                              color: active ? textPri : textSec,
+                              border: `1px solid ${active ? border : 'transparent'}`,
+                            }}
+                          >
+                            <span>{tc.label}</span>
+                            {testCases.length > 1 && active && (
+                              <span
+                                role="button"
+                                tabIndex={0}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  const next = testCases.filter((_, i) => i !== idx);
+                                  setTestCases(next);
+                                  setActiveCaseIndex(Math.max(0, idx - 1));
+                                  setTestResult(null);
+                                }}
+                                className="opacity-60 hover:opacity-100 leading-none"
+                                title="Remove case"
+                              >
+                                ×
+                              </span>
+                            )}
+                          </button>
+                        </div>
                       );
                     })}
                     <button
                       type="button"
                       onClick={() => {
-                        const baseParams = parseTestCaseParams(currentCase).map(p => ({ name: p.name, value: p.value }));
+                        const baseParams = parseTestCaseParams(currentCase).map(p => ({ name: p.name, value: '' }));
                         const serialized = serializeTestCaseParams(baseParams);
                         const newCase = {
                           id: Date.now(),
                           label: `Case ${testCases.length + 1}`,
                           ...serialized,
                           expectedOutput: '',
+                          isCustom: true,
                         };
                         setTestCases(prev => [...prev, newCase]);
                         setActiveCaseIndex(testCases.length);
@@ -1103,7 +1122,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                       }}
                       className="h-6 px-2 rounded-md text-xs cursor-pointer shrink-0"
                       style={{ color: textSec }}
-                      title="Add test case"
+                      title="Add custom test case"
                     >
                       +
                     </button>
@@ -1111,12 +1130,23 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                 )}
               </div>
 
-              <span
-                className="material-symbols-outlined !text-[16px] transition-transform"
-                style={{ color: textSec, transform: isTestCollapsed ? 'rotate(180deg)' : 'none' }}
-              >
-                expand_more
-              </span>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); if (isTestCollapsed) setIsTestCollapsed(false); handleRun(); }}
+                  disabled={running}
+                  className="h-6 px-2.5 rounded-md text-[11px] font-medium cursor-pointer border disabled:opacity-50"
+                  style={{ background: chipBg, color: textPri, borderColor: border }}
+                >
+                  {running ? 'Running' : 'Test'}
+                </button>
+                <span
+                  className="material-symbols-outlined !text-[16px] transition-transform"
+                  style={{ color: textSec, transform: isTestCollapsed ? 'rotate(180deg)' : 'none' }}
+                >
+                  expand_more
+                </span>
+              </div>
             </div>
 
             {!isTestCollapsed && (
@@ -1218,6 +1248,31 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                         />
                       </div>
                     ))}
+                    {!isBlankMode && (
+                      <div
+                        className="px-3 py-2 rounded-lg border space-y-1"
+                        style={{ background: codeSurface, borderColor: border }}
+                      >
+                        <label
+                          className="block text-[11px] font-mono font-medium"
+                          style={{ color: textSec }}
+                        >
+                          expected (optional) =
+                        </label>
+                        <input
+                          type="text"
+                          value={currentCase?.expectedOutput || ''}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setTestCases(prev => prev.map((tc, idx) => (idx === activeCaseIndex ? { ...tc, expectedOutput: val } : tc)));
+                          }}
+                          placeholder="Leave blank to inspect raw output"
+                          className="w-full bg-transparent font-mono text-[13px] outline-none"
+                          style={{ color: textPri }}
+                          spellCheck={false}
+                        />
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

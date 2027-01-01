@@ -8,8 +8,16 @@ import { ARENA_QUESTIONS } from '../../data/arenaQuestions.js';
 
 const DIFFS = ['All', 'Easy', 'Medium', 'Hard'];
 const PLATFORMS = ['All', 'LeetCode', 'Codeforces', 'AlgoMind'];
+const PLATFORM_SUFFIX = { leetcode: 'L', codeforces: 'C', algomind: 'A' };
+const PLATFORM_ORDER = { leetcode: 0, codeforces: 1, algomind: 2 };
 const DIFF_RANK = { Easy: 1, Medium: 2, Hard: 3 };
 const PAGE_SIZE = 50;
+
+function formatProblemCode(q) {
+  const pf = String(q.platform || 'leetcode').toLowerCase();
+  const suffix = PLATFORM_SUFFIX[pf] || 'L';
+  return `${q.number}${suffix}`;
+}
 
 const DATA_STRUCTURES = [
   'Arrays', 'Strings', 'Linked List', 'Stack', 'Queue', 'Hash Table',
@@ -180,18 +188,28 @@ function ArenaPage({ theme, toggleTheme }) {
     return () => { alive = false; };
   }, []);
 
-  // Lazy-load Codeforces official API catalog only when selected or opened directly
+  // Load Codeforces index seamlessly after initial index (so `1L, 1C, 1A` interleave cleanly in `All`)
   useEffect(() => {
-    const needCf = platformFilter === 'Codeforces' || (routeSlug && routeSlug.toLowerCase().startsWith('cf-'));
-    if (!needCf || cachedCfIndex) return;
+    if (cachedCfIndex) return;
     let alive = true;
-    setLoadingBank(true);
-    loadCodeforcesIndex().then(data => {
-      if (!alive) return;
-      if (data) setCfData(data);
-      setLoadingBank(false);
-    });
-    return () => { alive = false; };
+    const kick = () => {
+      loadCodeforcesIndex().then(data => {
+        if (!alive) return;
+        if (data) setCfData(data);
+      });
+    };
+    const needNow = platformFilter === 'Codeforces' || (routeSlug && routeSlug.toLowerCase().startsWith('cf-'));
+    if (needNow) {
+      setLoadingBank(true);
+      loadCodeforcesIndex().then(data => {
+        if (!alive) return;
+        if (data) setCfData(data);
+        setLoadingBank(false);
+      });
+      return () => { alive = false; };
+    }
+    const timer = setTimeout(kick, 400);
+    return () => { alive = false; clearTimeout(timer); };
   }, [platformFilter, routeSlug]);
 
   const allQuestions = useMemo(() => {
@@ -720,7 +738,8 @@ function ArenaPage({ theme, toggleTheme }) {
       const matchDiff = diffFilter === 'All' || q.diff === diffFilter;
       const matchPlatform = platformFilter === 'All' || String(q.platform || 'leetcode').toLowerCase() === platformFilter.toLowerCase();
       const matchCompany = companyFilter === 'All' || (q.companies || []).some(c => String(c).toLowerCase() === companyFilter.toLowerCase());
-      const matchSearch = !qLower || q.title.toLowerCase().includes(qLower) || String(q.number).includes(qLower);
+      const code = formatProblemCode(q).toLowerCase();
+      const matchSearch = !qLower || q.title.toLowerCase().includes(qLower) || String(q.number).includes(qLower) || code === qLower || code.includes(qLower);
       return matchTopic && matchDiff && matchPlatform && matchCompany && matchSearch;
     });
 
@@ -728,18 +747,21 @@ function ArenaPage({ theme, toggleTheme }) {
     return [...list].sort((a, b) => {
       if (sortBy === 'diff') {
         const diffDelta = (DIFF_RANK[a.diff] || 0) - (DIFF_RANK[b.diff] || 0);
-        return diffDelta !== 0 ? diffDelta * dir : (a.number - b.number) * dir;
-      }
-      if (sortBy === 'title') {
-        return a.title.localeCompare(b.title) * dir;
-      }
-      if (sortBy === 'company') {
+        if (diffDelta !== 0) return diffDelta * dir;
+      } else if (sortBy === 'title') {
+        const t = a.title.localeCompare(b.title);
+        if (t !== 0) return t * dir;
+      } else if (sortBy === 'company') {
         const ca = a.companies?.[0] || 'zzz';
         const cb = b.companies?.[0] || 'zzz';
         const cmp = ca.localeCompare(cb);
-        return cmp !== 0 ? cmp * dir : (a.number - b.number) * dir;
+        if (cmp !== 0) return cmp * dir;
       }
-      return (a.number - b.number) * dir;
+      const numDelta = (Number(a.number) || 0) - (Number(b.number) || 0);
+      if (numDelta !== 0) return numDelta * dir;
+      const pa = PLATFORM_ORDER[String(a.platform || 'leetcode').toLowerCase()] ?? 9;
+      const pb = PLATFORM_ORDER[String(b.platform || 'leetcode').toLowerCase()] ?? 9;
+      return (pa - pb) * dir;
     });
   }, [allQuestions, topicFilter, diffFilter, platformFilter, companyFilter, search, sortBy, sortDir]);
 
@@ -1182,8 +1204,8 @@ function ArenaPage({ theme, toggleTheme }) {
                       e.currentTarget.style.background = 'transparent';
                     }}
                   >
-                    <span className="hidden sm:block sm:col-span-1 text-[11px] font-mono" style={{ color: textSec }}>
-                      {String(q.number).padStart(2, '0')}
+                    <span className="hidden sm:block sm:col-span-1 text-[11px] font-mono font-medium" style={{ color: textSec }}>
+                      {formatProblemCode(q)}
                     </span>
 
                     <div className="sm:col-span-5 min-w-0">
