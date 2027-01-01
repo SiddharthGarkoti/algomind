@@ -793,7 +793,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                       className="plan-btn-flow inline-flex items-center gap-2 h-8 px-4 rounded-lg text-xs font-semibold"
                       style={{ background: btnBg, color: btnFg, border: btnBorder }}
                     >
-                      <span>Open on {question.platform === 'codeforces' ? 'Codeforces' : 'LeetCode'}</span>
+                      <span>{question.platform === 'codeforces' ? 'Solve on Codeforces' : 'Open on LeetCode'}</span>
                       <span className="material-symbols-outlined !text-[14px]">open_in_new</span>
                     </a>
                   </div>

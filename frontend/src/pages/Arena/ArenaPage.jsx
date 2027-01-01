@@ -1474,6 +1474,23 @@ function ArenaPage({ theme, toggleTheme }) {
                           <span className="material-symbols-outlined !text-[14px]">open_in_new</span>
                         </a>
                       )}
+                      {q.platform === 'codeforces' && (q.externalUrl || (q.contestId && q.problemIndex)) && (
+                        <a
+                          href={q.externalUrl || `https://codeforces.com/problemset/problem/${q.contestId}/${q.problemIndex}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="plan-btn-flow h-8 px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 shrink-0"
+                          style={{
+                            background: isDark ? 'rgba(59, 130, 246, 0.14)' : 'rgba(37, 99, 235, 0.10)',
+                            color: isDark ? '#60A5FA' : '#1D4ED8',
+                            border: isDark ? '1px solid rgba(59, 130, 246, 0.36)' : '1px solid rgba(37, 99, 235, 0.30)',
+                          }}
+                          title="Solve on Codeforces"
+                        >
+                          <span>CF</span>
+                          <span className="material-symbols-outlined !text-[14px]">open_in_new</span>
+                        </a>
+                      )}
                     </div>
                   </div>
                 );
