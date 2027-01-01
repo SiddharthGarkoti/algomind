@@ -55,6 +55,14 @@ This file tracks every code change, feature implementation, refactor, and archit
 
 ## Change Log
 
+### [2027-01-01 17:32] `fix`: extend frontend AI request timeout to 90s and enforce Gemini HTTP timeout
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `frontend/src/utils/api.js` — Added `AI_TIMEOUT_MS = 90_000` for `/ai/*` requests so the browser does not cancel MILO requests at 20s while LLM fallback/generation is in progress.
+  - `Backend/ai_engine/providers.py` — Passed `types.HttpOptions(timeout=...)` to `genai.Client` so Gemini fails fast on `503`/hangs and falls back to Groq without blocking for minutes.
+- **Details:** DevTools showed `POST /api/ai/explain/` being `(canceled)` by `api.js` at `20.00 s` while the backend was retrying/falling back from Gemini `503 UNAVAILABLE` to Groq.
+- **Verification:** `frontend` `npm run build` and `Backend` `manage.py test ai_engine` passed; live `POST /api/ai/explain/` verified returning `200` with MILO's response.
+
 ### [2027-01-01 17:00] `fix`: update Gemini & Groq provider model IDs and add google-genai dependency
 - **Branch:** `ninja`
 - **Files Changed:**

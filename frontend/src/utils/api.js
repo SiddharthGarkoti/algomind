@@ -120,6 +120,7 @@ async function refreshAccessToken() {
 
 // ── core request (with timeout, cancellation, & transient GET retry) ──
 const DEFAULT_TIMEOUT_MS = 20_000;
+const AI_TIMEOUT_MS = 90_000;
 
 function _buildAbortSignal(externalSignal, timeoutMs) {
   const controller = new AbortController();
@@ -154,7 +155,7 @@ async function request(path, options = {}, retry = true, transientRetries = 1) {
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
   const method = (options.method || 'GET').toUpperCase();
-  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const timeoutMs = options.timeoutMs ?? (path.startsWith('/ai/') ? AI_TIMEOUT_MS : DEFAULT_TIMEOUT_MS);
   const { signal, cleanup } = _buildAbortSignal(options.signal, timeoutMs);
 
   let res;

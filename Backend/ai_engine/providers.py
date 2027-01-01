@@ -54,7 +54,9 @@ class GeminiProvider(BaseAIProvider):
 
         try:
             from google import genai
-            client = genai.Client(api_key=settings.GEMINI_API_KEY)
+            from google.genai import types
+            http_opts = types.HttpOptions(timeout=max(1000, int(timeout * 1000)))
+            client = genai.Client(api_key=settings.GEMINI_API_KEY, http_options=http_opts)
             resp = client.models.generate_content(model=model_name, contents=prompt_text)
             text = (resp.text or '').strip()
             usage = getattr(resp, 'usage_metadata', None)
