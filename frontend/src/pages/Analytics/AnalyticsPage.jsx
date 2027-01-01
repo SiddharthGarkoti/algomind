@@ -143,6 +143,7 @@ function AnalyticsPage({ theme, toggleTheme }) {
   const [refreshing,      setRefreshing]      = useState('');
   const [showSignIn,      setShowSignIn]      = useState(false);
   const [selectedTopic,   setSelectedTopic]   = useState(null);
+  const [adaptiveRecs,    setAdaptiveRecs]    = useState(null);
   const [showAllMastered, setShowAllMastered] = useState(false);
   const [showAllNovice,   setShowAllNovice]   = useState(false);
 
@@ -190,6 +191,12 @@ function AnalyticsPage({ theme, toggleTheme }) {
         try { localStorage.setItem(`algomind_analytics_recent_${userId}`, JSON.stringify(subs)); } catch {}
       })
       .catch(() => {});
+
+    if (!isGuest) {
+      api.get('/analytics/recommendations/?limit=6', opts)
+        .then(d => { if (d) setAdaptiveRecs(d); })
+        .catch(() => {});
+    }
   };
 
   useEffect(() => {
@@ -759,6 +766,85 @@ function AnalyticsPage({ theme, toggleTheme }) {
                 </div>
               )}
             </section>
+
+            {/* ── Adaptive Recommendations & Revisions (monochrome theme) ── */}
+            {adaptiveRecs && Array.isArray(adaptiveRecs.recommendations) && adaptiveRecs.recommendations.length > 0 && (
+              <section
+                className="rounded-2xl p-6 space-y-4"
+                style={{ background: cardBg, border: `1px solid ${border}` }}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-base font-semibold" style={{ color: textPri }}>
+                      Adaptive Recommendations &amp; Revisions
+                    </h2>
+                    <p className="text-xs mt-1" style={{ color: textSec }}>
+                      Prioritized by spaced-repetition due dates and recurring topic gaps
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs">
+                    <span
+                      className="px-2.5 py-1 rounded-md font-mono"
+                      style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}
+                    >
+                      Due: {adaptiveRecs.due_revisions_count ?? 0}
+                    </span>
+                    <span
+                      className="px-2.5 py-1 rounded-md font-mono"
+                      style={{ background: surfLow, color: textSec, border: `1px solid ${border}` }}
+                    >
+                      Gaps: {adaptiveRecs.persistent_gaps_count ?? 0}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {adaptiveRecs.recommendations.map((rec) => (
+                    <div
+                      key={rec.topic_slug}
+                      className="rounded-xl p-4 flex flex-col justify-between gap-3"
+                      style={{ background: surfLow, border: `1px solid ${border}` }}
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                          <span
+                            className="text-[11px] font-medium uppercase tracking-[0.06em] px-2 py-0.5 rounded"
+                            style={{
+                              background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(9,9,11,0.06)',
+                              color: textPri,
+                              border: `1px solid ${border}`,
+                            }}
+                          >
+                            {rec.category.replace('_', ' ')}
+                          </span>
+                          <span className="text-[11px] font-mono capitalize" style={{ color: textSec }}>
+                            {rec.recommended_difficulty} · {rec.interval_days}d
+                          </span>
+                        </div>
+                        <p className="text-[13px] font-semibold" style={{ color: textPri }}>{rec.topic_name}</p>
+                        <p className="text-xs mt-1 leading-relaxed" style={{ color: textSec }}>{rec.reason}</p>
+                      </div>
+
+                      {rec.suggested_problem ? (
+                        <button
+                          type="button"
+                          onClick={() => navigate(rec.suggested_problem.slug ? `/arena/${rec.suggested_problem.slug}` : '/arena')}
+                          className="plan-btn-flow w-full h-8 px-3 rounded-lg text-xs font-semibold flex items-center justify-between cursor-pointer"
+                          style={{ background: btnBg, color: btnFg, border: btnBorder }}
+                        >
+                          <span className="truncate">{rec.suggested_problem.title}</span>
+                          <span className="material-symbols-outlined !text-[14px] shrink-0 ml-2">arrow_forward</span>
+                        </button>
+                      ) : (
+                        <span className="text-[11px] font-mono" style={{ color: textSec }}>
+                          No problem link available
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
           </>
         )}
       </div>

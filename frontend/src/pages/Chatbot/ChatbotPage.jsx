@@ -4,6 +4,7 @@ import DashboardLayout from '../../components/layout/DashboardLayout.jsx';
 import SignInModal from '../../components/login/SignInModal.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import api from '../../utils/api.js';
+import MiloIntelligencePanel from '../../components/chat/MiloIntelligencePanel.jsx';
 
 // Targeted suggestions based strictly on core algorithmic needs
 const SUGGESTIONS = [
@@ -584,7 +585,31 @@ function ChatbotPage({ theme, toggleTheme }) {
                   <span className="material-symbols-outlined text-sm">history</span>
                   <span>History</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveMode('intelligence')}
+                  className="flex items-center gap-1.5 px-4 py-1 rounded-full text-xs font-semibold transition-gpu cursor-pointer"
+                  style={{
+                    background: activeMode === 'intelligence' ? 'rgba(168, 85, 247, 0.2)' : 'transparent',
+                    color: activeMode === 'intelligence' ? '#C084FC' : textSec,
+                    border: `1px solid ${activeMode === 'intelligence' ? 'rgba(168, 85, 247, 0.35)' : 'transparent'}`,
+                  }}
+                >
+                  <span className="material-symbols-outlined text-sm">neurology</span>
+                  <span>Practice &amp; Insights</span>
+                </button>
               </div>
+
+              {/* ── Practice & Insights Mode (single render — duplicate bug fixed) ── */}
+              {activeMode === 'intelligence' && (
+                !isGuest ? (
+                  <MiloIntelligencePanel isDark={isDark} />
+                ) : (
+                  <p className="text-xs mt-6" style={{ color: textSec }}>
+                    Sign in to access MILO Deliberate Practice, Diagnosis, and Learning Evaluations.
+                  </p>
+                )
+              )}
 
               {/* ── Chat Mode: Focused DSA Suggestions Stack ─────────────── */}
               {activeMode === 'chat' && (
