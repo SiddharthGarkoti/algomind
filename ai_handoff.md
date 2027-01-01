@@ -55,6 +55,14 @@ This file tracks every code change, feature implementation, refactor, and archit
 
 ## Change Log
 
+### [2027-01-01 17:00] `fix`: update Gemini & Groq provider model IDs and add google-genai dependency
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/ai_engine/providers.py` — Updated `GeminiProvider` (`gemini-3.8-flash`) and `GroqProvider` (`openai/gpt-oss-20b` / `openai/gpt-oss-120b`) away from retired/unavailable model IDs.
+  - `Backend/requirements.txt` — Added `google-genai>=3.0.0` so Gemini SDK is installed with backend requirements.
+- **Details:** Live provider testing showed `ModuleNotFoundError: No module named 'google'` (missing `google-genai`), `gemini-2.0-flash` returning `404 NOT_FOUND` (retired), and `llama-3.1-8b-instant` returning `404 model_not_found` on Groq. Installed `google-genai-3.12.0` and updated default/pro models to verified active models.
+- **Verification:** Verified `GeminiProvider().generate(...)` and `GroqProvider().generate(...)` both return non-empty responses, and `manage.py test ai_engine` passes.
+
 ### [2027-01-01 11:25] `fix`: default Django dev server & Vite API proxy to port 8001 to avoid Windows port conflict
 - **Branch:** `ninja`
 - **Files Changed:**
