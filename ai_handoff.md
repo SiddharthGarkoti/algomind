@@ -55,6 +55,14 @@ This file tracks every code change, feature implementation, refactor, and archit
 
 ## Change Log
 
+### [2027-01-01 11:25] `fix`: default Django dev server & Vite API proxy to port 8001 to avoid Windows port conflict
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/manage.py` — Default `runserver` to `127.0.0.1:8001` (overridable via `DJANGO_DEV_ADDRPORT` or explicit CLI port) when no address/port is passed.
+  - `frontend/vite.config.js` — Updated `/api` proxy target to `process.env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:8001'`.
+- **Details:** Port `8000` was occupied by another local project process (`PID 2920`), and port `8080` returned `WinError 10013` (access forbidden) on Windows, causing `python manage.py runserver` to fail with a port access/in-use error. Port `8001` binds cleanly.
+- **Verification:** Started `Backend\manage.py runserver --noreload` (bound to `127.0.0.1:8001`) and verified `GET http://127.0.0.1:8001/api/health/` returned `200 {"status": "ok", "environment": "development", "db_ok": true, "cache_backend": "LocMemCache", "cache_ok": true}`.
+
 ### [2026-12-31 16:40] `feat`: UI for user-facing adaptive recommendations & MILO intelligence endpoints
 - **Branch:** `ninja`
 - **Files Changed:**
