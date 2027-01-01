@@ -18,6 +18,17 @@ export const LLD_LANGUAGES = {
   lld_cpp: { label: 'C++ (LLD System)', monacoLang: 'cpp', extension: 'cpp' },
 };
 
+export const SHELL_LANGUAGES = {
+  bash: { label: 'Bash', monacoLang: 'shell', extension: 'sh' },
+  sh: { label: 'POSIX sh', monacoLang: 'shell', extension: 'sh' },
+};
+
+export const CONCURRENCY_LANGUAGES = {
+  conc_python: { label: 'Python (Threading)', monacoLang: 'python', extension: 'py' },
+  conc_java: { label: 'Java (Concurrency)', monacoLang: 'java', extension: 'java' },
+  conc_cpp: { label: 'C++ (Threads)', monacoLang: 'cpp', extension: 'cpp' },
+};
+
 export const DSA_LANGUAGES = {
   cpp: { label: 'C++', monacoLang: 'cpp', extension: 'cpp' },
   python: { label: 'Python 3', monacoLang: 'python', extension: 'py' },
@@ -29,26 +40,45 @@ export const LANGUAGE_CONFIG = {
   ...DSA_LANGUAGES,
   ...SQL_LANGUAGES,
   ...LLD_LANGUAGES,
+  ...SHELL_LANGUAGES,
+  ...CONCURRENCY_LANGUAGES,
 };
+
+const SHELL_PROBLEM_SLUGS = new Set([
+  'valid-phone-numbers',
+  'word-frequency',
+  'transpose-file',
+  'tenth-line',
+]);
 
 export const detectQuestionType = (q) => {
   if (!q) return 'dsa';
+  const slug = (q.slug || '').toLowerCase();
   const topic = (q.topic || '').toLowerCase();
   const category = (q.category || '').toLowerCase();
   const title = (q.title || '').toLowerCase();
+  const tags = (Array.isArray(q.tags) ? q.tags : []).map(t => String(t).toLowerCase());
   const starters = q.starterCode ? Object.keys(q.starterCode) : [];
+
+  if (SHELL_PROBLEM_SLUGS.has(slug) || tags.some(t => t.includes('shell')) || starters.includes('bash')) {
+    return 'shell';
+  }
 
   if (
     topic.includes('sql') ||
     topic.includes('database') ||
     category.includes('sql') ||
     title.includes('(sql)') ||
-    title.includes('sql') ||
+    tags.some(t => t === 'sql' || t === 'database') ||
     starters.includes('mysql') ||
     starters.includes('postgres') ||
     starters.includes('oracle')
   ) {
     return 'sql';
+  }
+
+  if (tags.some(t => t.includes('concurren') || t.includes('multithread'))) {
+    return 'concurrency';
   }
 
   if (
@@ -61,6 +91,7 @@ export const detectQuestionType = (q) => {
     title.includes('(lld)') ||
     title.includes('low-level design') ||
     title.toLowerCase().startsWith('lld:') ||
+    tags.some(t => t === 'design' || t === 'lld' || t === 'iterator') ||
     starters.includes('lld_python') ||
     starters.includes('lld_java') ||
     starters.includes('lld_cpp')
@@ -71,12 +102,15 @@ export const detectQuestionType = (q) => {
   return 'dsa';
 };
 
-export const getQuestionLanguages = (q) => {
-  const type = detectQuestionType(q);
+export const getLanguagesForType = (type) => {
   if (type === 'sql') return SQL_LANGUAGES;
   if (type === 'lld') return LLD_LANGUAGES;
+  if (type === 'shell') return SHELL_LANGUAGES;
+  if (type === 'concurrency') return CONCURRENCY_LANGUAGES;
   return DSA_LANGUAGES;
 };
+
+export const getQuestionLanguages = (q) => getLanguagesForType(detectQuestionType(q));
 
 /* Strictly 4 text sizes: 11px, 12px, 13px, 16px · Strict 8px spacing grid */
 function defineAlgoMindMonacoThemes(monaco) {
@@ -135,8 +169,9 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
   // Null `selected` = blank scratchpad IDE (opened via "Open IDE" with no question)
   const isBlankMode = !selected;
   const question = selected || null;
-  const questionType = useMemo(() => (question ? detectQuestionType(question) : 'dsa'), [question]);
-  const allowedLanguages = useMemo(() => (question ? getQuestionLanguages(question) : DSA_LANGUAGES), [question]);
+  const [blankIdeType, setBlankIdeType] = useState('dsa');
+  const questionType = useMemo(() => (question ? detectQuestionType(question) : blankIdeType), [question, blankIdeType]);
+  const allowedLanguages = useMemo(() => (question ? getQuestionLanguages(question) : getLanguagesForType(blankIdeType)), [question, blankIdeType]);
   const defaultLangForQ = useMemo(() => Object.keys(allowedLanguages)[0], [allowedLanguages]);
 
   const [leftTab, setLeftTab] = useState('problem');
@@ -164,6 +199,18 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
   }, [user?.id, question?.slug, question?.id, language, codeMode]);
 
   const getDefaultStandardTemplate = (lang) => {
+    if (lang === 'bash' || lang === 'sh') {
+      return `#!/usr/bin/env bash\n# Read from input file and print result\n`;
+    }
+    if (lang === 'conc_python') {
+      return `import threading\n\nclass Solution:\n    def __init__(self):\n        self._lock = threading.Lock()\n`;
+    }
+    if (lang === 'conc_java') {
+      return `import java.util.concurrent.*;\n\nclass Solution {\n    // Use locks, semaphores, or CountDownLatch\n}\n`;
+    }
+    if (lang === 'conc_cpp') {
+      return `#include <mutex>\n#include <condition_variable>\n\nclass Solution {\n    // Use std::mutex and std::condition_variable\n};\n`;
+    }
     if (lang === 'python' || lang === 'lld_python') {
       return `import sys\n\ndef main():\n    data = sys.stdin.read()\n    # Write your solution and print output\n    print(data.strip())\n\nif __name__ == '__main__':\n    main()\n`;
     }
@@ -180,15 +227,25 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
   };
 
   const getStarterFor = (q, lang, mode = codeMode) => {
-    const qType = q ? detectQuestionType(q) : 'dsa';
+    const qType = q ? detectQuestionType(q) : blankIdeType;
+    if (qType === 'shell') {
+      return getDefaultStandardTemplate(lang);
+    }
+    if (qType === 'concurrency' && !q?.starterCode?.[lang]) {
+      return getDefaultStandardTemplate(lang);
+    }
     if (mode === 'standard' && qType !== 'sql') {
       return q?.standardStarterCode?.[lang] || getDefaultStandardTemplate(lang);
     }
     if (!q) {
+      if (qType === 'sql') return '-- Write your SQL query here\n';
+      if (qType === 'lld') return getDefaultStandardTemplate(lang);
       return mode === 'standard' ? getDefaultStandardTemplate(lang) : '// Write your code here\n';
     }
+    const baseLang = lang.replace(/^lld_|^conc_/, '');
     return (
       q.starterCode?.[lang] ||
+      q.starterCode?.[baseLang] ||
       q.starterCode?.[defaultLangForQ] ||
       Object.values(q.starterCode || {})[0] ||
       (qType === 'sql'
@@ -963,7 +1020,35 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              {questionType !== 'sql' && (
+              {isBlankMode && (
+                <select
+                  value={blankIdeType}
+                  onChange={(e) => {
+                    const nextType = e.target.value;
+                    setBlankIdeType(nextType);
+                    const nextLangs = getLanguagesForType(nextType);
+                    setLanguage(Object.keys(nextLangs)[0]);
+                  }}
+                  aria-label="IDE Environment"
+                  className="h-8 text-[11px] font-semibold px-2 rounded-lg border outline-none cursor-pointer"
+                  style={{ background: codeSurface, borderColor: border, color: textPri }}
+                >
+                  <option value="dsa">DSA</option>
+                  <option value="sql">SQL</option>
+                  <option value="lld">LLD</option>
+                  <option value="concurrency">Concurrency</option>
+                  <option value="shell">Shell</option>
+                </select>
+              )}
+              {!isBlankMode && questionType !== 'dsa' && (
+                <span
+                  className="h-6 px-2 rounded-md text-[11px] font-semibold uppercase tracking-wider inline-flex items-center border"
+                  style={{ background: chipBg, borderColor: border, color: textPri }}
+                >
+                  {questionType === 'lld' ? 'LLD' : questionType === 'sql' ? 'SQL' : questionType === 'shell' ? 'Shell' : 'Conc'}
+                </span>
+              )}
+              {questionType !== 'sql' && questionType !== 'shell' && (
                 <div
                   className="h-8 p-0.5 rounded-lg border flex items-center shrink-0"
                   style={{ background: codeSurface, borderColor: border }}

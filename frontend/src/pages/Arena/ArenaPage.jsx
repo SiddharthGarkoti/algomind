@@ -19,42 +19,91 @@ function formatProblemCode(q) {
   return `${q.number}${suffix}`;
 }
 
+const QUESTION_TYPES = ['All', 'DSA', 'SQL', 'LLD / Design', 'Interactive', 'Concurrency', 'Shell'];
+const SHELL_SLUGS = new Set(['valid-phone-numbers', 'word-frequency', 'transpose-file', 'tenth-line']);
+
 const DATA_STRUCTURES = [
-  'Arrays', 'Strings', 'Linked List', 'Stack', 'Queue', 'Hash Table',
-  'Heap', 'Trees', 'BST', 'Trie', 'Graphs', 'Matrix', 'Union Find',
-  'Segment Tree', 'Fenwick Tree', 'SQL', 'LLD',
+  'Arrays', 'Strings', 'Hash Table', 'Matrix', 'Linked List', 'Doubly-Linked List',
+  'Stack', 'Monotonic Stack', 'Queue', 'Monotonic Queue', 'Heap',
+  'Trees', 'BST', 'Trie', 'Graphs', 'Union Find',
+  'Segment Tree', 'Fenwick Tree', 'Ordered Set', 'Data Stream', 'Suffix Array',
+  'SQL', 'LLD',
 ];
 
 const ALGORITHMS = [
   'Two Pointers', 'Sliding Window', 'Binary Search', 'Prefix Sum', 'Sorting',
-  'Recursion', 'Backtracking', 'Greedy', 'DP', 'Divide & Conquer',
-  'BFS', 'DFS', 'Shortest Path', 'Topological Sort', 'Bit Manipulation',
-  'Math', 'Monotonic Stack', 'Intervals',
+  'Counting', 'Simulation', 'Enumeration', 'Recursion', 'Backtracking',
+  'Greedy', 'DP', 'Memoization', 'Divide & Conquer',
+  'BFS', 'DFS', 'Shortest Path', 'Topological Sort', 'Bipartite Graph',
+  'Bit Manipulation', 'Bitmask', 'Math', 'Number Theory', 'Combinatorics',
+  'Geometry', 'Game Theory', 'String Matching', 'Rolling Hash',
+  'Intervals', 'Sweep Line', 'Quickselect', 'Randomized',
 ];
 
 const TOPIC_ALIASES = {
   arrays: ['array', 'arrays'],
   strings: ['string', 'strings'],
-  dp: ['dp', 'dynamic programming'],
-  trees: ['tree', 'trees', 'binary tree'],
-  graphs: ['graph', 'graphs', 'graph theory'],
+  dp: ['dp', 'dynamic programming', 'dp on trees', 'knapsack problem', '0-1 knapsack'],
+  trees: ['tree', 'trees', 'binary tree', 'lowest common ancestor', 'binary lifting'],
+  graphs: ['graph', 'graphs', 'graph theory', 'directed acyclic graph', 'flow network'],
   heap: ['heap', 'priority queue', 'heap (priority queue)'],
-  'hash table': ['hash', 'hash table', 'hashmap'],
+  'hash table': ['hash', 'hash table', 'hashmap', 'hash function'],
   'linked list': ['linked list', 'linked-list'],
+  'doubly-linked list': ['doubly-linked list', 'doubly linked list'],
   'binary search': ['binary search', 'binary-search'],
   bst: ['bst', 'binary search tree'],
-  'union find': ['union find', 'dsu', 'disjoint set'],
-  bfs: ['bfs', 'breadth-first search'],
+  'union find': ['union find', 'union-find', 'dsu', 'disjoint set'],
+  bfs: ['bfs', 'breadth-first search', 'bidirectional search'],
   dfs: ['dfs', 'depth-first search'],
-  'segment tree': ['segment tree'],
+  'segment tree': ['segment tree', 'sqrt decomposition'],
   'fenwick tree': ['fenwick tree', 'binary indexed tree'],
-  'divide & conquer': ['divide and conquer', 'divide & conquer'],
-  sql: ['sql', 'database'],
-  lld: ['lld', 'design'],
-  queue: ['queue'],
-  stack: ['stack'],
+  'divide & conquer': ['divide and conquer', 'divide & conquer', 'merge sort', 'quicksort'],
+  'shortest path': ['shortest path', "dijkstra's algorithm"],
+  'string matching': ['string matching', 'knuth–morris–pratt', 'z algorithm', 'boyer–moore'],
   'monotonic stack': ['monotonic stack'],
+  'monotonic queue': ['monotonic queue'],
+  'ordered set': ['ordered set'],
+  'data stream': ['data stream'],
+  'suffix array': ['suffix array'],
+  'bipartite graph': ['bipartite graph'],
+  'game theory': ['game theory', 'minimax', 'zero-sum game'],
+  'number theory': ['number theory', 'greatest common divisor', 'euclidean algorithm', 'prime factorization', 'primality test', "fermat's little theorem"],
+  geometry: ['geometry', 'polygons'],
+  sorting: ['sorting', 'counting sort', 'bucket sort', 'merge sort', 'quicksort'],
+  sql: ['sql', 'database'],
+  lld: ['lld', 'design', 'iterator'],
+  queue: ['queue'],
+  stack: ['stack', 'bracket sequences'],
+  counting: ['counting'],
+  simulation: ['simulation'],
+  enumeration: ['enumeration'],
+  memoization: ['memoization'],
+  combinatorics: ['combinatorics'],
+  bitmask: ['bitmask'],
+  'rolling hash': ['rolling hash'],
+  'sweep line': ['sweep line'],
+  quickselect: ['quickselect'],
+  randomized: ['randomized'],
 };
+
+function matchesQuestionType(q, typeFilter) {
+  if (typeFilter === 'All') return true;
+  const slug = String(q.slug || '').toLowerCase();
+  const tp = String(q.topic || '').toLowerCase();
+  const tags = (Array.isArray(q.tags) ? q.tags : []).map(t => String(t).toLowerCase());
+  const isSql = tp === 'sql' || tags.some(t => t === 'sql' || t === 'database');
+  const isShell = SHELL_SLUGS.has(slug) || tags.some(t => t.includes('shell'));
+  const isLld = tp === 'lld' || tags.some(t => t === 'design' || t === 'lld' || t === 'iterator');
+  const isInter = tags.some(t => t === 'interactive');
+  const isConc = tags.some(t => t.includes('concurren') || t.includes('thread'));
+  if (typeFilter === 'SQL') return isSql;
+  if (typeFilter === 'Shell') return isShell;
+  if (typeFilter === 'LLD / Design') return isLld;
+  if (typeFilter === 'Interactive') return isInter;
+  if (typeFilter === 'Concurrency') return isConc;
+  if (typeFilter === 'DSA') return !isSql && !isShell && !isLld && !isConc;
+  return true;
+}
 
 function matchesTopic(question, selectedTopic) {
   if (selectedTopic === 'All') return true;
@@ -159,6 +208,7 @@ function ArenaPage({ theme, toggleTheme }) {
   const showIDE = isBlankIdeRoute || Boolean(routeSlug);
   const { isAuthenticated, user } = useAuth();
   const [topicFilter, setTopicFilter] = useState('All');
+  const [typeFilter, setTypeFilter] = useState('All');
   const [diffFilter, setDiffFilter] = useState('All');
   const [platformFilter, setPlatformFilter] = useState('All');
   const [companyFilter, setCompanyFilter] = useState('All');
@@ -713,7 +763,7 @@ function ArenaPage({ theme, toggleTheme }) {
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
-  }, [topicFilter, diffFilter, platformFilter, companyFilter, search, sortBy, sortDir]);
+  }, [topicFilter, typeFilter, diffFilter, platformFilter, companyFilter, search, sortBy, sortDir]);
 
   // Unified monochrome theme tokens
   const cardBg = isDark
@@ -735,12 +785,13 @@ function ArenaPage({ theme, toggleTheme }) {
     const qLower = search.trim().toLowerCase();
     const list = allQuestions.filter(q => {
       const matchTopic = matchesTopic(q, topicFilter);
+      const matchType = matchesQuestionType(q, typeFilter);
       const matchDiff = diffFilter === 'All' || q.diff === diffFilter;
       const matchPlatform = platformFilter === 'All' || String(q.platform || 'leetcode').toLowerCase() === platformFilter.toLowerCase();
       const matchCompany = companyFilter === 'All' || (q.companies || []).some(c => String(c).toLowerCase() === companyFilter.toLowerCase());
       const code = formatProblemCode(q).toLowerCase();
       const matchSearch = !qLower || q.title.toLowerCase().includes(qLower) || String(q.number).includes(qLower) || code === qLower || code.includes(qLower);
-      return matchTopic && matchDiff && matchPlatform && matchCompany && matchSearch;
+      return matchTopic && matchType && matchDiff && matchPlatform && matchCompany && matchSearch;
     });
 
     const dir = sortDir === 'asc' ? 1 : -1;
@@ -763,7 +814,7 @@ function ArenaPage({ theme, toggleTheme }) {
       const pb = PLATFORM_ORDER[String(b.platform || 'leetcode').toLowerCase()] ?? 9;
       return (pa - pb) * dir;
     });
-  }, [allQuestions, topicFilter, diffFilter, platformFilter, companyFilter, search, sortBy, sortDir]);
+  }, [allQuestions, topicFilter, typeFilter, diffFilter, platformFilter, companyFilter, search, sortBy, sortDir]);
 
   const pageItems = filtered.slice(0, visibleCount);
   const hasMore = visibleCount < filtered.length;
@@ -787,12 +838,14 @@ function ArenaPage({ theme, toggleTheme }) {
 
   const hasAnyFilter =
     topicFilter !== 'All' ||
+    typeFilter !== 'All' ||
     diffFilter !== 'All' ||
     platformFilter !== 'All' ||
     companyFilter !== 'All' ||
     search.trim().length > 0;
   const clearAllFilters = () => {
     setTopicFilter('All');
+    setTypeFilter('All');
     setDiffFilter('All');
     setPlatformFilter('All');
     setCompanyFilter('All');
@@ -1035,6 +1088,30 @@ function ArenaPage({ theme, toggleTheme }) {
                     Reset all
                   </button>
                 )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-medium uppercase tracking-[0.06em] w-28 shrink-0" style={{ color: textSec }}>
+                  Question Type
+                </span>
+                {QUESTION_TYPES.map(qt => {
+                  const active = typeFilter === qt;
+                  return (
+                    <button
+                      key={qt}
+                      type="button"
+                      onClick={() => setTypeFilter(qt)}
+                      className="plan-btn-flow h-8 px-3 rounded-lg text-xs font-medium cursor-pointer"
+                      style={
+                        active
+                          ? { background: btnBg, color: btnFg, border: btnBorder }
+                          : { background: surfLow, color: textSec, border: `1px solid ${border}` }
+                      }
+                    >
+                      {qt}
+                    </button>
+                  );
+                })}
               </div>
 
               <div className="flex flex-wrap items-center gap-2">

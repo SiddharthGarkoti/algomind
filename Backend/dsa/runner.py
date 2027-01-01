@@ -67,15 +67,15 @@ _JS_BLOCKED = re.compile(
 
 
 def _check_safe(code: str, lang: str):
-    if lang in ('python', 'py', 'python3', 'lld_python'):
+    if lang in ('python', 'py', 'python3', 'lld_python', 'conc_python'):
         m = _PYTHON_BLOCKED.search(code)
         if m:
             return f"Blocked: unsafe pattern detected ({m.group(0).strip()!r}). System access is not allowed."
-    elif lang in ('cpp', 'c++', 'c', 'lld_cpp'):
+    elif lang in ('cpp', 'c++', 'c', 'lld_cpp', 'conc_cpp'):
         m = _CPP_BLOCKED.search(code)
         if m:
             return f"Blocked: unsafe C++ pattern ({m.group(0).strip()!r}). System calls are not allowed."
-    elif lang in ('java', 'lld_java'):
+    elif lang in ('java', 'lld_java', 'conc_java'):
         m = _JAVA_BLOCKED.search(code)
         if m:
             return f"Blocked: unsafe Java pattern ({m.group(0).strip()!r}). Runtime exec is not allowed."
@@ -83,19 +83,23 @@ def _check_safe(code: str, lang: str):
         m = _JS_BLOCKED.search(code)
         if m:
             return f"Blocked: unsafe JS pattern ({m.group(0).strip()!r}). Filesystem/process access is not allowed."
+    elif lang in ('bash', 'sh', 'shell'):
+        return "Shell/Bash execution is disabled in the server sandbox for security. Test locally or on LeetCode."
     return None
 
 
 def _norm_lang(language: str) -> str:
     l = (language or 'python').lower().strip()
-    if l in ('py', 'python3', 'lld_python'):
+    if l in ('py', 'python3', 'lld_python', 'conc_python'):
         return 'python'
-    if l in ('c++', 'c', 'lld_cpp'):
+    if l in ('c++', 'c', 'lld_cpp', 'conc_cpp'):
         return 'cpp'
-    if l == 'lld_java':
+    if l in ('lld_java', 'conc_java'):
         return 'java'
     if l in ('js', 'node'):
         return 'javascript'
+    if l in ('bash', 'sh', 'shell'):
+        return 'bash'
     return l
 
 
