@@ -113,6 +113,109 @@ export const getLanguagesForType = (type) => {
 export const getQuestionLanguages = (q) => getLanguagesForType(detectQuestionType(q));
 
 /* Strictly 4 text sizes: 11px, 12px, 13px, 16px · Strict 8px spacing grid */
+function unescapeMd(str) {
+  return String(str ?? '')
+    .replace(/\\([\[\]{}()*_<>`~#+\-!|.\\])/g, '$1')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'");
+}
+
+function renderInlineMd(text, { textPri, codeBg, border }, keyPrefix = 'il') {
+  const clean = unescapeMd(text);
+  const parts = clean.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return parts.map((part, idx) => {
+    if (!part) return null;
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <strong key={`${keyPrefix}-${idx}`} className="font-semibold" style={{ color: textPri }}>
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+      return (
+        <code
+          key={`${keyPrefix}-${idx}`}
+          className="px-1.5 py-0.5 rounded font-mono text-[12px]"
+          style={{ background: codeBg, color: textPri, border: `1px solid ${border}` }}
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return <span key={`${keyPrefix}-${idx}`}>{part}</span>;
+  });
+}
+
+function renderRichStatement(rawText, { hasExamples, hasConstraints, textPri, textSec, bodyColor, codeSurface, border }) {
+  let text = String(rawText || '').replace(/\r\n/g, '\n').trim();
+  if (!text) return null;
+
+  // Strip duplicate Examples / Constraints sections when rendered in dedicated cards below
+  if (hasExamples) {
+    const exMatch = text.search(/\n\s*(?:\*\*)?Example\s+1\s*:?(?:\*\*)?/i);
+    if (exMatch > 0) text = text.slice(0, exMatch).trim();
+  } else if (hasConstraints) {
+    const coMatch = text.search(/\n\s*(?:\*\*)?Constraints\s*:?(?:\*\*)?/i);
+    if (coMatch > 0) text = text.slice(0, coMatch).trim();
+  }
+
+  const lines = text.split('\n');
+  const blocks = [];
+  let i = 0;
+  let k = 0;
+  const inlineOpts = { textPri, codeBg: codeSurface, border };
+
+  while (i < lines.length) {
+    const raw = lines[i];
+    const trimmed = raw.trim();
+    if (!trimmed) { i++; continue; }
+
+    // Heading lines like **Example 1:**, **Constraints:**, **Follow-up:**
+    const headingMatch = trimmed.match(/^\*\*(Example\s*\d+|Constraints|Follow[- ]?up|Note|Notes)\s*:?\*\*:?$/i);
+    if (headingMatch) {
+      blocks.push(
+        <p key={`h-${k++}`} className="text-xs font-semibold pt-2" style={{ color: textPri }}>
+          {unescapeMd(headingMatch[1])}
+        </p>
+      );
+      i++;
+      continue;
+    }
+
+    // Bullet list items (* ... or - ...)
+    if (/^[-*]\s+/.test(trimmed)) {
+      const items = [];
+      while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
+        items.push(lines[i].trim().replace(/^[-*]\s+/, ''));
+        i++;
+      }
+      blocks.push(
+        <ul key={`ul-${k++}`} className="list-disc list-inside space-y-1.5 text-[13px] leading-6" style={{ color: textSec }}>
+          {items.map((item, idx) => (
+            <li key={idx}>{renderInlineMd(item, inlineOpts, `li-${k}-${idx}`)}</li>
+          ))}
+        </ul>
+      );
+      continue;
+    }
+
+    // Normal paragraph line(s)
+    blocks.push(
+      <p key={`p-${k++}`} className="text-[13px] leading-6" style={{ color: bodyColor }}>
+        {renderInlineMd(trimmed, inlineOpts, `p-${k}`)}
+      </p>
+    );
+    i++;
+  }
+
+  return <div className="space-y-3 max-w-[68ch]">{blocks}</div>;
+}
+
 function defineAlgoMindMonacoThemes(monaco) {
   if (!monaco?.editor?.defineTheme) return;
   monaco.editor.defineTheme('algomind-dark', {
@@ -195,12 +298,12 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
   const draftKey = useMemo(() => {
     const uid = user?.id || 'guest';
     const qKey = question?.slug || question?.id || 'scratchpad';
-    return `algomind_ide_draft_v2:${uid}:${qKey}:${language}:${codeMode}`;
+    return `algomind_ide_draft_v3:${uid}:${qKey}:${language}:${codeMode}`;
   }, [user?.id, question?.slug, question?.id, language, codeMode]);
 
   const getDefaultStandardTemplate = (lang) => {
     if (lang === 'bash' || lang === 'sh') {
-      return `#!/usr/bin/env bash\n# Read from input file and print result\n`;
+      return `#!/usr/bin/env bash\n# Read input from stdin or file.txt and print result\n`;
     }
     if (lang === 'conc_python') {
       return `import threading\n\nclass Solution:\n    def __init__(self):\n        self._lock = threading.Lock()\n`;
@@ -212,16 +315,16 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
       return `#include <mutex>\n#include <condition_variable>\n\nclass Solution {\n    // Use std::mutex and std::condition_variable\n};\n`;
     }
     if (lang === 'python' || lang === 'lld_python') {
-      return `import sys\n\ndef main():\n    data = sys.stdin.read()\n    # Write your solution and print output\n    print(data.strip())\n\nif __name__ == '__main__':\n    main()\n`;
+      return `import sys\n\ndef solve():\n    data = sys.stdin.read().strip().split()\n    if not data:\n        return\n    # Parse input from data and print your answer\n\nif __name__ == '__main__':\n    solve()\n`;
     }
     if (lang === 'cpp' || lang === 'lld_cpp') {
-      return `#include <iostream>\n#include <vector>\n#include <string>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Read from cin and print to cout\n    return 0;\n}\n`;
+      return `#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    // Read input from cin and print answer to cout\n    return 0;\n}\n`;
     }
     if (lang === 'java' || lang === 'lld_java') {
-      return `import java.util.*;\nimport java.io.*;\n\nclass Main {\n    public static void main(String[] args) throws Exception {\n        Scanner sc = new Scanner(System.in);\n        // Read from sc and print to System.out\n    }\n}\n`;
+      return `import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        StringBuilder out = new StringBuilder();\n\n        // Read input from br and append answer to out\n        System.out.print(out);\n    }\n}\n`;
     }
     if (lang === 'javascript') {
-      return `const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// Process input and print with console.log\nconsole.log(input);\n`;
+      return `'use strict';\nconst fs = require('fs');\n\nfunction solve() {\n    const input = fs.readFileSync(0, 'utf8').trim();\n    if (!input) return;\n    // Parse input and print your answer with console.log\n}\n\nsolve();\n`;
     }
     return '-- Write your SQL query here\n';
   };
@@ -260,7 +363,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
     try {
       const uid = user?.id || 'guest';
       const qKey = question?.slug || question?.id || 'scratchpad';
-      const saved = localStorage.getItem(`algomind_ide_draft_v2:${uid}:${qKey}:${defaultLangForQ}:${defaultModeForQ}`);
+      const saved = localStorage.getItem(`algomind_ide_draft_v3:${uid}:${qKey}:${defaultLangForQ}:${defaultModeForQ}`);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) return parsed;
@@ -782,12 +885,15 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                     </div>
                   )}
 
-                  <div
-                    className="text-[13px] leading-6 whitespace-pre-line max-w-[68ch]"
-                    style={{ color: isDark ? '#E4E4E7' : '#18181B' }}
-                  >
-                    {question.statement}
-                  </div>
+                  {renderRichStatement(question.statement, {
+                    hasExamples: Array.isArray(question.examples) && question.examples.length > 0,
+                    hasConstraints: Array.isArray(question.constraints) && question.constraints.length > 0,
+                    textPri,
+                    textSec,
+                    bodyColor: isDark ? '#E4E4E7' : '#18181B',
+                    codeSurface,
+                    border,
+                  })}
 
                   {question.externalUrl && (
                     <div>
@@ -804,34 +910,38 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                     </div>
                   )}
 
-                  <div className="space-y-4">
-                    {question.examples?.map((ex, idx) => (
-                      <div key={idx} className="space-y-2">
-                        <p className="text-xs font-semibold" style={{ color: textPri }}>
-                          Example {idx + 1}
-                        </p>
-                        <div
-                          className="p-4 rounded-xl font-mono text-[13px] leading-6 space-y-2 border"
-                          style={{ background: codeSurface, borderColor: border }}
-                        >
-                          <p><strong style={{ color: textSec }}>Input:</strong> {ex.input}</p>
-                          <p><strong style={{ color: textSec }}>Output:</strong> {ex.output}</p>
-                          {ex.explanation && (
-                            <p><strong style={{ color: textSec }}>Explanation:</strong> {ex.explanation}</p>
-                          )}
+                  {Array.isArray(question.examples) && question.examples.length > 0 && (
+                    <div className="space-y-4">
+                      {question.examples.map((ex, idx) => (
+                        <div key={idx} className="space-y-2">
+                          <p className="text-xs font-semibold" style={{ color: textPri }}>
+                            Example {idx + 1}
+                          </p>
+                          <div
+                            className="p-4 rounded-xl font-mono text-[13px] leading-6 space-y-2 border"
+                            style={{ background: codeSurface, borderColor: border }}
+                          >
+                            <p><strong style={{ color: textSec }}>Input:</strong> {unescapeMd(ex.input)}</p>
+                            <p><strong style={{ color: textSec }}>Output:</strong> {unescapeMd(ex.output)}</p>
+                            {ex.explanation && (
+                              <p><strong style={{ color: textSec }}>Explanation:</strong> {unescapeMd(ex.explanation)}</p>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="space-y-2">
-                    <p className="text-xs font-semibold" style={{ color: textPri }}>Constraints</p>
-                    <ul className="list-disc list-inside text-xs leading-6 font-mono space-y-2" style={{ color: textSec }}>
-                      {question.constraints?.map((c, i) => (
-                        <li key={i}>{c}</li>
                       ))}
-                    </ul>
-                  </div>
+                    </div>
+                  )}
+
+                  {Array.isArray(question.constraints) && question.constraints.length > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-xs font-semibold" style={{ color: textPri }}>Constraints</p>
+                      <ul className="list-disc list-inside text-xs leading-6 font-mono space-y-2" style={{ color: textSec }}>
+                        {question.constraints.map((c, i) => (
+                          <li key={i}>{unescapeMd(c)}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
 
                   {question.quiz && (
                     <div
