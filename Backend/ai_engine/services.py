@@ -55,9 +55,31 @@ def call_ai_structured(
     error_output: str = '',
 ) -> AIResult:
     """
-    Orchestrates context assembly, optional caching for stateless explain queries,
-    provider fallback execution, and programmatic tutoring guardrails.
+    Orchestrates diagnosis, teaching-strategy selection, context assembly,
+    optional caching for stateless explain queries, provider fallback, and guardrails.
     """
+    strategy_decision = None
+    if user is not None and getattr(user, 'pk', None):
+        from .diagnosis import diagnose_learner_struggle
+        from .strategy import select_teaching_strategy
+        diag = diagnose_learner_struggle(
+            user,
+            request_type,
+            message=user_input,
+            code=code,
+            error_output=error_output,
+            problem=problem,
+            use_llm=False,
+            update_profile=False,
+        )
+        strategy_decision = select_teaching_strategy(
+            user,
+            request_type,
+            diagnosis=diag,
+            problem=problem,
+            message=user_input,
+        )
+
     messages = build_messages(
         request_type,
         user_input,
@@ -67,6 +89,7 @@ def call_ai_structured(
         code=code,
         language=language,
         error_output=error_output,
+        strategy_directive=strategy_decision['directive'] if strategy_decision else '',
     )
 
     # Safe short-TTL cache only for stateless single-turn 'explain' queries
@@ -80,10 +103,11 @@ def call_ai_structured(
         if isinstance(cached_text, str) and cached_text:
             return AIResult(text=cached_text, provider='cache', model='cache', status='success')
 
+    max_tokens = 1200 if is_pro else (strategy_decision['max_tokens'] if strategy_decision else 800)
     result = execute_with_fallback(
         messages,
         is_pro=is_pro,
-        max_tokens=1200 if is_pro else 800,
+        max_tokens=max_tokens,
         temperature=0.6 if is_pro else 0.7,
     )
 

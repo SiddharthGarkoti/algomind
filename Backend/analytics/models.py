@@ -18,6 +18,9 @@ class PlatformProfile(models.Model):
 
     class Meta:
         unique_together = ['user', 'platform_name']
+        indexes = [
+            models.Index(fields=['user', 'platform_name'], name='ana_pp_user_plat_idx'),
+        ]
 
     def __str__(self):
         return f"{self.user.username} | {self.platform_name} | {self.handle}"
@@ -50,6 +53,9 @@ class TopicStats(models.Model):
     class Meta:
         unique_together = ['profile', 'topic_slug']
         ordering        = ['-problems_solved']
+        indexes = [
+            models.Index(fields=['profile', 'topic_slug'], name='ana_ts_prof_slug_idx'),
+        ]
 
     def __str__(self):
         return f"{self.profile.platform_name} | {self.topic_name}: {self.problems_solved}"

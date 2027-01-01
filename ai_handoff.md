@@ -55,6 +55,155 @@ This file tracks every code change, feature implementation, refactor, and archit
 
 ## Change Log
 
+### [2027-01-01 17:00] `fix`: update Gemini & Groq provider model IDs and add google-genai dependency
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/ai_engine/providers.py` — Updated `GeminiProvider` (`gemini-3.8-flash`) and `GroqProvider` (`openai/gpt-oss-20b` / `openai/gpt-oss-120b`) away from retired/unavailable model IDs.
+  - `Backend/requirements.txt` — Added `google-genai>=3.0.0` so Gemini SDK is installed with backend requirements.
+- **Details:** Live provider testing showed `ModuleNotFoundError: No module named 'google'` (missing `google-genai`), `gemini-2.0-flash` returning `404 NOT_FOUND` (retired), and `llama-3.1-8b-instant` returning `404 model_not_found` on Groq. Installed `google-genai-3.12.0` and updated default/pro models to verified active models.
+- **Verification:** Verified `GeminiProvider().generate(...)` and `GroqProvider().generate(...)` both return non-empty responses, and `manage.py test ai_engine` passes.
+
+### [2027-01-01 11:25] `fix`: default Django dev server & Vite API proxy to port 8001 to avoid Windows port conflict
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/manage.py` — Default `runserver` to `127.0.0.1:8001` (overridable via `DJANGO_DEV_ADDRPORT` or explicit CLI port) when no address/port is passed.
+  - `frontend/vite.config.js` — Updated `/api` proxy target to `process.env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:8001'`.
+- **Details:** Port `8000` was occupied by another local project process (`PID 2920`), and port `8080` returned `WinError 10013` (access forbidden) on Windows, causing `python manage.py runserver` to fail with a port access/in-use error. Port `8001` binds cleanly.
+- **Verification:** Started `Backend\manage.py runserver --noreload` (bound to `127.0.0.1:8001`) and verified `GET http://127.0.0.1:8001/api/health/` returned `200 {"status": "ok", "environment": "development", "db_ok": true, "cache_backend": "LocMemCache", "cache_ok": true}`.
+
+### [2026-12-31 16:40] `feat`: UI for user-facing adaptive recommendations & MILO intelligence endpoints
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `frontend/src/pages/Analytics/AnalyticsPage.jsx` — Added Adaptive Recommendations & Spaced-Repetition Revisions section consuming `GET /api/analytics/recommendations/`.
+  - `frontend/src/components/chat/MiloIntelligencePanel.jsx` & `frontend/src/pages/Chatbot/ChatbotPage.jsx` — Added "Practice & Insights" mode chip and panel consuming `POST /api/ai/practice/start/`, `POST /api/ai/practice/submit/`, `GET /api/ai/practice/history/`, `GET /api/ai/evaluate/`, `GET /api/ai/misconceptions/my/`, `POST /api/ai/diagnose/`, `POST /api/ai/patterns/`, and `POST /api/ai/verify-code/`.
+  - Kept internal/ops-only endpoints (`/api/ready/`, `/api/analytics/jobs/<pk>/`, `/api/ai/strategy/`, `/api/ai/uncertainty/`, `/api/ai/experiments/`) without unnecessary UI.
+- **Verification:** `frontend` `npm run build` (`vite build`) passed (`112 modules transformed`, `built in 3.42s`).
+
+### [2026-12-31 16:36] `chore`: resolve remaining technical debt & migration drift
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/dsa/runner.py` (deleted) & `Backend/dsa/views.py` — Removed legacy in-process `subprocess` runner and dead import.
+  - `Backend/analytics/models.py`, `migrations/0009_rename_indexes.py`, `Backend/chat/models.py` — Declared `Meta.indexes` on `PlatformProfile`, `TopicStats` (renamed via `RenameIndex` to <=30-char `ana_pp_user_plat_idx` / `ana_ts_prof_slug_idx` for `models.E034` compliance), and `ChatMessage` (`chat_msg_receiver_read_idx` / `chat_msg_convo_idx`) so `makemigrations --check --dry-run` is clean.
+  - `.github/workflows/ci.yml` — Re-enabled `python manage.py makemigrations --check --dry-run` in CI.
+  - `Backend/analytics/management/commands/backfill_topic_mastery.py` — Added historical `TopicMastery` backfill command.
+  - `Backend/ai_engine/misconceptions.py` — Expanded `SEED_MISCONCEPTIONS` from 6 to 10 curated DSA entries (`dp-missing-base-case`, `two-pointers-unsorted-assumption`, `heap-wrong-comparator-polarity`, `recursion-missing-null-guard`).
+- **Verification:**
+  - `manage.py check` (0 issues), `makemigrations --check --dry-run` (No changes detected), `manage.py test` across all 8 backend apps (**61/61 passed** in `93.321s`), `evaluator.py` (**8/8 passed**), `frontend` `npm run build` (**Passed**).
+
+### [2026-12-31 16:31] `feat`: MILO Learning Effectiveness Experimentation
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/ai_engine/models.py` & `migrations/0006_teachingexperiment_experimentexposure_and_more.py` — Added `TeachingExperiment` (versioned `slug`/`version`, `hypothesis`, `control_strategy`, `treatment_strategy`, `success_metric`), `ExperimentExposure` (`unique_together = ['experiment', 'user', 'mode']`, `baseline_score`), and `ExperimentOutcome` (`passed_independently`, `retention_passed`, `unseen_transfer_passed`, `reasoning_score`, `difficulty`, unique `idempotency_key`).
+  - `Backend/ai_engine/experiments.py` — Added deterministic SHA-256 `assign_experiment_variant()`, idempotent `record_experiment_outcome()`, `analyze_experiment()` (control vs. treatment lift, standard error, 95% CI, difficulty stratification, explicit `limitations`, `MIN_SAMPLE_PER_ARM=10`), and `get_validated_strategy_for_weakness()`.
+  - `Backend/ai_engine/strategy.py` — Integrated `get_validated_strategy_for_weakness()` into `select_teaching_strategy()` so only statistically meaningful winning strategies are adopted (`experiment_validated=True`).
+  - `Backend/ai_engine/views.py` & `urls.py` — Added `GET/POST /api/ai/experiments/` (`ExperimentListCreateView`, `POST` admin-only) and `GET /api/ai/experiments/<slug>/analyze/` (`ExperimentAnalyzeView`).
+  - `Backend/ai_engine/tests.py` — Added 2 `LearningExperimentationTests` covering deterministic assignment, underpowered experiment protection, statistical significance, difficulty stratification, and strategy adoption.
+- **Verification:** `manage.py check` (0 issues) and `manage.py test ai_engine -v 2` (35/35 passed).
+- **Next Steps:** Await user approval before proceeding.
+
+### [2026-12-31 16:26] `feat`: MILO Confidence & Uncertainty Intelligence
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/ai_engine/uncertainty.py` — Added `detect_conflicting_evidence()`, `compute_evidence_confidence()` (evidence-based scoring, never trusting LLM self-reported confidence), and `assess_input_uncertainty()` (`epistemic_status`: `verified`/`inferred`/`unknown`, `uncertainty_level`: `low`/`medium`/`high`, `needs_clarification`, `clarification_questions`, `allow_profile_update`).
+  - `Backend/ai_engine/diagnosis.py` — Integrated uncertainty & conflict checks into `diagnose_learner_struggle()`, capping both LLM and heuristic confidence at `evidence_confidence` and blocking `LearnerModeProfile` updates when conflicts or high uncertainty exist.
+  - `Backend/ai_engine/strategy.py` — Switched to `socratic_question` when `needs_clarification=True`, and appended uncertainty acknowledgment directive on `medium` uncertainty or conflicts without blocking useful guidance.
+  - `Backend/ai_engine/views.py` & `urls.py` — Added `POST /api/ai/uncertainty/` (`UncertaintyCheckView`).
+  - `Backend/ai_engine/tests.py` — Added 4 `ConfidenceAndUncertaintyTests` covering ambiguous input, manageable medium uncertainty, conflicting evidence, and LLM overconfidence capping.
+- **Verification:** `manage.py check` (0 issues) and `manage.py test ai_engine -v 2` (33/33 passed).
+- **Next Steps:** Await user approval before proceeding.
+
+### [2026-12-31 16:20] `feat`: MILO Deliberate Practice Engine
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/ai_engine/practice.py` — Added `generate_deliberate_practice_session()` (prioritizing mode-isolated active `LearnerMisconception`, then due `TopicMastery` spaced-repetition topics, then mode gaps, paired with `find_related_problems()`), `submit_deliberate_practice()` (advances `TopicMastery` spaced-repetition interval only on `is_independent=True`), and `get_practice_history()`.
+  - `Backend/ai_engine/views.py` & `urls.py` — Added `POST /api/ai/practice/start/`, `POST /api/ai/practice/submit/`, and `GET /api/ai/practice/history/`.
+  - `Backend/ai_engine/tests.py` — Added 2 `DeliberatePracticeEngineTests` covering active misconception prioritization, mode-isolated practice history, spaced-repetition scheduling, and assisted vs independent submission distinction.
+- **Verification:** `manage.py check` (0 issues) and `manage.py test ai_engine -v 2` (29/29 passed).
+- **Next Steps:** Await user approval before proceeding.
+
+### [2026-12-31 16:17] `sec`: MILO Code Execution & Verification Intelligence (isolated Judge0 sandbox)
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/dsa/sandbox.py` — Added `execute_in_sandbox()` & `classify_judge0_status()` enforcing isolated Judge0 execution (`cpu_time_limit <= 5.0s`, `wall_time_limit <= 10.0s`, `memory_limit <= 262144 KB`) with zero local `subprocess` fallback (fails closed as `sandbox_unavailable`).
+  - `Backend/dsa/views.py` — Switched `ExecuteCodeView` from local `runner.execute_code()` to `execute_in_sandbox()`.
+  - `Backend/ai_engine/verification.py` — Added `generate_edge_cases()` (marked `is_generated=True`, never treated as proof of correctness) and `verify_code_against_cases()` (redacts hidden case `expected_output`/`actual_output` as `'[hidden]'`, classifies failures, and logs `verified_assessment` into `debug`/`tutor` `LearnerModeProfile`).
+  - `Backend/ai_engine/views.py` & `urls.py` — Added `POST /api/ai/verify-code/` (`CodeVerificationView`).
+  - `Backend/dsa/tests.py` & `Backend/ai_engine/tests.py` — Added security boundary test (`subprocess.run`/`Popen` never called), hidden-case redaction, generated-edge-case non-proof test, and `debug` profile update test.
+- **Verification:** `manage.py check` (0 issues) and `manage.py test dsa ai_engine -v 2` (32/32 passed).
+- **Next Steps:** Await user approval before proceeding.
+
+### [2026-12-31 16:14] `feat`: MILO Structured Misconception Knowledge Base
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/ai_engine/models.py` & `migrations/0005_misconceptionentry_learnermisconception.py` — Added `MisconceptionEntry` (unique `slug`, `topic`, `concept`, `pattern`, `difficulty`, `keywords`, `explanation`, `underlying_cause`, `corrective_approach`, `is_reviewed`) and mode-isolated `LearnerMisconception` (`unique_together = ['user', 'mode', 'misconception']`, `status`: `active`/`remediated`/`resolved`, `evidence_count`, `remediation_attempts`, `follow_up_passes`).
+  - `Backend/ai_engine/misconceptions.py` — Added curated `SEED_MISCONCEPTIONS` (6 DSA misconceptions), `ensure_default_misconceptions()`, `search_misconceptions()`, evidence-gated `match_misconception()` (requires >=2 signals), `record_learner_misconception()`, and `verify_misconception_remediation()`.
+  - `Backend/ai_engine/diagnosis.py`, `strategy.py`, `active_learning.py` — Integrated misconception matching in diagnosis, remediation guidance injection in teaching strategy, and follow-up resolution verification in active learning.
+  - `Backend/ai_engine/views.py` & `urls.py` — Added `GET/POST /api/ai/misconceptions/` (`MisconceptionListCreateView`) and `GET /api/ai/misconceptions/my/` (`MyMisconceptionsView`).
+  - `Backend/ai_engine/tests.py` — Added 2 `MisconceptionKnowledgeBaseTests` covering search/admin-only creation, evidence-gated matching, strategy remediation, and follow-up resolution.
+- **Verification:** `manage.py check` (0 issues) and `manage.py test ai_engine -v 2` (25/25 passed).
+- **Next Steps:** Await user approval before proceeding.
+
+### [2026-12-31 16:11] `feat`: MILO Problem-Solving Pattern Intelligence
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/ai_engine/patterns.py` — Added `PATTERN_TAXONOMY`, multi-pattern `identify_problem_patterns()` (from `Problem` tags/statement/constraints/examples), evidence-based `get_learner_pattern_proficiency()`, `check_pattern_prerequisites()`, and `find_related_problems()` (ordered `easy -> medium -> hard`, excluding solved problems).
+  - `Backend/ai_engine/diagnosis.py` — Enriched `pattern_recognition` diagnoses with `identified_patterns` and `missing_prerequisites`.
+  - `Backend/analytics/adaptive.py` — Enriched `build_adaptive_recommendations()` `suggested_problem` payloads with `patterns` and `prerequisites`.
+  - `Backend/ai_engine/views.py` & `urls.py` — Added `POST /api/ai/patterns/` (`PatternIntelligenceView`).
+  - `Backend/ai_engine/tests.py` — Added 2 `PatternIntelligenceTests` covering multi-pattern taxonomy validation, prerequisites, increasing-difficulty related problems, and diagnosis integration.
+- **Verification:** `manage.py check` (0 issues) and `manage.py test ai_engine analytics -v 2` (32/32 passed).
+- **Next Steps:** Await user approval before proceeding.
+
+### [2026-12-31 16:08] `feat`: MILO Learning Evaluation Engine
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/ai_engine/evaluation.py` — Added `evaluate_mode_learning()`, `evaluate_all_modes()`, and `_compute_historical_trend()` computing explainable per-mode `evaluation_score`, `difficulty_weighted_score`, `independent_pass_rate`, `assisted_pass_rate`, `hint_dependency_rate`, `unseen_problem_pass_rate`, `verified_evidence_ratio`, `trend` (`improving`/`stable`/`regressing`/`insufficient_data`), and `topics_needing_revision` from `ActiveExerciseAttempt`, `LearnerModeProfile`, and `TopicMastery`.
+  - `Backend/ai_engine/views.py` & `urls.py` — Added owner-scoped `GET /api/ai/evaluate/` and `GET /api/ai/evaluate/<mode>/` (`LearningEvaluationView`).
+  - `Backend/ai_engine/tests.py` — Added 2 `LearningEvaluationEngineTests` covering volume-vs-verified-assessment isolation, mode isolation, historical `improving` trend, and `/api/ai/evaluate/` contracts.
+- **Verification:** `manage.py check` (0 issues) and `manage.py test ai_engine -v 2` (21/21 passed).
+- **Next Steps:** Await user approval before proceeding.
+
+### [2026-12-31 16:05] `feat`: MILO Active Learning Engine
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/ai_engine/models.py` & `migrations/0004_activelearningsession_activeexerciseattempt_and_more.py` — Added `ActiveLearningSession` (`current_difficulty`, `independent_passes`, `assisted_passes`) and `ActiveExerciseAttempt` (`interactive_question`, `code_tracing`, `modified_problem`, `independent_exercise`, `hints_used`, `attempts_count`, `is_correct`, `is_independent`, `reasoning_score`).
+  - `Backend/ai_engine/active_learning.py` — Implemented `start_or_continue_session()` (non-repeating exercise rotation aligned to diagnosed weaknesses & difficulty) and atomic `submit_exercise_answer()` (distinguishes independent vs assisted success, updates `LearnerModeProfile` with `verified_assessment` vs `interaction`, and adapts difficulty).
+  - `Backend/ai_engine/serializers.py`, `views.py`, `urls.py` — Added `POST /api/ai/active-learning/start/` (`ActiveLearningStartView`) and `POST /api/ai/active-learning/submit/` (`ActiveLearningSubmitView`).
+  - `Backend/ai_engine/tests.py` — Added 2 `ActiveLearningEngineTests` covering independent vs assisted distinction, non-repeating exercise rotation, difficulty progression, ownership (`404`), and empty answer rejection (`400`).
+- **Verification:** `manage.py check` (0 issues) and `manage.py test ai_engine -v 2` (19/19 passed).
+- **Next Steps:** Await user approval before implementing the Learning Evaluation Engine.
+
+### [2026-12-31 16:02] `feat`: MILO Teaching Strategy Engine
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/ai_engine/strategy.py` — Added `select_teaching_strategy()` supporting `progressive_hint` (escalating `hint_level` 1→3), `socratic_question`, `concept_explanation`, `debugging_guidance`, `algorithm_walkthrough`, `counterexample`, and `complexity_analysis`, adapting `explanation_depth` (`foundational`/`intermediate`/`advanced`) and `max_tokens` (450–750) from `LearnerModeProfile`, `ProblemDiagnosis`, and turn history without extra LLM calls.
+  - `Backend/ai_engine/context.py` & `services.py` — Wired `diagnose_learner_struggle(use_llm=False, update_profile=False)` + `select_teaching_strategy()` into `call_ai_structured()`, injecting `strategy_directive` into system context and bounding `max_tokens`.
+  - `Backend/ai_engine/views.py` & `urls.py` — Added `POST /api/ai/strategy/` (`StrategyView`) returning structured teaching decisions.
+  - `Backend/ai_engine/tests.py` — Added 3 `TeachingStrategyEngineTests` covering weakness/mode strategy mapping, progressive hint escalation & depth adaptation, prompt injection, and `/api/ai/strategy/` contract.
+- **Verification:** `manage.py check` (0 issues) and `manage.py test ai_engine -v 2` (17/17 passed).
+- **Next Steps:** Await user approval before implementing Active Learning or Learning Evaluation components.
+
+### [2026-12-31 15:59] `feat`: MILO Problem Diagnosis Engine
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/ai_engine/diagnosis.py` — Added `diagnose_learner_struggle()`, `_heuristic_diagnose()`, `_validate_llm_diagnosis()`, and `_check_recurring_misconception()` classifying struggles into `conceptual`, `pattern_recognition`, `algorithmic`, `implementation`, `edge_case`, `complexity`, or `insufficient_evidence` across all 5 MILO modes, separating symptoms from root causes, caching repeatable diagnoses (300s), and gating `LearnerModeProfile` updates on `sufficient_evidence` + `confidence >= 0.55`.
+  - `Backend/ai_engine/serializers.py`, `views.py`, `urls.py` — Added `DiagnoseRequestSerializer` and `POST /api/ai/diagnose/` (`DiagnoseView`).
+  - `Backend/ai_engine/tests.py` — Added 3 `ProblemDiagnosisEngineTests` covering insufficient-evidence gating, root-cause/symptom & mode-isolated recurring misconception detection, LLM schema fallback, and 300s caching.
+- **Verification:** `manage.py check` (0 issues) and `manage.py test ai_engine -v 2` (14/14 passed).
+- **Next Steps:** Await user approval before implementing Teaching Strategy or Active Learning components.
+
+### [2026-12-31 15:56] `feat`: MILO Learner Understanding Engine (5 mode-isolated profiles)
+- **Branch:** `ninja`
+- **Files Changed:**
+  - `Backend/ai_engine/models.py` & `migrations/0003_learnermodeprofile_learnerobservation_and_more.py` — Added `LearnerModeProfile` (`unique_together = ['user', 'mode']` for `tutor`, `debug`, `analysis`, `coach`, `mock_interview`) and immutable `LearnerObservation` history log (`idempotency_key` unique, `evidence_type` separating `verified_submission`/`verified_assessment` from `interaction` and `ai_inferred`).
+  - `Backend/ai_engine/learner.py` — Added `resolve_mode()`, `get_or_create_mode_profile()`, atomic/idempotent `record_learner_observation()`, and `get_mode_context_summary()`.
+  - `Backend/ai_engine/context.py` — Integrated mode-isolated `get_mode_context_summary(user, request_type)` into `_format_learner_summary()`.
+  - `Backend/ai_engine/views.py` & `urls.py` — Wired interaction observations into `_BaseAIView.post` and added owner-scoped `GET /api/ai/learner-profiles/` and `GET /api/ai/learner-profiles/<mode>/`.
+  - `Backend/dsa/views.py` — Wired `SubmitView.post` to record `verified_submission` observations into `tutor` (accepted) or `debug` (wrong/error).
+  - `Backend/ai_engine/tests.py` — Added 3 `LearnerUnderstandingEngineTests` covering 5-profile independence, mode-isolated context, verified vs AI-inferred confidence, idempotency, history preservation, and API ownership.
+- **Verification:** `manage.py check` (0 issues) and `manage.py test ai_engine dsa -v 2` (15/15 passed).
+- **Next Steps:** Await user approval before implementing diagnosis, teaching strategy, or evaluation components.
+
 ### [2026-12-31 15:48] `fix`: update CI Python version to 3.12 for Django 6.0.1
 - **Branch:** `ninja`
 - **Files Changed:**

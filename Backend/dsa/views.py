@@ -126,13 +126,37 @@ class SubmitView(APIView):
 
             if submission.status in ('accepted', 'wrong', 'error'):
                 from analytics.adaptive import update_topic_mastery_on_submission
+                from ai_engine.learner import record_learner_observation
                 from django.utils.text import slugify
-                for tag in submission.problem.tags.all():
+                tags = list(submission.problem.tags.all())
+                for tag in tags:
                     update_topic_mastery_on_submission(
                         request.user,
                         slugify(tag.name),
                         tag.name,
                         passed=passed,
+                    )
+                primary_topic = slugify(tags[0].name) if tags else submission.problem.slug
+                if passed:
+                    record_learner_observation(
+                        request.user,
+                        'tutor',
+                        evidence_type='verified_submission',
+                        topic_slug=primary_topic,
+                        ability=f'Solved {submission.problem.title}',
+                        progress_delta=0.10,
+                        idempotency_key=f'sub:{submission.id}:tutor',
+                    )
+                else:
+                    record_learner_observation(
+                        request.user,
+                        'debug',
+                        evidence_type='verified_submission',
+                        topic_slug=primary_topic,
+                        mistake=f'{submission.status} on {submission.problem.title}',
+                        gap=primary_topic,
+                        progress_delta=0.0,
+                        idempotency_key=f'sub:{submission.id}:debug',
                     )
 
         return Response(

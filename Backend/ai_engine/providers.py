@@ -41,8 +41,8 @@ class BaseAIProvider:
 
 class GeminiProvider(BaseAIProvider):
     name = 'gemini'
-    default_model = 'gemini-2.0-flash'
-    pro_model = 'gemini-1.5-pro'
+    default_model = 'gemini-3.8-flash'
+    pro_model = 'gemini-3.8-flash'
 
     def is_configured(self) -> bool:
         return bool(getattr(settings, 'GEMINI_API_KEY', ''))
@@ -86,8 +86,8 @@ class GeminiProvider(BaseAIProvider):
 
 class GroqProvider(BaseAIProvider):
     name = 'groq'
-    default_model = 'llama-3.1-8b-instant'
-    pro_model = 'llama-3.3-70b-versatile'
+    default_model = 'openai/gpt-oss-20b'
+    pro_model = 'openai/gpt-oss-120b'
 
     def is_configured(self) -> bool:
         return bool(getattr(settings, 'GROQ_API_KEY', ''))
