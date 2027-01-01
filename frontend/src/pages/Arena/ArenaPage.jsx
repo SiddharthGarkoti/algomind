@@ -303,6 +303,7 @@ function ArenaPage({ theme, toggleTheme }) {
         ...q,
         companies: mergedCompanies,
         rating: Number(matched?.r || q.rating || 0),
+        ratingEstimated: Boolean(matched?.re),
         isCurated: true,
         isLc: Boolean(q.slug),
         platform: (q.platform || 'leetcode').toLowerCase(),
@@ -321,6 +322,7 @@ function ArenaPage({ theme, toggleTheme }) {
         tags: item.tg || [item.tp],
         companies: item.c || [],
         rating: Number(item.r || 0),
+        ratingEstimated: Boolean(item.re),
         isLc: item.lc === 1,
         platform: item.pf || 'leetcode',
         isCurated: false,
@@ -328,22 +330,23 @@ function ArenaPage({ theme, toggleTheme }) {
       }));
     const cfMapped = Array.isArray(cfData?.questions)
       ? cfData.questions.map(item => ({
-          id: item.id,
-          number: item.ci ?? item.n,
-          contestId: item.ci ?? item.n,
-          problemIndex: item.ix || '',
-          title: String(item.t || '').replace(/^\d+[A-Z]+\d*\.\s*/i, ''),
-          slug: item.s,
-          diff: item.d,
-          topic: item.tp,
-          tags: item.tg || ['Codeforces'],
-          companies: [],
-          isLc: false,
-          platform: 'codeforces',
-          rating: Number(item.r || 0),
-          externalUrl: item.u || null,
-          isCurated: false,
-        }))
+        id: item.id,
+        number: item.ci ?? item.n,
+        contestId: item.ci ?? item.n,
+        problemIndex: item.ix || '',
+        title: String(item.t || '').replace(/^\d+[A-Z]+\d*\.\s*/i, ''),
+        slug: item.s,
+        diff: item.d,
+        topic: item.tp,
+        tags: item.tg || ['Codeforces'],
+        companies: [],
+        isLc: false,
+        platform: 'codeforces',
+        rating: Number(item.r || 0),
+        ratingEstimated: Boolean(item.re),
+        externalUrl: item.u || null,
+        isCurated: false,
+      }))
       : [];
     return [...curated, ...mapped, ...cfMapped];
   }, [importedData, cfData]);
@@ -584,6 +587,7 @@ function ArenaPage({ theme, toggleTheme }) {
             slug: routeSlug,
             diff: meta?.d || 'Medium',
             rating: Number(meta?.r || 0),
+            ratingEstimated: Boolean(meta?.re),
             topic: meta?.tp || 'Arrays',
             tags: meta?.tg || ['Codeforces'],
             companies: [],
@@ -628,6 +632,7 @@ function ArenaPage({ theme, toggleTheme }) {
           slug: routeSlug,
           diff: meta?.d || 'Medium',
           rating: Number(meta?.r || 0),
+          ratingEstimated: Boolean(meta?.re),
           topic: meta?.tp || 'Arrays',
           tags: meta?.tg || [meta?.tp || 'Arrays'],
           companies: meta?.c || [],
@@ -637,8 +642,8 @@ function ArenaPage({ theme, toggleTheme }) {
           hints: detail?.hi?.length
             ? detail.hi
             : detail?.kw?.length
-            ? [`Key concepts: ${detail.kw.join(', ')}`]
-            : ['Break the problem down into the smallest subcase and check constraints.'],
+              ? [`Key concepts: ${detail.kw.join(', ')}`]
+              : ['Break the problem down into the smallest subcase and check constraints.'],
           examples: Array.isArray(detail?.ex) ? detail.ex : [],
           constraints: Array.isArray(detail?.co) ? detail.co : [],
           starterCode: detail?.starters || {
@@ -685,6 +690,7 @@ function ArenaPage({ theme, toggleTheme }) {
           slug: q.slug,
           diff: q.diff,
           rating: Number(q.rating || 0),
+          ratingEstimated: Boolean(q.ratingEstimated),
           topic: q.topic,
           tags: q.tags,
           companies: [],
@@ -723,6 +729,7 @@ function ArenaPage({ theme, toggleTheme }) {
         slug: q.slug,
         diff: q.diff,
         rating: Number(q.rating || 0),
+        ratingEstimated: Boolean(q.ratingEstimated),
         topic: q.topic,
         tags: q.tags,
         companies: q.companies,
@@ -732,8 +739,8 @@ function ArenaPage({ theme, toggleTheme }) {
         hints: detail?.hi?.length
           ? detail.hi
           : detail?.kw?.length
-          ? [`Key concepts: ${detail.kw.join(', ')}`]
-          : ['Break the problem down into the smallest subcase and check constraints.'],
+            ? [`Key concepts: ${detail.kw.join(', ')}`]
+            : ['Break the problem down into the smallest subcase and check constraints.'],
         examples: Array.isArray(detail?.ex) ? detail.ex : [],
         constraints: Array.isArray(detail?.co) ? detail.co : [],
         starterCode: detail?.starters || {
@@ -1437,14 +1444,19 @@ function ArenaPage({ theme, toggleTheme }) {
                         <span
                           className="sm:hidden text-[11px] font-mono font-medium px-2 py-0.5 rounded-md"
                           style={{ background: surfLow, color: textPri, border: `1px solid ${border}` }}
+                          title={q.ratingEstimated ? 'Estimated Elo' : 'Official Elo'}
                         >
-                          Elo - {q.rating}
+                          {q.rating}
                         </span>
                       )}
                     </div>
 
-                    <div className="hidden sm:block text-[11px] font-mono font-medium" style={{ color: q.rating > 0 ? textPri : textSec }}>
-                      {q.rating > 0 ? `Elo - ${q.rating}` : '—'}
+                    <div
+                      className="hidden sm:block text-[11px] font-mono font-medium"
+                      style={{ color: q.rating > 0 ? textPri : textSec }}
+                      title={q.rating > 0 ? (q.ratingEstimated ? 'Estimated Elo' : 'Official Elo') : 'Unrated'}
+                    >
+                      {q.rating > 0 ? q.rating : '—'}
                     </div>
 
                     <div className="flex items-center sm:justify-end gap-2">

@@ -251,8 +251,8 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
       (qType === 'sql'
         ? '-- Write your SQL query here\n'
         : qType === 'lld'
-        ? '// Write your class implementation here\n'
-        : '// Write your solution here\n')
+          ? '// Write your class implementation here\n'
+          : '// Write your solution here\n')
     );
   };
 
@@ -265,7 +265,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
         const parsed = JSON.parse(saved);
         if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) return parsed;
       }
-    } catch {}
+    } catch { }
     return { 'Tab-1': getStarterFor(question, defaultLangForQ, defaultModeForQ) };
   });
 
@@ -280,7 +280,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
           return;
         }
       }
-    } catch {}
+    } catch { }
     setCodeMap({ 'Tab-1': getStarterFor(question, language, codeMode) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftKey]);
@@ -290,7 +290,7 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
     const timer = setTimeout(() => {
       try {
         localStorage.setItem(draftKey, JSON.stringify(codeMap));
-      } catch {}
+      } catch { }
     }, 400);
     return () => clearTimeout(timer);
   }, [draftKey, codeMap]);
@@ -529,9 +529,9 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
         const nextSlugs = Array.isArray(existingCache?.slugs) ? existingCache.slugs : [];
         if (keySlug && !nextSlugs.includes(keySlug)) nextSlugs.push(keySlug);
         localStorage.setItem(arenaCacheKey, JSON.stringify({ slugs: nextSlugs, ts: existingCache?.ts || Date.now() }));
-      } catch {}
+      } catch { }
 
-      api.post('/auth/award-rating/', { points: 10 }).catch(() => {});
+      api.post('/auth/award-rating/', { points: 10 }).catch(() => { });
     } catch (err) {
       setTestResult({
         status: 'Error',
@@ -649,332 +649,333 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
       <div className="flex flex-1 min-h-0 overflow-hidden">
         {/* LEFT PANEL — shown only when a question is selected */}
         {question && (
-        <div
-          className="w-1/2 flex flex-col border-r min-w-[344px] max-w-[65%]"
-          style={{ background: panelBg, borderColor: border }}
-        >
-          {/* Tabs Bar — 40px (5×8) · Peer Solution removed, just Problem / Solution / Submissions */}
           <div
-            className="h-10 border-b flex items-center justify-between px-4 shrink-0"
-            style={{ background: headerBg, borderColor: border }}
+            className="w-1/2 flex flex-col border-r min-w-[344px] max-w-[65%]"
+            style={{ background: panelBg, borderColor: border }}
           >
-            <div className="flex items-center gap-2">
-              {[
-                { id: 'problem', label: 'Problem' },
-                { id: 'solution', label: 'Solution' },
-                { id: 'submissions', label: 'Submissions' },
-              ].map(t => {
-                const active = leftTab === t.id;
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setLeftTab(t.id)}
-                    className="h-8 px-2 rounded-lg text-xs transition-colors cursor-pointer"
-                    style={{
-                      color: active ? textPri : textSec,
-                      fontWeight: active ? 600 : 500,
-                      background: active ? chipBg : 'transparent',
-                    }}
-                  >
-                    {t.label}
-                  </button>
-                );
-              })}
+            {/* Tabs Bar — 40px (5×8) · Peer Solution removed, just Problem / Solution / Submissions */}
+            <div
+              className="h-10 border-b flex items-center justify-between px-4 shrink-0"
+              style={{ background: headerBg, borderColor: border }}
+            >
+              <div className="flex items-center gap-2">
+                {[
+                  { id: 'problem', label: 'Problem' },
+                  { id: 'solution', label: 'Solution' },
+                  { id: 'submissions', label: 'Submissions' },
+                ].map(t => {
+                  const active = leftTab === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setLeftTab(t.id)}
+                      className="h-8 px-2 rounded-lg text-xs transition-colors cursor-pointer"
+                      style={{
+                        color: active ? textPri : textSec,
+                        fontWeight: active ? 600 : 500,
+                        background: active ? chipBg : 'transparent',
+                      }}
+                    >
+                      {t.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setBookmarked(!bookmarked)}
+                className="w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer"
+                title={bookmarked ? 'Saved' : 'Bookmark problem'}
+              >
+                <span
+                  className="material-symbols-outlined !text-[16px]"
+                  style={{ color: bookmarked ? warnColor : textSec }}
+                >
+                  {bookmarked ? 'bookmark' : 'bookmark_border'}
+                </span>
+              </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setBookmarked(!bookmarked)}
-              className="w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer"
-              title={bookmarked ? 'Saved' : 'Bookmark problem'}
-            >
-              <span
-                className="material-symbols-outlined !text-[16px]"
-                style={{ color: bookmarked ? warnColor : textSec }}
-              >
-                {bookmarked ? 'bookmark' : 'bookmark_border'}
-              </span>
-            </button>
-          </div>
+            {/* Left Content — strict 8px rhythm */}
+            <div className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-6 select-text custom-scrollbar">
+              {leftTab === 'problem' && (
+                <>
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h1 className="text-base font-headline font-bold tracking-tight" style={{ color: textPri }}>
+                        {question.number}. {question.title}
+                      </h1>
+                    </div>
 
-          {/* Left Content — strict 8px rhythm */}
-          <div className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-6 select-text custom-scrollbar">
-            {leftTab === 'problem' && (
-              <>
-                <div className="space-y-4">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h1 className="text-base font-headline font-bold tracking-tight" style={{ color: textPri }}>
-                      {question.number}. {question.title}
-                    </h1>
-                  </div>
-
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="h-6 inline-flex items-center text-[11px] font-medium px-2 rounded-md" style={diffStyle}>
-                      {question.diff}
-                    </span>
-
-                    {Number(question.rating) > 0 && (
-                      <span
-                        className="h-6 inline-flex items-center text-[11px] font-mono font-medium px-2 rounded-md"
-                        style={{ background: chipBg, color: textPri, border: `1px solid ${border}` }}
-                      >
-                        Elo - {question.rating}
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="h-6 inline-flex items-center text-[11px] font-medium px-2 rounded-md" style={diffStyle}>
+                        {question.diff}
                       </span>
-                    )}
 
-                    <button
-                      type="button"
-                      onClick={() => setShowHintModal(!showHintModal)}
-                      className="h-6 inline-flex items-center gap-2 text-[11px] font-medium px-2 rounded-md cursor-pointer"
-                      style={{ background: chipBg, color: textSec, border: `1px solid ${border}` }}
-                    >
-                      <span>Hints</span>
-                    </button>
+                      {Number(question.rating) > 0 && (
+                        <span
+                          className="h-6 inline-flex items-center text-[11px] font-mono font-medium px-2 rounded-md"
+                          style={{ background: chipBg, color: textPri, border: `1px solid ${border}` }}
+                          title={question.ratingEstimated ? 'Estimated Elo' : 'Elo rating'}
+                        >
+                          {question.rating}
+                        </span>
+                      )}
 
-                    {Array.isArray(question.companies) && question.companies.length > 0 && (
                       <button
                         type="button"
-                        onClick={() => setShowCompanyModal(!showCompanyModal)}
+                        onClick={() => setShowHintModal(!showHintModal)}
                         className="h-6 inline-flex items-center gap-2 text-[11px] font-medium px-2 rounded-md cursor-pointer"
                         style={{ background: chipBg, color: textSec, border: `1px solid ${border}` }}
                       >
-                        <span>Companies</span>
+                        <span>Hints</span>
                       </button>
-                    )}
-                  </div>
-                </div>
 
-                {showHintModal && (
-                  <div className="p-4 rounded-xl space-y-2 border" style={{ background: warnBg, borderColor: warnBorder }}>
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.06em]" style={{ color: warnColor }}>
-                      Hints
-                    </p>
-                    <ul className="list-disc list-inside text-[13px] space-y-2" style={{ color: textPri }}>
-                      {question.hints?.map((h, i) => (
-                        <li key={i}>{h}</li>
+                      {Array.isArray(question.companies) && question.companies.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowCompanyModal(!showCompanyModal)}
+                          className="h-6 inline-flex items-center gap-2 text-[11px] font-medium px-2 rounded-md cursor-pointer"
+                          style={{ background: chipBg, color: textSec, border: `1px solid ${border}` }}
+                        >
+                          <span>Companies</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {showHintModal && (
+                    <div className="p-4 rounded-xl space-y-2 border" style={{ background: warnBg, borderColor: warnBorder }}>
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.06em]" style={{ color: warnColor }}>
+                        Hints
+                      </p>
+                      <ul className="list-disc list-inside text-[13px] space-y-2" style={{ color: textPri }}>
+                        {question.hints?.map((h, i) => (
+                          <li key={i}>{h}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {showCompanyModal && (
+                    <div className="p-4 rounded-xl border space-y-2" style={{ background: codeSurface, borderColor: border }}>
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.06em]" style={{ color: textSec }}>
+                        Companies
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {question.companies?.map(c => (
+                          <span
+                            key={c}
+                            className="text-[11px] font-medium px-2 py-1 rounded-md"
+                            style={{ background: chipBg, color: textPri, border: `1px solid ${border}` }}
+                          >
+                            {c}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div
+                    className="text-[13px] leading-6 whitespace-pre-line max-w-[68ch]"
+                    style={{ color: isDark ? '#E4E4E7' : '#18181B' }}
+                  >
+                    {question.statement}
+                  </div>
+
+                  {question.externalUrl && (
+                    <div>
+                      <a
+                        href={question.externalUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="plan-btn-flow inline-flex items-center gap-2 h-8 px-4 rounded-lg text-xs font-semibold"
+                        style={{ background: btnBg, color: btnFg, border: btnBorder }}
+                      >
+                        <span>{question.platform === 'codeforces' ? 'Solve on Codeforces' : 'Open on LeetCode'}</span>
+                        <span className="material-symbols-outlined !text-[14px]">open_in_new</span>
+                      </a>
+                    </div>
+                  )}
+
+                  <div className="space-y-4">
+                    {question.examples?.map((ex, idx) => (
+                      <div key={idx} className="space-y-2">
+                        <p className="text-xs font-semibold" style={{ color: textPri }}>
+                          Example {idx + 1}
+                        </p>
+                        <div
+                          className="p-4 rounded-xl font-mono text-[13px] leading-6 space-y-2 border"
+                          style={{ background: codeSurface, borderColor: border }}
+                        >
+                          <p><strong style={{ color: textSec }}>Input:</strong> {ex.input}</p>
+                          <p><strong style={{ color: textSec }}>Output:</strong> {ex.output}</p>
+                          {ex.explanation && (
+                            <p><strong style={{ color: textSec }}>Explanation:</strong> {ex.explanation}</p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold" style={{ color: textPri }}>Constraints</p>
+                    <ul className="list-disc list-inside text-xs leading-6 font-mono space-y-2" style={{ color: textSec }}>
+                      {question.constraints?.map((c, i) => (
+                        <li key={i}>{c}</li>
                       ))}
                     </ul>
                   </div>
-                )}
 
-                {showCompanyModal && (
-                  <div className="p-4 rounded-xl border space-y-2" style={{ background: codeSurface, borderColor: border }}>
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.06em]" style={{ color: textSec }}>
-                      Companies
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {question.companies?.map(c => (
-                        <span
-                          key={c}
-                          className="text-[11px] font-medium px-2 py-1 rounded-md"
-                          style={{ background: chipBg, color: textPri, border: `1px solid ${border}` }}
+                  {question.quiz && (
+                    <div
+                      className="rounded-2xl p-4 border space-y-4"
+                      style={{ background: isDark ? '#141417' : '#FFFFFF', borderColor: border }}
+                    >
+                      <div className="space-y-2">
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.06em]" style={{ color: warnColor }}>
+                          Quick Check
+                        </p>
+                        <p className="text-[13px]" style={{ color: textPri }}>
+                          {question.quiz.question}
+                        </p>
+                      </div>
+
+                      <div
+                        className="p-4 rounded-xl font-mono text-xs border"
+                        style={{ background: codeSurface, borderColor: border }}
+                      >
+                        <strong>Input:</strong> {question.quiz.input}
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        {question.quiz.options.map((opt, optIdx) => {
+                          const isSelected = selectedQuizOpt === optIdx;
+                          const isCorrect = optIdx === question.quiz.correctIndex;
+                          let optBg = codeSurface;
+                          let optBorder = border;
+                          let optColor = textPri;
+
+                          if (quizSubmitted) {
+                            if (isCorrect) {
+                              optBg = okBg;
+                              optBorder = okBorder;
+                              optColor = okColor;
+                            } else if (isSelected) {
+                              optBg = errBg;
+                              optBorder = errBorder;
+                              optColor = errColor;
+                            }
+                          } else if (isSelected) {
+                            optBg = accentBg;
+                            optBorder = accentBorder;
+                            optColor = accent;
+                          }
+
+                          return (
+                            <button
+                              key={optIdx}
+                              type="button"
+                              onClick={() => {
+                                setSelectedQuizOpt(optIdx);
+                                setQuizSubmitted(true);
+                              }}
+                              className="h-10 px-4 rounded-lg text-xs font-mono font-medium text-left border cursor-pointer truncate"
+                              style={{ background: optBg, borderColor: optBorder, color: optColor }}
+                            >
+                              {opt}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {quizSubmitted && (
+                        <p
+                          className="text-xs leading-6"
+                          style={{ color: selectedQuizOpt === question.quiz.correctIndex ? okColor : errColor }}
                         >
-                          {c}
-                        </span>
+                          {selectedQuizOpt === question.quiz.correctIndex
+                            ? `Correct. ${question.quiz.explanation}`
+                            : `Not quite. ${question.quiz.explanation}`}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
+
+              {leftTab === 'solution' && (
+                <div className="space-y-4">
+                  <h2 className="text-base font-bold" style={{ color: textPri }}>
+                    {question.solution?.approach || 'Optimal Approach'}
+                  </h2>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span
+                      className="text-xs px-2 py-1 rounded-md border font-mono"
+                      style={{ background: codeSurface, color: textPri, borderColor: border }}
+                    >
+                      Time: {question.solution?.timeComplexity}
+                    </span>
+                    <span
+                      className="text-xs px-2 py-1 rounded-md border font-mono"
+                      style={{ background: accentBg, color: accent, borderColor: accentBorder }}
+                    >
+                      Space: {question.solution?.spaceComplexity}
+                    </span>
+                  </div>
+                  <div className="text-[13px] leading-6 whitespace-pre-line max-w-[68ch]" style={{ color: textPri }}>
+                    {question.solution?.explanation}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowMiloDrawer(true);
+                      handleSendMilo(`Explain the ${question.solution?.approach} approach in detail`);
+                    }}
+                    className="plan-btn-flow h-10 px-4 rounded-lg text-xs font-semibold flex items-center gap-2 cursor-pointer"
+                    style={{ background: btnBg, color: btnFg, border: btnBorder }}
+                  >
+                    <span>Ask Milo about this approach</span>
+                  </button>
+                </div>
+              )}
+
+              {leftTab === 'submissions' && (
+                <div className="space-y-4">
+                  <h2 className="text-xs font-semibold uppercase tracking-[0.06em]" style={{ color: textSec }}>
+                    Session Attempts
+                  </h2>
+                  {submissionHistory.length === 0 ? (
+                    <p className="text-[13px] py-8 text-center" style={{ color: textSec }}>
+                      No submissions yet in this session.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {submissionHistory.map(sub => (
+                        <div
+                          key={sub.id}
+                          className="p-4 rounded-xl border flex items-center justify-between gap-4"
+                          style={{ background: codeSurface, borderColor: border }}
+                        >
+                          <div>
+                            <span className="text-xs font-semibold" style={{ color: okColor }}>{sub.status}</span>
+                            <p className="text-[11px] mt-1" style={{ color: textSec }}>{sub.lang} · {sub.time}</p>
+                          </div>
+                          <div className="text-right text-xs font-mono" style={{ color: textSec }}>
+                            <p>{sub.runtime}</p>
+                            <p>{sub.memory}</p>
+                          </div>
+                        </div>
                       ))}
                     </div>
-                  </div>
-                )}
-
-                <div
-                  className="text-[13px] leading-6 whitespace-pre-line max-w-[68ch]"
-                  style={{ color: isDark ? '#E4E4E7' : '#18181B' }}
-                >
-                  {question.statement}
+                  )}
                 </div>
+              )}
 
-                {question.externalUrl && (
-                  <div>
-                    <a
-                      href={question.externalUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="plan-btn-flow inline-flex items-center gap-2 h-8 px-4 rounded-lg text-xs font-semibold"
-                      style={{ background: btnBg, color: btnFg, border: btnBorder }}
-                    >
-                      <span>{question.platform === 'codeforces' ? 'Solve on Codeforces' : 'Open on LeetCode'}</span>
-                      <span className="material-symbols-outlined !text-[14px]">open_in_new</span>
-                    </a>
-                  </div>
-                )}
-
-                <div className="space-y-4">
-                  {question.examples?.map((ex, idx) => (
-                    <div key={idx} className="space-y-2">
-                      <p className="text-xs font-semibold" style={{ color: textPri }}>
-                        Example {idx + 1}
-                      </p>
-                      <div
-                        className="p-4 rounded-xl font-mono text-[13px] leading-6 space-y-2 border"
-                        style={{ background: codeSurface, borderColor: border }}
-                      >
-                        <p><strong style={{ color: textSec }}>Input:</strong> {ex.input}</p>
-                        <p><strong style={{ color: textSec }}>Output:</strong> {ex.output}</p>
-                        {ex.explanation && (
-                          <p><strong style={{ color: textSec }}>Explanation:</strong> {ex.explanation}</p>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="space-y-2">
-                  <p className="text-xs font-semibold" style={{ color: textPri }}>Constraints</p>
-                  <ul className="list-disc list-inside text-xs leading-6 font-mono space-y-2" style={{ color: textSec }}>
-                    {question.constraints?.map((c, i) => (
-                      <li key={i}>{c}</li>
-                    ))}
-                  </ul>
-                </div>
-
-                {question.quiz && (
-                  <div
-                    className="rounded-2xl p-4 border space-y-4"
-                    style={{ background: isDark ? '#141417' : '#FFFFFF', borderColor: border }}
-                  >
-                    <div className="space-y-2">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.06em]" style={{ color: warnColor }}>
-                        Quick Check
-                      </p>
-                      <p className="text-[13px]" style={{ color: textPri }}>
-                        {question.quiz.question}
-                      </p>
-                    </div>
-
-                    <div
-                      className="p-4 rounded-xl font-mono text-xs border"
-                      style={{ background: codeSurface, borderColor: border }}
-                    >
-                      <strong>Input:</strong> {question.quiz.input}
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2">
-                      {question.quiz.options.map((opt, optIdx) => {
-                        const isSelected = selectedQuizOpt === optIdx;
-                        const isCorrect = optIdx === question.quiz.correctIndex;
-                        let optBg = codeSurface;
-                        let optBorder = border;
-                        let optColor = textPri;
-
-                        if (quizSubmitted) {
-                          if (isCorrect) {
-                            optBg = okBg;
-                            optBorder = okBorder;
-                            optColor = okColor;
-                          } else if (isSelected) {
-                            optBg = errBg;
-                            optBorder = errBorder;
-                            optColor = errColor;
-                          }
-                        } else if (isSelected) {
-                          optBg = accentBg;
-                          optBorder = accentBorder;
-                          optColor = accent;
-                        }
-
-                        return (
-                          <button
-                            key={optIdx}
-                            type="button"
-                            onClick={() => {
-                              setSelectedQuizOpt(optIdx);
-                              setQuizSubmitted(true);
-                            }}
-                            className="h-10 px-4 rounded-lg text-xs font-mono font-medium text-left border cursor-pointer truncate"
-                            style={{ background: optBg, borderColor: optBorder, color: optColor }}
-                          >
-                            {opt}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {quizSubmitted && (
-                      <p
-                        className="text-xs leading-6"
-                        style={{ color: selectedQuizOpt === question.quiz.correctIndex ? okColor : errColor }}
-                      >
-                        {selectedQuizOpt === question.quiz.correctIndex
-                          ? `Correct. ${question.quiz.explanation}`
-                          : `Not quite. ${question.quiz.explanation}`}
-                      </p>
-                    )}
-                  </div>
-                )}
-              </>
-            )}
-
-            {leftTab === 'solution' && (
-              <div className="space-y-4">
-                <h2 className="text-base font-bold" style={{ color: textPri }}>
-                  {question.solution?.approach || 'Optimal Approach'}
-                </h2>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span
-                    className="text-xs px-2 py-1 rounded-md border font-mono"
-                    style={{ background: codeSurface, color: textPri, borderColor: border }}
-                  >
-                    Time: {question.solution?.timeComplexity}
-                  </span>
-                  <span
-                    className="text-xs px-2 py-1 rounded-md border font-mono"
-                    style={{ background: accentBg, color: accent, borderColor: accentBorder }}
-                  >
-                    Space: {question.solution?.spaceComplexity}
-                  </span>
-                </div>
-                <div className="text-[13px] leading-6 whitespace-pre-line max-w-[68ch]" style={{ color: textPri }}>
-                  {question.solution?.explanation}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowMiloDrawer(true);
-                    handleSendMilo(`Explain the ${question.solution?.approach} approach in detail`);
-                  }}
-                  className="plan-btn-flow h-10 px-4 rounded-lg text-xs font-semibold flex items-center gap-2 cursor-pointer"
-                  style={{ background: btnBg, color: btnFg, border: btnBorder }}
-                >
-                  <span>Ask Milo about this approach</span>
-                </button>
-              </div>
-            )}
-
-            {leftTab === 'submissions' && (
-              <div className="space-y-4">
-                <h2 className="text-xs font-semibold uppercase tracking-[0.06em]" style={{ color: textSec }}>
-                  Session Attempts
-                </h2>
-                {submissionHistory.length === 0 ? (
-                  <p className="text-[13px] py-8 text-center" style={{ color: textSec }}>
-                    No submissions yet in this session.
-                  </p>
-                ) : (
-                  <div className="space-y-2">
-                    {submissionHistory.map(sub => (
-                      <div
-                        key={sub.id}
-                        className="p-4 rounded-xl border flex items-center justify-between gap-4"
-                        style={{ background: codeSurface, borderColor: border }}
-                      >
-                        <div>
-                          <span className="text-xs font-semibold" style={{ color: okColor }}>{sub.status}</span>
-                          <p className="text-[11px] mt-1" style={{ color: textSec }}>{sub.lang} · {sub.time}</p>
-                        </div>
-                        <div className="text-right text-xs font-mono" style={{ color: textSec }}>
-                          <p>{sub.runtime}</p>
-                          <p>{sub.memory}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
+            </div>
           </div>
-        </div>
         )}
 
         {/* RIGHT PANEL: Editor + Runner */}
