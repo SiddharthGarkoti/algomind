@@ -705,7 +705,11 @@ function ArenaIDE({ theme, toggleTheme, selected, setSelected, setShowIDE }) {
                   <div className="space-y-4">
                     <div className="flex items-center gap-2 flex-wrap">
                       <h1 className="text-base font-headline font-bold tracking-tight" style={{ color: textPri }}>
-                        {question.number}. {question.title}
+                        {question.platform === 'codeforces' && question.contestId && question.problemIndex
+                          ? `${question.contestId}${question.problemIndex}`
+                          : question.platform === 'algomind'
+                            ? `A${question.number}`
+                            : question.number}. {question.title}
                       </h1>
                     </div>
 

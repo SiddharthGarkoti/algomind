@@ -8,7 +8,6 @@ import { ARENA_QUESTIONS } from '../../data/arenaQuestions.js';
 
 const DIFFS = ['All', 'Easy', 'Medium', 'Hard'];
 const PLATFORMS = ['All', 'LeetCode', 'Codeforces', 'AlgoMind'];
-const PLATFORM_SUFFIX = { leetcode: 'L', codeforces: 'C', algomind: 'A' };
 const PLATFORM_ORDER = { leetcode: 0, codeforces: 1, algomind: 2 };
 const DIFF_RANK = { Easy: 1, Medium: 2, Hard: 3 };
 const PAGE_SIZE = 50;
@@ -18,8 +17,10 @@ function formatProblemCode(q) {
   if (pf === 'codeforces' && q.contestId && q.problemIndex) {
     return `${q.contestId}${q.problemIndex}`;
   }
-  const suffix = PLATFORM_SUFFIX[pf] || 'L';
-  return `${q.number}${suffix}`;
+  if (pf === 'algomind') {
+    return `A${q.number}`;
+  }
+  return String(q.number);
 }
 
 function compareCfIndex(aIdx, bIdx) {
@@ -887,11 +888,11 @@ function ArenaPage({ theme, toggleTheme }) {
           if (lenDelta !== 0) return lenDelta * dir;
         }
       }
-      const numDelta = (Number(a.number) || 0) - (Number(b.number) || 0);
-      if (numDelta !== 0) return numDelta * dir;
       const pa = PLATFORM_ORDER[String(a.platform || 'leetcode').toLowerCase()] ?? 9;
       const pb = PLATFORM_ORDER[String(b.platform || 'leetcode').toLowerCase()] ?? 9;
-      if (pa !== pb) return (pa - pb) * dir;
+      if (pa !== pb) return pa - pb;
+      const numDelta = (Number(a.number) || 0) - (Number(b.number) || 0);
+      if (numDelta !== 0) return numDelta * dir;
       if (a.platform === 'codeforces' && b.platform === 'codeforces') {
         return compareCfIndex(a.problemIndex, b.problemIndex) * dir;
       }
