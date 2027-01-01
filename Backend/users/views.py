@@ -51,6 +51,7 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
         return {
             'access':  str(refresh.access_token),
             'refresh': str(refresh),
+            'user':    UserProfileSerializer(user).data,
         }
 
 

@@ -110,11 +110,12 @@ export function AuthProvider({ children }) {
     ].filter(Boolean));
   }, []);
 
-  // ── real login ───────────────────────────────────────────────────
+  // ── real login (uses bundled user payload to skip 2nd round-trip) ─
   const login = useCallback(async (email, password) => {
     const data = await api.post('/auth/login/', { email, password });
     api.setTokens(data.access, data.refresh);
-    const profile = _normalizeProfile(await api.get('/auth/profile/', { noCache: true }));
+    const rawProfile = data.user || await api.get('/auth/profile/', { noCache: true });
+    const profile = _normalizeProfile(rawProfile);
     _setUserAndCache(profile);
     _clearGuest();
     _triggerBackgroundSync(true);

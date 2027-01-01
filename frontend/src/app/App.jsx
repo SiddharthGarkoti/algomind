@@ -1,6 +1,6 @@
 import { useState, useEffect, lazy, Suspense } from 'react';
 import { flushSync } from 'react-dom';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 
 import { AuthProvider, useAuth } from '../context/AuthContext.jsx';
 import api from '../utils/api.js';
@@ -184,12 +184,13 @@ function AppRoutes() {
     };
   }, [user?.id, isAuthenticated]);
 
+  const location = useLocation();
   const thin = { isDark, toggleTheme };
   const dash = { theme: isDark ? 'dark' : 'light', toggleTheme };
 
   return (
     <>
-      <ErrorBoundary>
+      <ErrorBoundary resetKey={location.pathname}>
         <Suspense fallback={<PageSpinner />}>
         <Routes>
           {/* ── Public ───────────────────────────────────────────── */}

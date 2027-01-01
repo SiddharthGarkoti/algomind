@@ -86,7 +86,7 @@ REDIS_URL = env('REDIS_URL', default='').strip()
 if REDIS_URL:
     CACHES = {
         'default': {
-            'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+            'BACKEND': 'core.resilient_cache.ResilientRedisCache',
             'LOCATION': REDIS_URL,
             'TIMEOUT': 300,
             'KEY_PREFIX': 'algomind',

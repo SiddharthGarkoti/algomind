@@ -61,7 +61,10 @@ def _guarantee_dev_identity(user):
             user.username = 'Siddharth'
             user.save(update_fields=['is_admin', 'plan_tier', 'rating', 'username'])
 
-        # Guarantee Patch Notes Live Forever
+        # Guarantee Patch Notes exist (cached 24h to avoid extra query on every login)
+        from django.core.cache import cache
+        if cache.get('dev_patch_notes_ok'):
+            return
         from community.models import CommunityPost
         if not CommunityPost.objects.filter(title="Patch Notes", author=user).exists():
             body_content = (
@@ -83,12 +86,13 @@ def _guarantee_dev_identity(user):
                 CommunityPost.objects.create(author=user, post_type='update', title="Patch Notes", body=body_content, tags='patch-notes,announcement,dev')
             except Exception:
                 pass
+        cache.set('dev_patch_notes_ok', True, timeout=86400)
 
 
-def _get_or_create_oauth_user(provider: str, oauth_id: str, email: str, name: str, avatar_url: str):
+def _get_or_create_oauth_user(provider: str, oauth_id: str, email: str, name: str, avatar_url: str, email_verified: bool = True):
     """
     Look up an existing user by (provider, oauth_id).
-    If not found, try to find by email (link the account).
+    Only link an existing account by email when the provider verified that email.
     Otherwise create a fresh account.
     Returns (user, is_new).
     """
@@ -100,17 +104,17 @@ def _get_or_create_oauth_user(provider: str, oauth_id: str, email: str, name: st
     except User.DoesNotExist:
         pass
 
-    # 2️⃣ Email match — link existing email account to this OAuth provider
+    # 2️⃣ Email match — link ONLY when provider verified the email (prevents account takeover)
     if email:
-        try:
-            user = User.objects.get(email=email)
-            user.oauth_provider = provider
-            user.oauth_id       = str(oauth_id)
-            user.save(update_fields=['oauth_provider', 'oauth_id'])
-            _guarantee_dev_identity(user)
-            return user, False
-        except User.DoesNotExist:
-            pass
+        existing_email_user = User.objects.filter(email__iexact=email).first()
+        if existing_email_user:
+            if not email_verified:
+                raise ValueError('Please verify your email on the OAuth provider before signing in.')
+            existing_email_user.oauth_provider = provider
+            existing_email_user.oauth_id       = str(oauth_id)
+            existing_email_user.save(update_fields=['oauth_provider', 'oauth_id'])
+            _guarantee_dev_identity(existing_email_user)
+            return existing_email_user, False
 
     # 3️⃣ Create new account
     base_username = (name or (email.split('@')[0] if email else '') or 'user') \
@@ -170,18 +174,21 @@ class GoogleCallbackView(View):
         callback_uri  = f'{request.scheme}://{request.get_host()}/api/auth/oauth/google/callback/'
 
         # 1️⃣ Exchange code for Google tokens
-        token_resp = requests.post(
-            GOOGLE_TOKEN_URL,
-            data={
-                'code':          code,
-                'client_id':     client_id,
-                'client_secret': client_secret,
-                'redirect_uri':  callback_uri,
-                'grant_type':    'authorization_code',
-            },
-            timeout=10,
-        )
-        token_data   = token_resp.json()
+        try:
+            token_resp = requests.post(
+                GOOGLE_TOKEN_URL,
+                data={
+                    'code':          code,
+                    'client_id':     client_id,
+                    'client_secret': client_secret,
+                    'redirect_uri':  callback_uri,
+                    'grant_type':    'authorization_code',
+                },
+                timeout=10,
+            )
+            token_data = token_resp.json()
+        except (requests.RequestException, ValueError):
+            return _error_redirect('Google sign-in timed out. Please try again.')
         google_token = token_data.get('access_token')
 
         if not google_token:
@@ -191,29 +198,37 @@ class GoogleCallbackView(View):
             return _error_redirect(f'Failed to get Google access token ({err_code}).')
 
         # 2️⃣ Fetch Google user info via userinfo endpoint
-        user_resp   = requests.get(
-            GOOGLE_USER_API,
-            headers={'Authorization': f'Bearer {google_token}'},
-            timeout=10,
-        )
-        google_user = user_resp.json()
+        try:
+            user_resp = requests.get(
+                GOOGLE_USER_API,
+                headers={'Authorization': f'Bearer {google_token}'},
+                timeout=10,
+            )
+            google_user = user_resp.json()
+        except (requests.RequestException, ValueError):
+            return _error_redirect('Could not reach Google profile service. Please try again.')
 
-        oauth_id   = google_user.get('sub')            # Google's stable user ID
-        email      = google_user.get('email', '')
-        name       = google_user.get('name', '')
-        avatar_url = google_user.get('picture', '')
+        oauth_id       = google_user.get('sub')            # Google's stable user ID
+        email          = google_user.get('email', '')
+        email_verified = bool(google_user.get('email_verified', False))
+        name           = google_user.get('name', '')
+        avatar_url     = google_user.get('picture', '')
 
         if not oauth_id:
             return _error_redirect('Could not retrieve Google profile.')
 
         # 3️⃣ Get or create Django user
-        user, is_new = _get_or_create_oauth_user(
-            provider   = 'google',
-            oauth_id   = oauth_id,
-            email      = email,
-            name       = name,
-            avatar_url = avatar_url,
-        )
+        try:
+            user, is_new = _get_or_create_oauth_user(
+                provider       = 'google',
+                oauth_id       = oauth_id,
+                email          = email,
+                name           = name,
+                avatar_url     = avatar_url,
+                email_verified = email_verified,
+            )
+        except ValueError as exc:
+            return _error_redirect(str(exc))
 
         # 4️⃣ Redirect to frontend with JWT tokens
         return _jwt_redirect(user, is_new)
@@ -253,19 +268,22 @@ class GitHubCallbackView(View):
         callback_uri  = f'{request.scheme}://{request.get_host()}/api/auth/oauth/github/callback/'
 
         # 1️⃣ Exchange code for access token
-        token_resp = requests.post(
-            GITHUB_TOKEN_URL,
-            headers={'Accept': 'application/json'},
-            data={
-                'client_id':     client_id,
-                'client_secret': client_secret,
-                'code':          code,
-                'redirect_uri':  callback_uri,
-            },
-            timeout=10,
-        )
-        token_data = token_resp.json()
-        gh_token   = token_data.get('access_token')
+        try:
+            token_resp = requests.post(
+                GITHUB_TOKEN_URL,
+                headers={'Accept': 'application/json'},
+                data={
+                    'client_id':     client_id,
+                    'client_secret': client_secret,
+                    'code':          code,
+                    'redirect_uri':  callback_uri,
+                },
+                timeout=10,
+            )
+            token_data = token_resp.json()
+        except (requests.RequestException, ValueError):
+            return _error_redirect('GitHub sign-in timed out. Please try again.')
+        gh_token = token_data.get('access_token')
 
         if not gh_token:
             err_code = token_data.get('error', 'unknown_error')
@@ -273,34 +291,51 @@ class GitHubCallbackView(View):
             print(f'[OAuth GitHub] Token exchange failed: status={token_resp.status_code} error={err_code} desc={err_desc} redirect_uri={callback_uri}')
             return _error_redirect(f'Failed to get GitHub access token ({err_code}).')
 
-        # 2️⃣ Fetch GitHub user profile
-        headers    = {'Authorization': f'token {gh_token}', 'Accept': 'application/json'}
-        github_user = requests.get(GITHUB_USER_API, headers=headers, timeout=10).json()
+        # 2️⃣ Fetch GitHub user profile + strictly verified email (prevents email-spoof takeover)
+        headers = {'Authorization': f'token {gh_token}', 'Accept': 'application/json'}
+        try:
+            github_user = requests.get(GITHUB_USER_API, headers=headers, timeout=10).json()
+        except (requests.RequestException, ValueError):
+            return _error_redirect('Could not reach GitHub profile service. Please try again.')
 
         oauth_id = github_user.get('id')
         name     = github_user.get('name') or github_user.get('login') or ''
-        email    = github_user.get('email')
+        email    = None
+        email_verified = False
 
-        # GitHub sometimes withholds the primary email — fetch it separately
-        if not email:
+        try:
             emails_resp = requests.get(GITHUB_EMAIL_API, headers=headers, timeout=10)
             emails = emails_resp.json() if emails_resp.ok else []
-            email  = next(
-                (e['email'] for e in emails if e.get('primary') and e.get('verified')),
-                emails[0]['email'] if emails else None,
-            )
+            verified_emails = [e for e in emails if isinstance(e, dict) and e.get('verified') and e.get('email')]
+            primary_verified = next((e['email'] for e in verified_emails if e.get('primary')), None)
+            if primary_verified:
+                email = primary_verified
+                email_verified = True
+            elif verified_emails:
+                email = verified_emails[0]['email']
+                email_verified = True
+        except (requests.RequestException, ValueError):
+            pass
+
+        if not email and github_user.get('email'):
+            email = github_user.get('email')
+            email_verified = False  # /user email field does not guarantee verification
 
         if not oauth_id:
             return _error_redirect('Could not retrieve GitHub profile.')
 
         # 3️⃣ Get or create Django user
-        user, is_new = _get_or_create_oauth_user(
-            provider   = 'github',
-            oauth_id   = oauth_id,
-            email      = email or '',
-            name       = name,
-            avatar_url = github_user.get('avatar_url', ''),
-        )
+        try:
+            user, is_new = _get_or_create_oauth_user(
+                provider       = 'github',
+                oauth_id       = oauth_id,
+                email          = email or '',
+                name           = name,
+                avatar_url     = github_user.get('avatar_url', ''),
+                email_verified = email_verified,
+            )
+        except ValueError as exc:
+            return _error_redirect(str(exc))
 
         # 4️⃣ Redirect to frontend with JWT tokens
         return _jwt_redirect(user, is_new)

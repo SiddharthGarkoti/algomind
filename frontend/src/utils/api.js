@@ -224,13 +224,22 @@ async function requestForm(path, formData, method = 'PATCH', retry = true) {
   const token = getToken();
   const headers = {};
   if (token) headers['Authorization'] = `Bearer ${token}`;
+  const { signal, cleanup } = _buildAbortSignal(null, 30_000);
   // Do NOT set Content-Type — let the browser set the boundary for multipart
-  const res = await fetch(`${BASE}${path}`, { method, headers, body: formData });
+  let res;
+  try {
+    res = await fetch(`${BASE}${path}`, { method, headers, body: formData, signal });
+  } catch (err) {
+    cleanup();
+    if (err?.name === 'TimeoutError') throw { detail: 'Upload timed out. Please try again.', isTimeout: true };
+    throw { detail: 'Network error. Please check your connection.', isNetworkError: true };
+  }
+  cleanup();
 
   if (res.status === 401 && retry && getRefreshToken()) {
     try {
-      const newToken = await refreshAccessToken();
-      return requestForm(path, formData, method, false, newToken);
+      await refreshAccessToken();
+      return requestForm(path, formData, method, false);
     } catch (err) {
       if (err?.authInvalid) {
         clearTokens();
