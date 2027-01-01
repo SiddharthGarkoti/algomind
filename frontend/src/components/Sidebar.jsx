@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { getInitials } from '../utils/initials.js';
 import SignInModal from './login/SignInModal.jsx';
 import extensionCardImg from '../assets/extension-card.png';
+import extensionCardLightImg from '../assets/extension-card-light.png';
 
 const EXTENSION_STORE_URL = 'https://chromewebstore.google.com/detail/lfpemlimminiefikoofinbldcjoalbib';
 
@@ -512,18 +513,23 @@ function Sidebar({ isDark, navigate: navProp, toggleTheme }) {
                 width: '196px',
               }}
             >
-              <div className="relative w-full h-[96px] overflow-hidden" style={{ background: '#111113' }}>
+              <div
+                className="relative w-full h-[96px] overflow-hidden"
+                style={{ background: isDark ? '#111113' : '#F4F4F6' }}
+              >
                 <img
-                  src={extensionCardImg}
+                  src={isDark ? extensionCardImg : extensionCardLightImg}
                   alt="AlgoMind Extension"
                   className="w-full h-full object-cover object-center block"
                 />
-                {isDark && (
-                  <div
-                    className="absolute inset-x-0 bottom-0 h-10 pointer-events-none"
-                    style={{ background: 'linear-gradient(to bottom, rgba(22,22,25,0) 0%, #161619 100%)' }}
-                  />
-                )}
+                <div
+                  className="absolute inset-x-0 bottom-0 h-8 pointer-events-none"
+                  style={{
+                    background: isDark
+                      ? 'linear-gradient(to bottom, rgba(22,22,25,0) 0%, #161619 100%)'
+                      : 'linear-gradient(to bottom, rgba(255,255,255,0) 0%, #FFFFFF 100%)',
+                  }}
+                />
               </div>
               <div className="px-3 pt-2 pb-2.5">
                 <p
